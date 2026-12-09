@@ -253,3 +253,158 @@ mod line_pixels {
         r.destroy();
     }
 }
+
+// ---- T25: rect (bars) pixels (WebGL2, `--features debug-tools`) --------------------------------------
+
+#[cfg(feature = "debug-tools")]
+mod rect_pixels {
+    use super::*;
+
+    const BG: [u8; 3] = [250, 250, 248]; // #fafaf8
+    const ORANGE: [u8; 3] = [0xf4, 0x72, 0x30];
+    const GREEN: [u8; 3] = [0x00, 0xb8, 0x94];
+
+    fn spec(x_max: f64) -> JsValue {
+        js_sys::JSON::parse(&format!(
+            r#"{{"kind":"bar","x":{{"type":"linear","min":0,"max":{x_max}}},"y":{{"type":"linear","min":0,"max":10}},
+               "margins":{{"top":0,"right":0,"bottom":0,"left":0}},"ariaLabel":"t"}}"#
+        ))
+        .unwrap()
+    }
+
+    async fn renderer(spec: JsValue) -> Renderer {
+        let c = canvas();
+        c.set_attribute("style", "width:100px;height:100px;display:block")
+            .unwrap();
+        let mut r = create_renderer(c, "webgl2".into(), noop()).await.unwrap();
+        r.resize(100.0, 100.0, 1.0);
+        r.set_spec(spec).unwrap();
+        r
+    }
+
+    fn px(r: &Renderer, x: u32, y: u32) -> [u8; 3] {
+        let p = r.debug_read_pixel(x, y);
+        assert_eq!(p.len(), 4, "pixel ({x},{y}) unavailable");
+        [p[0], p[1], p[2]]
+    }
+
+    fn near(a: [u8; 3], b: [u8; 3], tol: i32) -> bool {
+        a.iter()
+            .zip(b)
+            .all(|(p, q)| (*p as i32 - q as i32).abs() <= tol)
+    }
+
+    #[wasm_bindgen_test]
+    async fn one_rect_and_edge_snap() {
+        let mut r = renderer(spec(10.0)).await;
+        r.set_rects(&[2.0], &[4.0], &[0.0], &[5.0], &[0xf47230ff], &[0], 1)
+            .unwrap();
+        r.debug_draw_now();
+        assert!(near(px(&r, 30, 75), ORANGE, 2));
+        assert!(near(px(&r, 30, 25), BG, 2));
+        assert!(near(px(&r, 50, 75), BG, 2));
+        // snapped edges: x = 20 fully coloured, x = 19 clear; right edge 39 coloured, 40 clear
+        assert!(near(px(&r, 20, 75), ORANGE, 2));
+        assert!(near(px(&r, 19, 75), BG, 2));
+        assert!(near(px(&r, 39, 75), ORANGE, 2));
+        assert!(near(px(&r, 40, 75), BG, 2));
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn thin_bars_stay_visible() {
+        // 90 day bars with gap 0.95 over 100 px: each is 0.055 px wide
+        let mut r = renderer(spec(90.0)).await;
+        let n = 90usize;
+        let x0: Vec<f64> = (0..n).map(|i| i as f64 + 0.475).collect();
+        let x1: Vec<f64> = (0..n).map(|i| i as f64 + 0.525).collect();
+        r.set_rects(
+            &x0,
+            &x1,
+            &vec![0.0; n],
+            &vec![5.0; n],
+            &vec![0xf47230ff; n],
+            &vec![0; n],
+            1,
+        )
+        .unwrap();
+        r.debug_draw_now();
+        for i in [3usize, 40, 87] {
+            let cx = ((i as f64 + 0.5) * 100.0 / 90.0).floor() as u32;
+            assert!(near(px(&r, cx, 75), ORANGE, 2), "bar {i} at x={cx}");
+        }
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn highlight_dims_the_others() {
+        let mut r = renderer(spec(10.0)).await;
+        r.set_rects(
+            &[2.0, 6.0],
+            &[4.0, 8.0],
+            &[0.0, 0.0],
+            &[5.0, 5.0],
+            &[0xf47230ff, 0x00b894ff],
+            &[0, 1],
+            2,
+        )
+        .unwrap();
+        r.set_highlight(1);
+        r.debug_draw_now();
+        // 0.25 x #f47230 over #fafaf8
+        let dim = [
+            (0.25 * 244.0 + 0.75 * 250.0) as u8,
+            (0.25 * 114.0 + 0.75 * 250.0) as u8,
+            (0.25 * 48.0 + 0.75 * 248.0) as u8,
+        ];
+        assert!(near(px(&r, 30, 75), dim, 3), "{:?}", px(&r, 30, 75));
+        assert!(near(px(&r, 70, 75), GREEN, 2));
+        r.set_highlight(-1);
+        r.debug_draw_now();
+        assert!(near(px(&r, 30, 75), ORANGE, 2));
+        assert!(near(px(&r, 70, 75), GREEN, 2));
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn horizontal_top_n() {
+        let s = js_sys::JSON::parse(
+            r#"{"kind":"bar","x":{"type":"linear","min":0,"max":10},"y":{"type":"category"},
+               "categories":["US","DE","Other"],
+               "margins":{"top":0,"right":0,"bottom":0,"left":0},"ariaLabel":"t"}"#,
+        )
+        .unwrap();
+        let mut r = renderer(s).await;
+        // values 10, 5, 2 as `topNBars` builds them
+        r.set_rects(
+            &[0.0, 0.0, 0.0],
+            &[10.0, 5.0, 2.0],
+            &[-0.4, 0.6, 1.6],
+            &[0.4, 1.4, 2.4],
+            &[0xf47230ff, 0x00b894ff, 0x9c9c9cff],
+            &[0, 0, 0],
+            1,
+        )
+        .unwrap();
+        r.debug_draw_now();
+        assert!(near(px(&r, 50, 17), ORANGE, 2)); // category 0: top third
+        assert!(near(px(&r, 75, 50), BG, 2)); // category 1 ends at x = 50
+        assert!(near(px(&r, 40, 50), GREEN, 2));
+        assert!(near(px(&r, 15, 83), [0x9c, 0x9c, 0x9c], 2)); // category 2: bottom third
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn error_strings_reach_js() {
+        let mut r = renderer(spec(10.0)).await;
+        let e = r
+            .set_rects(&[0.0], &[1.0], &[0.0], &[1.0], &[0], &[3], 1)
+            .err()
+            .unwrap();
+        assert_eq!(
+            e.as_string().as_deref(),
+            Some("rects: series index out of range at 0")
+        );
+        r.destroy();
+    }
+}

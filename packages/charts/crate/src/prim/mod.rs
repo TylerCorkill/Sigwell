@@ -1,7 +1,8 @@
-//! Data primitives. `line` is primitive L (T24); T25 adds `bars`, T36 `heat`. They share the uniform block
+//! Data primitives. `line` is primitive L (T24), `rect` is primitive R (T25), T36 `heat`. They share the uniform block
 //! convention in `uniforms` and the `PlotCtx` below.
 
 pub mod line;
+pub mod rect;
 pub mod uniforms;
 
 use crate::frame::{Kind, Rect};

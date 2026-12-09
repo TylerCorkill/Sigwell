@@ -346,7 +346,9 @@ impl LineData {
 
     pub fn y_domain(&self, spec: &YSpec, target: u32) -> (f64, f64) {
         match spec.ty {
-            YType::Linear => y_domain(self.y_min, self.y_max, spec.min, spec.max, target),
+            YType::Linear | YType::Category => {
+                y_domain(self.y_min, self.y_max, spec.min, spec.max, target)
+            }
             YType::Log => log_domain(self.y_min_pos, self.y_max, spec.min, spec.max),
         }
     }

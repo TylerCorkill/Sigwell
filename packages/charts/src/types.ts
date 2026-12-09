@@ -10,8 +10,14 @@ export interface ChartSpec {
    * x domain: `window` (ms, or x units for 'linear') makes it `[lastX - window, lastX]` (live sliding window, old points
    * are dropped); else `min` / `max` are each used if given and the missing end comes from the data.
    */
-  x: { type: 'time' | 'linear'; min?: number; max?: number; window?: number }
-  y: { type: 'linear' | 'log'; min?: number; max?: number }
+  x: { type: 'time' | 'linear' | 'category'; min?: number; max?: number; window?: number }
+  /**
+   * `category` is for horizontal bars (T25): `y: { type: 'category' }` + `x: { type: 'linear' }` as the value axis
+   * (index 0 at the top). Only one axis may be `category`; `time` is only allowed on x.
+   */
+  y: { type: 'linear' | 'log' | 'category'; min?: number; max?: number }
+  /** Labels of the `category` axis, one per integer index (`layout()` returns them as tick labels for T26). */
+  categories?: string[]
   yFormat?: 'count' | 'percent' | 'currency' | 'duration'
   /** CSS px, overrides the default margins (tests and T26). */
   margins?: { top: number; right: number; bottom: number; left: number }
@@ -36,17 +42,28 @@ export interface ColumnsData {
   colors: Uint32Array
 }
 
-export type ChartData =
-  | ColumnsData
-  | {
-      shape: 'rects'
-      x0: Float32Array
-      x1: Float32Array
-      y0: Float32Array
-      y1: Float32Array
-      color: Uint32Array
-      keys: string[]
-    } // R input, T25
+/**
+ * Primitive R input (09 section 4.1, T25): `(x0, x1, y0, y1, color)` rows, drawn as given (the query does the maths).
+ * All five typed arrays have the same length n (<= 200,000). Screen terms: a horizontal top-N bar has `x0..x1` = value
+ * range and `y0..y1` = category band (`i - 0.4 .. i + 0.4`).
+ */
+export interface RectsData {
+  shape: 'rects'
+  /** data space; ms epoch for x.type 'time' (Float64: f32 cannot hold epoch ms), indices for 'category' */
+  x0: Float64Array
+  x1: Float64Array
+  /** data space; `y0 < y1` is not required (the renderer normalises; `y0` is the baseline end for the 1 px minimum) */
+  y0: Float32Array
+  y1: Float32Array
+  /** 0xRRGGBBAA per rect, resolved by the caller with colorFor(key, scope) */
+  color: Uint32Array
+  /** per rect: index into `keys` (highlight, legend, tooltip) */
+  series: Uint16Array
+  /** series keys (event name, country...) */
+  keys: string[]
+}
+
+export type ChartData = ColumnsData | RectsData
 
 export interface ChartStatusEvent {
   status: ChartStatus
@@ -84,6 +101,8 @@ export interface ChartHandle {
 /** What the wrapper owns for T26's hidden table and tooltip: `data` plus every appended point, trimmed to the x window. */
 export interface ChartDataStore {
   get(): ColumnsData | null
+  /** The `rects` data (T25), or null. */
+  getRects(): RectsData | null
   /** `useSyncExternalStore`-compatible: called after `data` is replaced or points are appended. */
   subscribe(cb: () => void): () => void
 }
@@ -94,6 +113,8 @@ export interface Tick {
   value: number
   /** CSS px relative to the canvas top-left, y growing downward */
   px: number
+  /** Category axes: `categories[value]` */
+  label?: string
 }
 export interface AxisLayout {
   domain: [number, number]
@@ -118,6 +139,17 @@ export interface RendererHandle {
   /** Throws the `append: ...` error strings. */
   append_columns(x: Float64Array, ys: Float32Array[]): void
   clear_columns(): void
+  /** Throws the `rects: ...` error strings. `nKeys` = `keys.length`. */
+  set_rects(
+    x0: Float64Array,
+    x1: Float64Array,
+    y0: Float32Array,
+    y1: Float32Array,
+    color: Uint32Array,
+    series: Uint16Array,
+    nKeys: number,
+  ): void
+  clear_rects(): void
   /** -1 = none */
   set_highlight(series: number): void
   layout(): Layout

@@ -188,7 +188,28 @@ export function Chart({
     }
     /** True once the current renderer holds the store's columns (so appends can go over as `append_columns`). */
     let rustHasColumns = false
+    let rustHasRects = false
+    const applyRects = () => {
+      const rects = store.getRects()
+      if (!rects) {
+        if (rustHasRects) safe((r) => r.clear_rects())
+        rustHasRects = false
+        return
+      }
+      rustHasRects = safe((r) =>
+        r.set_rects(
+          rects.x0,
+          rects.x1,
+          rects.y0,
+          rects.y1,
+          rects.color,
+          rects.series,
+          rects.keys.length,
+        ),
+      )
+    }
     const applyData = () => {
+      applyRects()
       const cols = store.get()
       if (!cols) {
         if (rustHasColumns) safe((r) => r.clear_columns())
@@ -217,6 +238,7 @@ export function Chart({
       applySpec()
       applyTestPattern()
       rustHasColumns = false
+      rustHasRects = false
       applyData()
       applyHighlight()
     }
@@ -354,9 +376,12 @@ export function Chart({
   }, [testPattern])
 
   // A new `data` identity replaces everything (appended points are discarded) and sends one set_columns.
-  // (`rects` data is T25's.)
+  // `rects` data (T25) goes through `set_rects` the same way. The spec is re-sent first: Rust validates the rects
+  // against the spec's kind and axes, and the spec effect below runs after this one.
   useLayoutEffect(() => {
     store.replace(data?.shape === 'columns' ? data : null)
+    store.replaceRects(data?.shape === 'rects' ? data : null)
+    controller.current?.applySpec()
     controller.current?.applyData()
   }, [data, store])
 
