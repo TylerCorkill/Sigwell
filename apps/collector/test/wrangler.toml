@@ -7,6 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ENVIRONMENT = "dev"
+COLLECTOR_VERSION = "dev"
 
 [[d1_databases]]
 binding = "DB"
