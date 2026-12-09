@@ -10,3 +10,4 @@ packages/spec/schema
 packages/spec/examples
 .turbo
 .claude/worktrees
+worker-configuration.d.ts

@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "id": "incoming-30d",
+      "enabled": true,
+      "conditions": { "prefix": "incoming/" },
+      "deleteObjectsTransition": { "condition": { "type": "Age", "maxAge": 2592000 } }
+    },
+    {
+      "id": "rejected-90d",
+      "enabled": true,
+      "conditions": { "prefix": "rejected/" },
+      "deleteObjectsTransition": { "condition": { "type": "Age", "maxAge": 7776000 } }
+    },
+    {
+      "id": "abort-multipart-7d",
+      "enabled": true,
+      "conditions": { "prefix": "" },
+      "abortMultipartUploadsTransition": { "condition": { "type": "Age", "maxAge": 604800 } }
+    }
+  ]
+}
