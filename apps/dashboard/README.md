@@ -26,17 +26,17 @@ Scripts: `dev`, `build` (typecheck + `vite build` into `dist/`, hidden sourcemap
 
 ## Routes (`src/router.tsx`)
 
-| Path                     | Page                                                         | Auth               |
-| ------------------------ | ------------------------------------------------------------ | ------------------ |
-| `/sign-in/*`             | `SignInPage` (Clerk `<SignIn>`)                              | public             |
-| `/`                      | `HomeRedirect` (last project or first)                       | signed in          |
-| `/projects/new`          | `CreateProjectPage`                                          | signed in          |
-| `/p/$projectId`          | `ProjectLayout` (sidebar + `<Outlet/>`)                      | signed in + member |
-| `/p/$projectId/overview` | placeholder (T28)                                            |                    |
-| `/p/$projectId/live`     | placeholder (T29); dev `?debugLive=1` prints `all:1s` frames |                    |
-| `/p/$projectId/insights` | placeholder (T30)                                            |                    |
-| `/p/$projectId/settings` | placeholder "Members & keys" (T31)                           |                    |
-| `*`                      | `NotFoundPage`                                               |                    |
+| Path                     | Page                                                           | Auth               |
+| ------------------------ | -------------------------------------------------------------- | ------------------ |
+| `/sign-in/*`             | `SignInPage` (Clerk `<SignIn>`)                                | public             |
+| `/`                      | `HomeRedirect` (last project or first)                         | signed in          |
+| `/projects/new`          | `CreateProjectPage`                                            | signed in          |
+| `/p/$projectId`          | `ProjectLayout` (sidebar + `<Outlet/>`)                        | signed in + member |
+| `/p/$projectId/overview` | placeholder (T28)                                              |                    |
+| `/p/$projectId/live`     | `LivePage` (T29), search `range` + `hide` (hidden event names) |                    |
+| `/p/$projectId/insights` | placeholder (T30)                                              |                    |
+| `/p/$projectId/settings` | placeholder "Members & keys" (T31)                             |                    |
+| `*`                      | `NotFoundPage`                                                 |                    |
 
 Shared search params live in `src/search.ts` (`range`: `today | 7d | 30d | 90d`, default `30d`; unknown values fall back, never throw). Sidebar links keep `range`.
 
@@ -49,7 +49,8 @@ Shared search params live in `src/search.ts` (`range`: `today | 7d | 30d | 90d`,
 ## Layout
 
 - `src/api/`: `endpoints.ts` (the only file that knows URLs), `http.ts` (`ApiError`, Bearer token, 401 handling), `client.ts` (`createApi`, `useApi`), `hooks.ts` (`useProjects`, `useProject`, `useInsights`, `useEventNames`), `types.ts` (`PulseApi`).
-- `src/live/`: `LiveClient` (one reference-counted WebSocket per project, reconnect/backoff/rotation) and `LiveProvider` + `useLiveStatus()` / `useLiveFrames(channels, onFrame)`.
+- `src/live/`: `LiveClient` (one reference-counted WebSocket per project, reconnect/backoff/rotation), `LiveProvider` + `useLiveStatus()` / `useLiveFrames(channels, onFrame)`, and `liveBuckets.ts` (server clock, `Buckets10s`, `PerSecond`, `useNow`; shared by Overview and Live).
+- `src/pages/live/`: the Live events page parts; `useLiveStream.ts` holds all page state in a plain `LiveStreamModel` (unit-tested with a fake clock).
 - `src/shell/`: sidebar, project switcher, `ProjectLayout`, `nav.ts`.
 - `src/ui/`: `PageHeader`, `Card`, `SegmentedControl`, `Spinner`, `EmptyState`, `ErrorBox`, `Button`, `chartsObservability.ts` (`wireChartsPanics`, call from the chart wrapper's mount effect, T28).
 - `src/theme.ts`: palette, `colorFor(projectId, key, scope)` (persisted in `localStorage`), `useColor()`.
