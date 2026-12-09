@@ -3,11 +3,36 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "description": "Own chart renderer: Rust to WASM, WebGPU with WebGL2 fallback, React wrapper. See README.md.",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build:wasm": "wasm-pack build crate --target web --release --out-dir ../pkg --out-name pulse_charts",
+    "build:wasm:debug-panic": "wasm-pack build crate --target web --release --out-dir ../pkg-debug --out-name pulse_charts -- --features debug-panic",
+    "build": "pnpm build:wasm && tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check:forbidden": "node scripts/check-forbidden.mjs",
+    "test": "node scripts/check-forbidden.mjs && cargo test --manifest-path crate/Cargo.toml && wasm-pack test --headless --chrome crate && vitest run",
+    "test:unit": "node scripts/check-forbidden.mjs && cargo test --manifest-path crate/Cargo.toml && vitest run",
+    "test:e2e": "pnpm build:wasm:debug-panic && playwright test",
+    "size": "node scripts/check-size.mjs",
+    "demo": "vite demo"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

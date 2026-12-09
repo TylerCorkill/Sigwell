@@ -1,0 +1,8 @@
+# WebGPU types in web-sys are behind this flag.
+#
+# Written as a `target.<cfg>` table instead of `[build]` on purpose: `[build] rustflags` is ignored
+# whenever the contributor's own config has a `target.<triple>.rustflags` entry (e.g. a linker arg
+# in ~/.cargo/config), which would silently drop the cfg for `cargo test`. Matching `target.<cfg>`
+# tables are joined with the user's flags instead.
+[target.'cfg(all())']
+rustflags = ["--cfg=web_sys_unstable_apis"]

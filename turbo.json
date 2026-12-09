@@ -3,9 +3,21 @@
   "globalDependencies": ["tsconfig.base.json", "eslint.config.js", ".prettierrc.json"],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", "generated/**", "schema/**"] },
+    "@analytics/charts#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "crate/**",
+        "!crate/target/**",
+        "rust-toolchain.toml",
+        ".cargo/**"
+      ],
+      "outputs": ["pkg/**"]
+    },
     "typecheck": { "dependsOn": ["^build"], "outputs": ["*.tsbuildinfo"] },
     "lint": {},
     "test": { "dependsOn": ["^build"] },
+    "@analytics/charts#test": { "dependsOn": ["^build", "build"] },
     "dev": { "cache": false, "persistent": true }
   }
 }
