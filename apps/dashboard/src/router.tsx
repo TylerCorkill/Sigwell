@@ -10,6 +10,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { PulseApi, ProjectSummary } from './api/types'
 import { queryKeys } from './api/hooks'
 import { validateGlobalSearch } from './search'
+import { validateInsightsSearch } from './pages/insights/search'
 import { validateLiveSearch } from './pages/live/format'
 import { ProjectLayout } from './shell/ProjectLayout'
 import { CreateProjectPage } from './pages/CreateProjectPage'
@@ -131,6 +132,7 @@ const liveRoute = createRoute({
 const insightsRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'insights',
+  validateSearch: validateInsightsSearch,
   component: InsightsPage,
 })
 const settingsRoute = createRoute({
