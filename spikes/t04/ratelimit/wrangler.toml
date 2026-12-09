@@ -1,0 +1,13 @@
+name = "spike-t04-ratelimit"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1004"
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
+[observability]
+enabled = true

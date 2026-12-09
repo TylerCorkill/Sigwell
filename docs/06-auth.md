@@ -1,6 +1,6 @@
 # 06 — Authentication & Authorization: Clerk (OAuth now, passkeys later)
 
-> Status: Proposal v0.2 · 8 December 2026. **Changed from v0.1:** Clerk (hosted) replaces Better Auth, per [08 — Stack Decisions](./08-stack-decisions.md) #13. Fits the [00 — Cloudflare-only build plan](./00-build-plan-cloudflare.md) and carries over to [02 — scale-out](./02-architecture.md). Items marked **(verify)** must be checked before building.
+> Status: Proposal v0.2 · 8 December 2026. **Changed from v0.1:** Clerk (hosted) replaces Better Auth, per [08 — Stack Decisions](./08-stack-decisions.md) #13. Fits the [00 — Cloudflare-only build plan](./00-build-plan-cloudflare.md) and carries over to [02 — scale-out](./02-architecture.md). Items marked **(verify)** still need a real account; the rest were checked on 2026-12-08 ([10](./10-free-tier-verification.md)).
 
 ## TL;DR
 
@@ -13,7 +13,7 @@
   - `audit_log`
   - a small `user_cache` kept in sync by Clerk webhooks
 - **Machines don't use Clerk.** SDKs use write-only project keys, and backends and scripts use secret keys and tokens, as in v0.1.
-- **Cost: $0** on Clerk Hobby (up to ~50K monthly retained users per third-party sources; verify). **$25/mo** when passkeys, MFA or removing Clerk branding matter.
+- **Cost: $0** on Clerk Hobby (up to 50,000 monthly retained users per app; confirmed 2026-12-08, see [10](./10-free-tier-verification.md)). **$25/mo** when passkeys, MFA or removing Clerk branding matter.
 
 ---
 
@@ -54,7 +54,7 @@ flowchart LR
 
 **Hostnames:**
 - `app.example.com` serves the dashboard and API from one origin. Clerk's `__session` cookie is first-party and sent automatically, so no CORS is needed.
-- `clerk.example.com` is Clerk's Frontend API on our domain (a production requirement, set up through DNS records in Cloudflare; follow Clerk's DNS instructions on whether to proxy them, **verify**).
+- `clerk.example.com` is Clerk's Frontend API on our domain (a production requirement, set up through DNS records in Cloudflare; set the `clerk` CNAME to **DNS only** (grey cloud), because Clerk's DNS check fails behind Cloudflare's proxy; confirmed 2026-12-08, see [10](./10-free-tier-verification.md)).
 - `ingest.example.com` serves the collector. It is public and never reads the session cookie.
 
 ---
@@ -70,7 +70,7 @@ flowchart LR
 
 - **Components:** `<SignIn />`, `<UserButton />` and `<UserProfile />` from `@clerk/clerk-react`, styled through Clerk's `appearance` API with Tailwind classes. Our own UI uses React Aria Components (08 #11). Clerk's components are the one exception.
 - **Account linking:** Clerk links GitHub and Google accounts that share a verified email. We never link on our side.
-- **Restrict who can sign up:** set Clerk's sign-up mode to *restricted* or use an allow-list, so a personal deployment isn't open to everyone (check which plan includes this, **verify**). Invites into a project are still ours (§4).
+- **Restrict who can sign up:** set Clerk's sign-up mode to *restricted* (Dashboard label "Invite-only"), so a personal deployment isn't open to everyone. Do not rely on the allow-list: Clerk documents it as a paid-plan feature for production (changed 2026-12-08, see [10](./10-free-tier-verification.md)). Restricted mode shows no plan requirement in the docs, but **(verify)** on a real Hobby instance. Invites into a project are still ours (§4).
 
 ---
 
@@ -82,7 +82,7 @@ flowchart LR
 | Worker check | `clerk.authenticateRequest(request, { jwtKey: env.CLERK_JWT_KEY, authorizedParties: ['https://app.example.com'] })`. Networkless verification. It runs inside our plain `fetch` handlers (08 #6), with no framework needed |
 | User identity | `userId` (`user_…`) from the token's `sub` |
 | Revocation | Sign out or revoke in Clerk. Existing JWTs expire within ~60 s. Live WebSockets are closed by a `revoke` message when the `session.revoked` or `user.deleted` webhook arrives |
-| Fresh auth for sensitive actions | Use Clerk's **reverification** if the Hobby plan includes it (**verify**). Otherwise require a sign-in within the last 10 minutes by checking the session's creation time with Clerk's Backend API, which costs one API call per sensitive action, not per request |
+| Fresh auth for sensitive actions | Use Clerk's **reverification** if the Hobby plan includes it. The docs show no plan restriction, but **(verify)** on a real Hobby instance, see [10](./10-free-tier-verification.md). Otherwise require a sign-in within the last 10 minutes by checking the session's creation time with Clerk's Backend API, which costs one API call per sensitive action, not per request |
 | CSRF | `SameSite=Lax` cookies, plus an `Origin` check on non-GET requests and `authorizedParties` |
 
 **Live WebSocket:** the upgrade request carries `__session`. The Worker verifies it, checks membership, and forwards to the Durable Object with `userId` attached. Because the JWT lifetime is short, sockets close after **1 h** and the client reconnects with a fresh token.
@@ -117,7 +117,7 @@ members(project_id, user_id /* Clerk user_… id */, role CHECK (role IN ('owner
 | Server key `sk_live_…` | Backends, `/v1/import` | Write and bulk import to one project. Secret | Hashed, shown once, rotate with 24 h overlap |
 | Personal access token `pat_…` | Scripts, DuckDB CLI via the archive proxy | Read-only or dashboard-edit rights on chosen projects, ≤ 90 days | Hashed. Requires fresh auth to create |
 
-The Worker accepts either a Clerk session or `Authorization: Bearer pat_…` on `/api/*`. Rate limits (Workers rate-limiting binding, **verify** it's on Free): `/api/*` per user, and the collector per write key.
+The Worker accepts either a Clerk session or `Authorization: Bearer pat_…` on `/api/*`. Rate limits (Workers rate-limiting binding; no plan restriction in the docs, counts are per location and approximate, **(verify)** it's on Free, see [10](./10-free-tier-verification.md)): `/api/*` per user, and the collector per write key.
 
 ---
 
@@ -150,8 +150,8 @@ The Worker accepts either a Clerk session or `Authorization: Bearer pat_…` on 
 
 | Plan | Price | What changes |
 |---|---|---|
-| Clerk Hobby | **$0** | OAuth, sessions, components, up to ~50K monthly retained users (one older source says 10K; **verify**) |
-| Clerk Pro | **~$25/mo** (~$20/mo yearly), then ~$0.02 per user past the included amount | Passkeys, MFA, no Clerk branding |
+| Clerk Hobby | **$0** | OAuth, sessions, components, up to 50,000 monthly retained users per app (the older 10K figure is obsolete; confirmed 2026-12-08, see [10](./10-free-tier-verification.md)) |
+| Clerk Pro | **$25/mo** ($20/mo billed yearly), 50,000 MRU included, then $0.02 per retained user (confirmed 2026-12-08, see [10](./10-free-tier-verification.md)) | Passkeys, MFA, no Clerk branding |
 
 The Worker side is unchanged: networkless JWT checks use no Clerk API calls and no D1 reads per request. D1 usage is a few rows for webhooks, invites and keys.
 
@@ -169,10 +169,12 @@ Clerk works the same with the doc 02 Go/TS query API (`@clerk/backend` or Clerk'
 
 ## 11. Open items to verify
 
-1. Clerk Hobby limits today (monthly retained users) and whether reverification and restricted sign-up are on Hobby.
-2. Clerk's production DNS setup for `clerk.example.com` behind Cloudflare (proxy on or off).
-3. Whether `@clerk/backend` runs in Workers without Node compatibility flags.
-4. That the Workers rate-limiting binding is available on Free.
+Checked on 2026-12-08 without a Clerk or Cloudflare account; evidence in [10](./10-free-tier-verification.md).
+
+1. Clerk Hobby limits: **confirmed** (50,000 monthly retained users; Pro $25/mo). Restricted sign-up and reverification on Hobby: **unverified (verify)**, no plan gate in the docs; the allow-list is **paid-only**.
+2. Clerk's production DNS for `clerk.example.com`: **confirmed**, DNS only (grey cloud).
+3. `@clerk/backend` in Workers without Node compatibility flags: **confirmed locally** (workerd, 2.35.0, 53 KiB gzip); deployed run still open.
+4. Workers rate-limiting binding on Free: **unverified (verify)**, documented without a plan restriction; approximate per-location counts.
 
 ### Sources
 
