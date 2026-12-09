@@ -2,7 +2,6 @@
 //   wasm  pkg/pulse_charts_bg.wasm                 <= 150 KB gzip (hard ceiling for the whole renderer: 350 KB)
 //   js    pkg/pulse_charts.js glue + src/** bundled <= 15 KB gzip (minified by Vite, react external)
 // Raising a budget needs a note in the PR; never above the 350 KB ceiling for wasm.
-/* global console, process */
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'

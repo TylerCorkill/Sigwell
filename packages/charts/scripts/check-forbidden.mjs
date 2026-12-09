@@ -3,7 +3,6 @@
 //  - any file under crate/src or src contains eval(, new Function, setInterval or set_interval
 // setTimeout is allowed: it is needed for the 2 s adapter timeout and the 5 s WebGL restore timeout,
 // and must not be used for anything else (reviewer check).
-/* global console, process */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'

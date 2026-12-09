@@ -3,5 +3,11 @@
   "compilerOptions": {
     "types": ["@cloudflare/vitest-pool-workers/types"]
   },
-  "include": ["./**/*.ts", "../vitest.config.ts", "../worker-configuration.d.ts", "../src"]
+  "include": [
+    "./**/*.ts",
+    "../vitest.config.ts",
+    "../worker-configuration.d.ts",
+    "../query-env-compat.d.ts",
+    "../src"
+  ]
 }
