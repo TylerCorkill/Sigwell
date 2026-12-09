@@ -204,20 +204,18 @@ describe.each([
       const net = mockFetch(() => new TypeError('Failed to fetch') as unknown as Response)
       calls(20, boot())
       await tick()
-      const stamps: number[] = [Date.now()]
+      let prev = Date.now()
       for (let attempt = 1; attempt <= 6; attempt++) {
         const base = Math.min(30_000, 1000 * 2 ** (attempt - 1))
         const before = net.sent.length
-        let waited = 0
-        while (net.sent.length === before && waited < base * 2) {
-          await advance(10)
-          waited += 10
-        }
+        // Jump straight to the retry timer: exact delay, no polling loop (cheap under CPU load).
+        await vi.advanceTimersToNextTimerAsync()
+        await tick()
         expect(net.sent).toHaveLength(before + 1)
-        stamps.push(Date.now())
-        const delay = stamps[attempt] - stamps[attempt - 1]
-        expect(delay).toBeGreaterThanOrEqual(base * 0.5 - 1)
-        expect(delay).toBeLessThanOrEqual(base * 1.5 + 11)
+        const delay = Date.now() - prev
+        prev = Date.now()
+        expect(delay).toBeGreaterThanOrEqual(base * 0.5)
+        expect(delay).toBeLessThanOrEqual(base * 1.5)
       }
       expect(net.sent[6].body.attempt).toBe(7)
     })
