@@ -4,11 +4,13 @@ import {
   createRouter,
   Outlet,
   redirect,
+  stripSearchParams,
 } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import type { PulseApi, ProjectSummary } from './api/types'
 import { queryKeys } from './api/hooks'
 import { validateGlobalSearch } from './search'
+import { validateLiveSearch } from './pages/live/format'
 import { ProjectLayout } from './shell/ProjectLayout'
 import { CreateProjectPage } from './pages/CreateProjectPage'
 import { HomeRedirect } from './pages/HomeRedirect'
@@ -122,6 +124,8 @@ const overviewRoute = createRoute({
 const liveRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: 'live',
+  validateSearch: validateLiveSearch,
+  search: { middlewares: [stripSearchParams({ hide: [] as string[] })] }, // no `hide=[]` noise in URLs
   component: LivePage,
 })
 const insightsRoute = createRoute({
