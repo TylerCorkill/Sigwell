@@ -81,12 +81,31 @@ importers:
       '@analytics/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@analytics/http':
+        specifier: workspace:*
+        version: link:../../packages/http
       '@analytics/obs':
         specifier: workspace:*
         version: link:../../packages/obs
+      '@analytics/spec':
+        specifier: workspace:*
+        version: link:../../packages/spec
       '@sentry/cloudflare':
         specifier: ^10
-        version: 10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))
+        version: 10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))
+    devDependencies:
+      '@cloudflare/vitest-pool-workers':
+        specifier: ^0.23.0
+        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+      '@cloudflare/workers-types':
+        specifier: ^5.20261207.1
+        version: 5.20261207.1
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+      wrangler:
+        specifier: ^4.172.1
+        version: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
 
   apps/dashboard:
     dependencies:
@@ -3674,17 +3693,6 @@ snapshots:
       '@cloudflare/workers-types': 5.20261207.1
       vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
       wrangler: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
-
-  '@sentry/cloudflare@10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))':
-    dependencies:
-      '@opentelemetry/api': 1.9.1
-      '@sentry/core': 10.78.0
-      '@sentry/server-utils': 10.78.0
-      magic-string: 0.30.21
-    optionalDependencies:
-      '@cloudflare/workers-types': 5.20261207.1
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
-      wrangler: 4.172.1(@types/node@26.6.11)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
 
   '@sentry/conventions@0.16.0': {}
 
