@@ -52,6 +52,8 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -59,16 +61,30 @@ jobs:
       - name: D1 migrations (preview)
         run: pnpm exec wrangler d1 migrations apply DB --remote --env preview -c apps/query/wrangler.toml
       - name: Deploy query Worker (owns LiveDO)
-        run: pnpm --filter @analytics/query run deploy:preview
+        run: pnpm --filter @analytics/query run deploy:preview --outdir dist-deploy
       - name: Deploy collector Worker
-        run: pnpm --filter @analytics/collector run deploy:preview
+        run: pnpm --filter @analytics/collector run deploy:preview --outdir dist-deploy
+      - name: Upload Worker source maps to Sentry
+        if: env.SENTRY_AUTH_TOKEN != ''
+        run: |
+          for app in query collector; do
+            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-workers --release "$GITHUB_SHA" "apps/$app/dist-deploy"
+          done
 
       - name: Build dashboard
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PREVIEW_VITE_CLERK_PUBLISHABLE_KEY }}
           VITE_SENTRY_DSN: ${{ vars.PREVIEW_VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
         run: pnpm turbo run build --filter=@analytics/dashboard... --cache-dir=.turbo/cache
+      - name: Upload dashboard source maps to Sentry, then delete the maps
+        if: hashFiles('apps/dashboard/vite.config.ts') != ''
+        run: |
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-dashboard --release "$GITHUB_SHA" apps/dashboard/dist
+          fi
+          find apps/dashboard/dist -name '*.map' -delete
       - name: Deploy dashboard (per-PR branch)
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         run: pnpm exec wrangler pages deploy apps/dashboard/dist --project-name pulse-dashboard --branch "pr-${{ github.event.number }}"
@@ -125,6 +141,8 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -132,16 +150,30 @@ jobs:
       - name: D1 migrations (production)
         run: pnpm exec wrangler d1 migrations apply DB --remote --env production -c apps/query/wrangler.toml
       - name: Deploy query Worker (owns LiveDO)
-        run: pnpm --filter @analytics/query run deploy:production
+        run: pnpm --filter @analytics/query run deploy:production --outdir dist-deploy
       - name: Deploy collector Worker
-        run: pnpm --filter @analytics/collector run deploy:production
+        run: pnpm --filter @analytics/collector run deploy:production --outdir dist-deploy
+      - name: Upload Worker source maps to Sentry
+        if: env.SENTRY_AUTH_TOKEN != ''
+        run: |
+          for app in query collector; do
+            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-workers --release "$GITHUB_SHA" "apps/$app/dist-deploy"
+          done
 
       - name: Build dashboard
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PROD_VITE_CLERK_PUBLISHABLE_KEY }}
           VITE_SENTRY_DSN: ${{ vars.PROD_VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
         run: pnpm turbo run build --filter=@analytics/dashboard... --cache-dir=.turbo/cache
+      - name: Upload dashboard source maps to Sentry, then delete the maps
+        if: hashFiles('apps/dashboard/vite.config.ts') != ''
+        run: |
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-dashboard --release "$GITHUB_SHA" apps/dashboard/dist
+          fi
+          find apps/dashboard/dist -name '*.map' -delete
       - name: Deploy dashboard
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         run: pnpm exec wrangler pages deploy apps/dashboard/dist --project-name pulse-dashboard --branch main --commit-hash "${{ github.sha }}"

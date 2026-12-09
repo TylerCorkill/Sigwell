@@ -8,6 +8,7 @@ export default tseslint.config(
     ignores: [
       '.claude/**',
       '**/dist/**',
+      '**/dist-deploy/**',
       '**/node_modules/**',
       '**/generated/**',
       '**/.turbo/**',
