@@ -34,7 +34,7 @@ Scripts: `dev`, `build` (typecheck + `vite build` into `dist/`, hidden sourcemap
 | `/`                      | `HomeRedirect` (last project or first)                                                 | signed in          |
 | `/projects/new`          | `CreateProjectPage`                                                                    | signed in          |
 | `/p/$projectId`          | `ProjectLayout` (sidebar + `<Outlet/>`)                                                | signed in + member |
-| `/p/$projectId/overview` | placeholder (T28)                                                                      |                    |
+| `/p/$projectId/overview` | `OverviewPage` (T28): KPI tiles, Top events, By country, Arriving now                  |                    |
 | `/p/$projectId/live`     | `LivePage` (T29), search `range` + `hide` (hidden event names)                         |                    |
 | `/p/$projectId/insights` | `InsightsPage` (T30), search `range` `events` `measure` `breakdown` `interval` `chart` |                    |
 | `/p/$projectId/settings` | `SettingsPage`: Members & keys + SDK snippet (T31)                                     |                    |
@@ -52,7 +52,9 @@ Shared search params live in `src/search.ts` (`range`: `today | 7d | 30d | 90d`,
 
 - `src/api/`: `endpoints.ts` (the only file that knows URLs), `http.ts` (`ApiError`, Bearer token, 401 handling), `client.ts` (`createApi`, `useApi`), `hooks.ts` (`useProjects`, `useProject`, `useInsights`, `useEventNames`), `types.ts` (`PulseApi`).
 - `src/live/`: `LiveClient` (one reference-counted WebSocket per project, reconnect/backoff/rotation), `LiveProvider` + `useLiveStatus()` / `useLiveFrames(channels, onFrame)`, and `liveBuckets.ts` (server clock, `Buckets10s`, `PerSecond`, `useNow`; shared by Overview and Live).
-- `src/pages/insights/`: the Insights page parts (`search.ts` = URL state and `validateSearch`, `buildQuery.ts`, `EventPicker`, `QueryBuilder`, `ResultCard`, `ResultsTable`, `QueryDetails`). `src/ui/ChartPanel.tsx` maps page inputs to the charts package's `ChartCard`; `src/ui/QueryFooter.tsx` is the engine/latency/cache/sampled footer.
+- `src/pages/overview/`: the Overview parts (T28). `useLiveRate.ts` holds the live numbers in a plain `LiveRateModel` (unit-tested with a fake clock); `periods.ts` the period split / delta maths; `AeTiles`, `TopEventsCard`, `CountryCard` run queries A, B, C, D (at most 4 per load). Test ids for T32: `live-tile` (`data-state`), `live-counter-value`, `trend-tile` (`data-today-total`).
+- `src/ui/ChartPanel.tsx`: the only wrapper around `@analytics/charts` (`ChartCard`); lazy, so the charts package and WASM glue load only on pages with a chart (tests of other pages never import it). `ChartPanelImpl.tsx` maps the props onto `ChartCard` and calls `wireChartsPanics()` on mount. T30 reuses it.
+- `src/pages/insights/`: the Insights page parts (`search.ts` = URL state and `validateSearch`, `buildQuery.ts`, `EventPicker`, `QueryBuilder`, `ResultCard`, `ResultsTable`, `QueryDetails`). `src/ui/QueryFooter.tsx` is the engine/latency/cache/sampled footer.
 - `src/pages/live/`: the Live events page parts; `useLiveStream.ts` holds all page state in a plain `LiveStreamModel` (unit-tested with a fake clock).
 - `src/shell/`: sidebar, project switcher, `ProjectLayout`, `nav.ts`.
 - `src/ui/`: `PageHeader`, `Card`, `SegmentedControl`, `Spinner`, `EmptyState`, `ErrorBox`, `Button`, `chartsObservability.ts` (`wireChartsPanics`, call from the chart wrapper's mount effect, T28).

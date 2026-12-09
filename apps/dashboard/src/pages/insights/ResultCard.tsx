@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import type { InsightsQuery, InsightsResult } from '@analytics/query-spec'
-import { barsFromSeries, type CardState, type ChartSpec } from '@analytics/charts'
+import { barsFromSeries, type ChartSpec } from '@analytics/charts'
 import type { RangeKey } from '../../search'
 import { ApiError } from '../../api/http'
 import { OTHER_COLOR, useColor } from '../../theme'
 import { Card } from '../../ui/Card'
-import { ChartPanel, type PanelData } from '../../ui/ChartPanel'
+import { ChartPanel, type ChartPanelState, type PanelData } from '../../ui/ChartPanel'
 import { ErrorBox } from '../../ui/ErrorBox'
 import { QueryFooter } from '../../ui/QueryFooter'
 import { Spinner } from '../../ui/Spinner'
@@ -113,11 +113,11 @@ export function ResultCard({
     }
   }, [shown, q, chart, colors])
 
-  const state: CardState =
+  const state: ChartPanelState =
     phase === 'loading'
       ? { kind: 'loading' }
       : phase === 'error'
-        ? { kind: 'error', message, onRetry }
+        ? { kind: 'error', message }
         : empty && q
           ? { kind: 'empty', event: q.events.join(', '), rangeLabel: RANGE_LABEL[shownRange] }
           : { kind: 'ready' }
@@ -191,6 +191,9 @@ export function ResultCard({
         colors={colors}
         state={state}
         partialLast
+        chartLegend
+        keepData
+        onRetry={onRetry}
         height={HEIGHT}
         footerSlot={footer}
       />

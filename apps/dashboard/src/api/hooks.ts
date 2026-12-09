@@ -22,24 +22,20 @@ export function useProject(id: string) {
   return useQuery({ queryKey: queryKeys.project(id), queryFn: () => api.getProject(id) })
 }
 
-export interface UseInsightsOptions {
-  /** Default true. T30 waits for the event list before it knows which event to query. */
-  enabled?: boolean
-  /** Keep the previous result as placeholder data while the next spec loads (T30). */
-  keepPrevious?: boolean
-}
-
 export function useInsights(
   projectId: string,
   spec: InsightsQuery,
-  options: UseInsightsOptions = {},
+  opts: {
+    enabled?: boolean
+    /** Keep the previous result while the next spec loads (T30). */ keepPrevious?: boolean
+  } = {},
 ) {
   const api = useApi()
   return useQuery({
     queryKey: queryKeys.query(projectId, spec),
     queryFn: () => api.query(projectId, spec),
-    enabled: options.enabled ?? true,
-    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
+    enabled: opts.enabled ?? true,
+    placeholderData: opts.keepPrevious ? keepPreviousData : undefined,
   })
 }
 
