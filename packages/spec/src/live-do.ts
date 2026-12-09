@@ -48,4 +48,6 @@ export interface LiveDOApi {
     toSec: number
     events?: string[]
   }): Promise<{ bucket: number; event: string; count: number }[]>
+  /** T15: close every live WebSocket of this user (error `revoked`, close 4003). Idempotent. */
+  revoke(userId: string): Promise<{ closed: number }>
 }

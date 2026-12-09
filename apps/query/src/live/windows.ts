@@ -27,6 +27,8 @@ export interface Aggregated {
   seconds: Map<number, Map<string, number>>
   /** event-time day < summary.day -> event -> weighted count */
   lateDays: Map<string, Map<string, number>>
+  /** 10 s bucket start -> event -> weighted count, the same increments as live10s (T15 push) */
+  tenSeconds: Map<number, Map<string, number>>
   /** number of events whose ts was clamped to receivedAt + 1 h */
   clamped: number
 }
@@ -50,6 +52,7 @@ export function aggregate(summary: LiveIngestSummary): Aggregated {
     rollupDay: new Map(),
     seconds: new Map(),
     lateDays: new Map(),
+    tenSeconds: new Map(),
     clamped: 0,
   }
   const { receivedAt } = summary
@@ -91,5 +94,6 @@ export function aggregate(summary: LiveIngestSummary): Aggregated {
       bumpNested(out.seconds, Math.floor(ts / 1000), e.event, w)
     }
   }
+  for (const r of out.live10s.values()) bumpNested(out.tenSeconds, r.bucket, r.event, r.count)
   return out
 }
