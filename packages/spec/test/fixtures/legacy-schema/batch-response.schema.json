@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.analytics.local/batch-response.schema.json",
+  "title": "BatchResponse",
+  "description": "What the collector returns. SDKs act on `retryable` (and `retryAfterSec`), never on a hard-coded status table, so we can add codes later without shipping new SDKs.",
+  "oneOf": [
+    { "$ref": "#/$defs/accepted" },
+    { "$ref": "#/$defs/failed" }
+  ],
+  "$defs": {
+    "accepted": {
+      "description": "HTTP 200. Every event is either durably stored (R2 + Durable Object) or durably quarantined with a reason. Nothing in `rejected` should be retried.",
+      "type": "object",
+      "properties": {
+        "ok": { "const": true },
+        "batchKey": {
+          "description": "Content hash the batch was stored under. Same value on a retry of the same events.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "duplicate": {
+          "description": "True when this exact batch had already been stored (a retry after a lost ack).",
+          "type": "boolean"
+        },
+        "accepted": { "type": "integer", "minimum": 0 },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": { "type": "integer", "minimum": 0 },
+              "messageId": { "type": "string" },
+              "code": {
+                "description": "Open set; SDKs log unknown codes and move on.",
+                "type": "string",
+                "examples": [
+                  "invalid_event",
+                  "missing_identity",
+                  "event_too_large",
+                  "timestamp_out_of_range",
+                  "unsupported_type",
+                  "reserved_event_name",
+                  "consent_denied"
+                ]
+              },
+              "message": { "type": "string" },
+              "path": { "description": "JSON Pointer into the request body.", "type": "string" }
+            },
+            "required": ["index", "code"]
+          }
+        },
+        "warnings": {
+          "description": "Tracking-plan violations and naming issues. The events were stored anyway.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": { "type": "integer" },
+              "code": { "type": "string" },
+              "message": { "type": "string" }
+            },
+            "required": ["index", "code"]
+          }
+        }
+      },
+      "required": ["ok", "batchKey", "accepted", "rejected"]
+    },
+    "failed": {
+      "description": "Any non-200. Nothing from the batch was stored.",
+      "type": "object",
+      "properties": {
+        "ok": { "const": false },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "examples": [
+                "malformed_body",
+                "batch_too_large",
+                "unauthorized",
+                "origin_not_allowed",
+                "rate_limited",
+                "unavailable",
+                "storage_full"
+              ]
+            },
+            "message": { "type": "string" },
+            "retryable": {
+              "description": "true: keep the batch and retry with backoff. false: drop it (or split it, for batch_too_large).",
+              "type": "boolean"
+            },
+            "retryAfterSec": { "type": "integer", "minimum": 0 },
+            "split": { "description": "Retry as two halves. Set with batch_too_large.", "type": "boolean" }
+          },
+          "required": ["code", "message", "retryable"]
+        }
+      },
+      "required": ["ok", "error"]
+    }
+  }
+}

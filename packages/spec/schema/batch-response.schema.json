@@ -3,36 +3,59 @@
   "$id": "https://spec.analytics.local/batch-response.schema.json",
   "title": "BatchResponse",
   "description": "What the collector returns. SDKs act on `retryable` (and `retryAfterSec`), never on a hard-coded status table, so we can add codes later without shipping new SDKs.",
-  "oneOf": [
-    { "$ref": "#/$defs/accepted" },
-    { "$ref": "#/$defs/failed" }
+  "anyOf": [
+    {
+      "$ref": "#/$defs/accepted"
+    },
+    {
+      "$ref": "#/$defs/failed"
+    }
   ],
   "$defs": {
     "accepted": {
       "description": "HTTP 200. Every event is either durably stored (R2 + Durable Object) or durably quarantined with a reason. Nothing in `rejected` should be retried.",
       "type": "object",
+      "required": [
+        "ok",
+        "batchKey",
+        "accepted",
+        "rejected"
+      ],
       "properties": {
-        "ok": { "const": true },
+        "ok": {
+          "const": true
+        },
         "batchKey": {
           "description": "Content hash the batch was stored under. Same value on a retry of the same events.",
-          "type": "string",
-          "pattern": "^sha256:[0-9a-f]{64}$"
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
         },
         "duplicate": {
           "description": "True when this exact batch had already been stored (a retry after a lost ack).",
           "type": "boolean"
         },
-        "accepted": { "type": "integer", "minimum": 0 },
+        "accepted": {
+          "minimum": 0,
+          "type": "integer"
+        },
         "rejected": {
           "type": "array",
           "items": {
             "type": "object",
+            "required": [
+              "index",
+              "code"
+            ],
             "properties": {
-              "index": { "type": "integer", "minimum": 0 },
-              "messageId": { "type": "string" },
+              "index": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "messageId": {
+                "type": "string"
+              },
               "code": {
                 "description": "Open set; SDKs log unknown codes and move on.",
-                "type": "string",
                 "examples": [
                   "invalid_event",
                   "missing_identity",
@@ -41,12 +64,17 @@
                   "unsupported_type",
                   "reserved_event_name",
                   "consent_denied"
-                ]
+                ],
+                "type": "string"
               },
-              "message": { "type": "string" },
-              "path": { "description": "JSON Pointer into the request body.", "type": "string" }
-            },
-            "required": ["index", "code"]
+              "message": {
+                "type": "string"
+              },
+              "path": {
+                "description": "JSON Pointer into the request body.",
+                "type": "string"
+              }
+            }
           }
         },
         "warnings": {
@@ -54,27 +82,45 @@
           "type": "array",
           "items": {
             "type": "object",
+            "required": [
+              "index",
+              "code"
+            ],
             "properties": {
-              "index": { "type": "integer" },
-              "code": { "type": "string" },
-              "message": { "type": "string" }
-            },
-            "required": ["index", "code"]
+              "index": {
+                "type": "integer"
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
           }
         }
-      },
-      "required": ["ok", "batchKey", "accepted", "rejected"]
+      }
     },
     "failed": {
       "description": "Any non-200. Nothing from the batch was stored.",
       "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
       "properties": {
-        "ok": { "const": false },
+        "ok": {
+          "const": false
+        },
         "error": {
           "type": "object",
+          "required": [
+            "code",
+            "message",
+            "retryable"
+          ],
           "properties": {
             "code": {
-              "type": "string",
               "examples": [
                 "malformed_body",
                 "batch_too_large",
@@ -83,20 +129,27 @@
                 "rate_limited",
                 "unavailable",
                 "storage_full"
-              ]
+              ],
+              "type": "string"
             },
-            "message": { "type": "string" },
+            "message": {
+              "type": "string"
+            },
             "retryable": {
               "description": "true: keep the batch and retry with backoff. false: drop it (or split it, for batch_too_large).",
               "type": "boolean"
             },
-            "retryAfterSec": { "type": "integer", "minimum": 0 },
-            "split": { "description": "Retry as two halves. Set with batch_too_large.", "type": "boolean" }
-          },
-          "required": ["code", "message", "retryable"]
+            "retryAfterSec": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "split": {
+              "description": "Retry as two halves. Set with batch_too_large.",
+              "type": "boolean"
+            }
+          }
         }
-      },
-      "required": ["ok", "error"]
+      }
     }
   }
 }

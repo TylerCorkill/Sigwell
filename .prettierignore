@@ -11,3 +11,4 @@ packages/spec/examples
 .turbo
 .claude/worktrees
 worker-configuration.d.ts
+packages/spec/test/fixtures
