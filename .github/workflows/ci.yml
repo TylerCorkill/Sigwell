@@ -134,6 +134,7 @@ jobs:
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PREVIEW_VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_INGEST_HOST: https://ingest-preview.${{ vars.PUBLIC_DOMAIN }}
           VITE_SENTRY_DSN: ${{ vars.PREVIEW_VITE_SENTRY_DSN }}
           VITE_SENTRY_RELEASE: ${{ github.sha }}
         run: pnpm turbo run build --filter=@analytics/dashboard... --cache-dir=.turbo/cache
@@ -223,6 +224,7 @@ jobs:
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PROD_VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_INGEST_HOST: https://ingest.${{ vars.PUBLIC_DOMAIN }}
           VITE_SENTRY_DSN: ${{ vars.PROD_VITE_SENTRY_DSN }}
           VITE_SENTRY_RELEASE: ${{ github.sha }}
         run: pnpm turbo run build --filter=@analytics/dashboard... --cache-dir=.turbo/cache
