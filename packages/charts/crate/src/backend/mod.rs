@@ -87,6 +87,9 @@ pub struct DrawCall {
     pub uniforms: [f32; 16],
     pub vertex_count: u32,
     pub instance_count: u32,
+    /// `[x, y, w, h]` in drawing-buffer pixels, **y from the top** (T24). `None` = the whole canvas.
+    /// The WebGL2 backend flips it (`gl.scissor(x, canvas_h - (y + h), w, h)`).
+    pub scissor: Option<[u32; 4]>,
 }
 
 pub trait Backend {
@@ -97,6 +100,9 @@ pub trait Backend {
     fn write_buffer(&mut self, id: BufferId, bytes: &[u8], usage: BufferUsage);
     /// Write `bytes` at `offset_bytes` into an existing buffer without reallocating (T24 live append).
     fn write_buffer_range(&mut self, id: BufferId, offset_bytes: u64, bytes: &[u8]);
+    /// Allocate `capacity` bytes (zero-filled) for `id` and write `initial` at offset 0 (T24: point buffers keep
+    /// spare capacity so live appends are `write_buffer_range` calls). Replaces an existing buffer with that id.
+    fn alloc_buffer(&mut self, id: BufferId, capacity: usize, initial: &[u8]);
     fn destroy_buffer(&mut self, id: BufferId);
     /// Build a pipeline from a (WGSL | GLSL ES 3.00 vertex+fragment) pair registered by a primitive.
     fn create_pipeline(&mut self, desc: &PipelineDesc) -> PipelineId;
@@ -104,6 +110,17 @@ pub trait Backend {
     /// Blending is hard-wired: premultiplied-alpha source-over.
     fn draw(&mut self, clear_rgba: [f32; 4], calls: &[DrawCall]);
     fn is_lost(&self) -> bool;
+    /// debug-tools: RGBA of one drawing-buffer pixel, y from the top. WebGL2 only (`None` elsewhere).
+    #[cfg(feature = "debug-tools")]
+    fn read_pixel(&self, _x: u32, _y: u32) -> Option<[u8; 4]> {
+        None
+    }
+    /// debug-tools: block until submitted work is done. WebGL2 calls `gl.finish()` and returns `None`;
+    /// WebGPU returns `queue.onSubmittedWorkDone()`.
+    #[cfg(feature = "debug-tools")]
+    fn finish(&self) -> Option<js_sys::Promise> {
+        None
+    }
     /// Free every GPU buffer/pipeline and drop the context. Added to the ticket's trait: `Renderer::destroy` needs it.
     fn destroy(&mut self);
 }

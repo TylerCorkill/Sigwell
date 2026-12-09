@@ -42,6 +42,43 @@ pub enum YType {
 pub struct XSpec {
     #[serde(rename = "type")]
     pub ty: XType,
+    /// Domain ends (x units; ms epoch for time). A missing end is taken from the data.
+    #[serde(default)]
+    pub min: Option<f64>,
+    #[serde(default)]
+    pub max: Option<f64>,
+    /// Live sliding window: the domain is `[last_x - window, last_x]` and older points are compacted away.
+    #[serde(default)]
+    pub window: Option<f64>,
+}
+
+impl XSpec {
+    pub fn new(ty: XType) -> Self {
+        Self {
+            ty,
+            min: None,
+            max: None,
+            window: None,
+        }
+    }
+}
+
+/// CSS px; overrides the default margins.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct Margins {
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+    pub left: f64,
+}
+
+impl Margins {
+    pub const DEFAULT: Margins = Margins {
+        top: MARGIN_TOP,
+        right: MARGIN_RIGHT,
+        bottom: MARGIN_BOTTOM,
+        left: MARGIN_LEFT,
+    };
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -62,6 +99,20 @@ pub struct ChartSpec {
     pub y_format: Option<String>,
     #[serde(default)]
     pub aria_label: String,
+    #[serde(default)]
+    pub margins: Option<Margins>,
+    /// CSS px, default 2.
+    #[serde(default)]
+    pub line_width: Option<f64>,
+    /// Segments whose start x >= this draw dashed (the "Open period" state).
+    #[serde(default)]
+    pub dash_from_x: Option<f64>,
+}
+
+impl ChartSpec {
+    pub fn margins(&self) -> Margins {
+        self.margins.unwrap_or(Margins::DEFAULT)
+    }
 }
 
 // ---- Layout ----------------------------------------------------------------------
@@ -95,20 +146,40 @@ pub struct Layout {
 }
 
 pub fn plot_rect(css_w: f64, css_h: f64) -> Rect {
+    plot_rect_with(css_w, css_h, Margins::DEFAULT)
+}
+
+pub fn plot_rect_with(css_w: f64, css_h: f64, m: Margins) -> Rect {
     Rect {
-        x: MARGIN_LEFT,
-        y: MARGIN_TOP,
-        w: (css_w - MARGIN_LEFT - MARGIN_RIGHT).max(0.0),
-        h: (css_h - MARGIN_TOP - MARGIN_BOTTOM).max(0.0),
+        x: m.left,
+        y: m.top,
+        w: (css_w - m.left - m.right).max(0.0),
+        h: (css_h - m.top - m.bottom).max(0.0),
     }
 }
 
-/// Domains are `(0, 1)` on both axes until T24/T25 provide data extents.
+/// Target tick counts the layout uses for a plot rect (also used to pick the y domain).
+pub fn y_tick_target(plot: &Rect) -> u32 {
+    ((plot.h / 50.0).floor() as u32).max(2)
+}
+
+/// Domains are `(0, 1)` on both axes when there is no data.
 pub fn compute_layout(css_w: f64, css_h: f64, spec: Option<&ChartSpec>) -> Layout {
-    let plot = plot_rect(css_w, css_h);
+    compute_layout_domains(css_w, css_h, spec, (0.0, 1.0), None)
+}
+
+/// `xd` absolute x domain; `yd` the y domain (`None` = `(0, 1)`), both from the data primitive (T24/T25).
+pub fn compute_layout_domains(
+    css_w: f64,
+    css_h: f64,
+    spec: Option<&ChartSpec>,
+    xd: (f64, f64),
+    yd: Option<(f64, f64)>,
+) -> Layout {
+    let plot = plot_rect_with(css_w, css_h, spec.map_or(Margins::DEFAULT, |s| s.margins()));
     let x_target = ((plot.w / 90.0).floor() as u32).max(2);
-    let y_target = ((plot.h / 50.0).floor() as u32).max(2);
-    let (xd, yd) = ((0.0, 1.0), (0.0, 1.0));
+    let y_target = y_tick_target(&plot);
+    let yd = yd.unwrap_or((0.0, 1.0));
 
     let x_scale = LinearScale::new(xd.0, xd.1, plot.x, plot.x + plot.w);
     let x_ticks = match spec.map(|s| s.x.ty) {
@@ -289,7 +360,7 @@ mod tests {
     fn time_axis_has_single_tick_at_zero() {
         let spec: ChartSpec = ChartSpec {
             kind: Kind::Line,
-            x: XSpec { ty: XType::Time },
+            x: XSpec::new(XType::Time),
             y: YSpec {
                 ty: YType::Linear,
                 min: None,
@@ -297,6 +368,9 @@ mod tests {
             },
             y_format: None,
             aria_label: String::new(),
+            margins: None,
+            line_width: None,
+            dash_from_x: None,
         };
         let l = compute_layout(400.0, 260.0, Some(&spec));
         assert_eq!(

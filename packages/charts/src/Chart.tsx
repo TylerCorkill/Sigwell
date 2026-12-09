@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ColumnStore, columnsShapeError } from './columns'
+import { ChartDataContext } from './context'
 import {
   callWasm,
   createRenderer,
@@ -11,7 +13,9 @@ import {
   type CanvasSource,
 } from './loader'
 import type {
+  BackendKind,
   ChartData,
+  ChartHandle,
   ChartProps,
   ChartSpec,
   ChartStatusEvent,
@@ -33,6 +37,11 @@ interface Latest {
 interface Controller {
   applySpec(): void
   applyTestPattern(): void
+  /** Sends the wrapper's columns (`data` + appends) to Rust with one `set_columns`, or clears. */
+  applyData(): void
+  /** Forwards points that are already in the store. */
+  pushAppend(x: Float64Array, y: Float32Array[]): void
+  applyHighlight(): void
 }
 
 function makeCanvas(ariaLabel: string): HTMLCanvasElement {
@@ -54,16 +63,45 @@ export function Chart({
   onStatus,
   onRenderer,
   children,
+  ref,
 }: ChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const holderRef = useRef<HTMLDivElement>(null)
   const controller = useRef<Controller | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const latest = useRef<Latest>({ spec, data, testPattern, onStatus, onRenderer })
+  const backendRef = useRef<BackendKind | null>(null)
+  const highlightRef = useRef(-1)
+  // currentColumns: the last `data` plus appended points (T26 reads it through ChartDataContext).
+  const [store] = useState(() => new ColumnStore())
 
   useLayoutEffect(() => {
     latest.current = { spec, data, testPattern, onStatus, onRenderer }
   })
+
+  const handle = useMemo<ChartHandle>(
+    () => ({
+      append(x, y) {
+        try {
+          store.append(x, y, latest.current.spec.x.window)
+        } catch (e) {
+          latest.current.onStatus?.({
+            status: 'error',
+            backend: backendRef.current,
+            error: e instanceof Error ? e.message : String(e),
+          })
+          return
+        }
+        controller.current?.pushAppend(x, y)
+      },
+      highlight(series) {
+        highlightRef.current = series === null ? -1 : series
+        controller.current?.applyHighlight()
+      },
+    }),
+    [store],
+  )
+  useImperativeHandle(ref, () => handle, [handle])
 
   // Mount: load WASM, pick a backend, wire observers. One canvas per mount: StrictMode's second
   // mount never shares a canvas with the first.
@@ -101,7 +139,7 @@ export function Chart({
         else
           emit({
             status: 'error',
-            backend: null,
+            backend: backendRef.current,
             error: e instanceof Error ? e.message : String(e),
           })
         return false
@@ -148,14 +186,41 @@ export function Chart({
     const applyTestPattern = () => {
       safe((r) => r.set_test_pattern(latest.current.testPattern))
     }
+    /** True once the current renderer holds the store's columns (so appends can go over as `append_columns`). */
+    let rustHasColumns = false
+    const applyData = () => {
+      const cols = store.get()
+      if (!cols) {
+        if (rustHasColumns) safe((r) => r.clear_columns())
+        rustHasColumns = false
+        return
+      }
+      const err = columnsShapeError(cols)
+      if (err) {
+        rustHasColumns = false
+        emit({ status: 'error', backend: backendRef.current, error: err })
+        return
+      }
+      rustHasColumns = safe((r) => r.set_columns(cols.x, cols.y, cols.colors))
+    }
+    const pushAppend = (x: Float64Array, y: Float32Array[]) => {
+      if (!renderer) return // not ready / none / error: the store has the points, syncAll sends them later
+      if (!rustHasColumns) return applyData()
+      safe((r) => r.append_columns(x, y))
+    }
+    const applyHighlight = () => {
+      safe((r) => r.set_highlight(highlightRef.current))
+    }
     /** Push everything the renderer needs (also after replacing it). */
     const syncAll = () => {
       resize()
       applySpec()
       applyTestPattern()
-      // T24/T25 add set_data here.
+      rustHasColumns = false
+      applyData()
+      applyHighlight()
     }
-    controller.current = { applySpec, applyTestPattern }
+    controller.current = { applySpec, applyTestPattern, applyData, pushAppend, applyHighlight }
 
     let dprCleanup: (() => void) | null = null
     const watchDpr = () => {
@@ -175,6 +240,7 @@ export function Chart({
     const handleFatal = async (backend: RendererEvent['backend']) => {
       if (cancelled) return
       destroyRenderer()
+      backendRef.current = null
       if (backend === 'webgl2') {
         // No restore within 5 s: show the table. The cache is left alone.
         emit({ status: 'no-gpu', backend: 'none' })
@@ -196,6 +262,7 @@ export function Chart({
       }
       if ('renderer' in r) {
         setRenderer(r.renderer)
+        backendRef.current = 'webgl2'
         syncAll()
         emit({ status: 'ready', backend: 'webgl2' })
       } else if (isPoisoned()) {
@@ -246,6 +313,7 @@ export function Chart({
         return
       }
       setRenderer(res.renderer)
+      backendRef.current = res.backend
       syncAll()
       if (typeof ResizeObserver === 'function') {
         ro = new ResizeObserver(resize)
@@ -273,24 +341,32 @@ export function Chart({
       canvas?.remove()
       canvasRef.current = null
     }
-  }, [forceBackend])
+  }, [forceBackend, store])
 
   useEffect(() => {
+    store.compact(spec.x.window) // Rust compacts in set_spec by the same rule
     controller.current?.applySpec()
     canvasRef.current?.setAttribute('aria-label', spec.ariaLabel)
-  }, [spec])
+  }, [spec, store])
 
   useEffect(() => {
     controller.current?.applyTestPattern()
   }, [testPattern])
 
-  // `data` changes are forwarded to Rust by T24/T25 (set_data does not exist yet).
+  // A new `data` identity replaces everything (appended points are discarded) and sends one set_columns.
+  // (`rects` data is T25's.)
+  useLayoutEffect(() => {
+    store.replace(data?.shape === 'columns' ? data : null)
+    controller.current?.applyData()
+  }, [data, store])
 
   return (
     <div ref={wrapRef} style={{ position: 'relative', width: '100%', height }}>
       <div ref={holderRef} style={{ position: 'absolute', inset: 0 }} />
       {children !== undefined && children !== null ? (
-        <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
+        <ChartDataContext value={store}>
+          <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
+        </ChartDataContext>
       ) : null}
     </div>
   )

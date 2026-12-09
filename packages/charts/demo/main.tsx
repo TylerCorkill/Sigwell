@@ -3,12 +3,14 @@ import { createRoot } from 'react-dom/client'
 import {
   Chart,
   loadCharts,
+  type ChartData,
   setPanicReporter,
   type ChartSpec,
   type ChartStatusEvent,
   type PanicReport,
   type RendererHandle,
 } from '../src/index'
+import { LineSection } from './line'
 
 interface DemoApi {
   /** Every status emitted, in order: `{ chart, status, backend, error? }`. */
@@ -17,6 +19,8 @@ interface DemoApi {
   panics: PanicReport[]
   framesDrawn: (chart?: string) => number | null
   layout: (chart?: string) => unknown
+  /** Set by the Line section: mounts an arbitrary spec + data in its chart (e2e pixel tests). */
+  showLine?: (spec: ChartSpec, data: ChartData | null, w: number, h: number) => void
 }
 
 declare global {
@@ -105,6 +109,7 @@ const leakMode = new URLSearchParams(window.location.search).has('leak')
 function App() {
   const main = useStatus('main')
   const small = useStatus('small')
+  const line = useStatus('line')
   const [hasPanic, setHasPanic] = useState(false)
   useEffect(() => {
     void loadCharts().then((m) => setHasPanic(typeof m.__debug_panic === 'function'))
@@ -143,6 +148,11 @@ function App() {
           <p id="small-label" data-status={small.s.status}>
             second chart: {small.s.status}
           </p>
+          <LineSection
+            onStatus={line.onStatus}
+            onRenderer={line.onRenderer}
+            getRenderer={() => demo.renderers.line ?? null}
+          />
         </>
       )}
       <button id="mount50" onClick={() => void mountUnmount50()}>

@@ -9,16 +9,16 @@
   },
   "scripts": {
     "build:wasm": "wasm-pack build crate --target web --release --out-dir ../pkg --out-name pulse_charts",
-    "build:wasm:debug-panic": "wasm-pack build crate --target web --release --out-dir ../pkg-debug --out-name pulse_charts -- --features debug-panic",
+    "build:wasm:debug-panic": "wasm-pack build crate --target web --release --out-dir ../pkg-debug --out-name pulse_charts -- --features debug-panic,debug-tools",
     "build": "pnpm build:wasm && tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",
     "check:forbidden": "node scripts/check-forbidden.mjs",
-    "test": "node scripts/check-forbidden.mjs && cargo test --manifest-path crate/Cargo.toml && wasm-pack test --headless --chrome crate && vitest run",
+    "test": "node scripts/check-forbidden.mjs && cargo test --manifest-path crate/Cargo.toml && wasm-pack test --headless --chrome crate --features debug-tools && vitest run",
     "test:unit": "node scripts/check-forbidden.mjs && cargo test --manifest-path crate/Cargo.toml && vitest run",
     "test:e2e": "pnpm build:wasm:debug-panic && playwright test",
     "size": "node scripts/check-size.mjs",
-    "demo": "vite demo"
+    "demo": "pnpm build:wasm:debug-panic && CHARTS_DEBUG_PKG=1 vite demo"
   },
   "peerDependencies": {
     "react": "^19",

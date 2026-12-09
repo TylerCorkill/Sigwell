@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 export type BackendKind = 'webgpu' | 'webgl2' | 'none'
 export type ChartStatus = 'loading' | 'ready' | 'no-gpu' | 'error'
@@ -6,15 +6,38 @@ export type ChartStatus = 'loading' | 'ready' | 'no-gpu' | 'error'
 export interface ChartSpec {
   /** v0 presets (09 §2 VizSpec.render.kind); T36/T47 add 'heatmap' | 'cohort_table' | 'histogram' | 'funnel_bar' | 'sankey'. */
   kind: 'line' | 'area' | 'bar' | 'stacked_bar'
-  x: { type: 'time' | 'linear' }
+  /**
+   * x domain: `window` (ms, or x units for 'linear') makes it `[lastX - window, lastX]` (live sliding window, old points
+   * are dropped); else `min` / `max` are each used if given and the missing end comes from the data.
+   */
+  x: { type: 'time' | 'linear'; min?: number; max?: number; window?: number }
   y: { type: 'linear' | 'log'; min?: number; max?: number }
   yFormat?: 'count' | 'percent' | 'currency' | 'duration'
+  /** CSS px, overrides the default margins (tests and T26). */
+  margins?: { top: number; right: number; bottom: number; left: number }
+  /** Line width in CSS px, default 2. */
+  lineWidth?: number
+  /** Line segments starting at x >= this draw dashed (the "Open period" state). Never affects area fills. */
+  dashFromX?: number
   /** Required; becomes the canvas aria-label (T26 adds the hidden table). */
   ariaLabel: string
 }
 
+/** Primitive L input (09 section 4.1). */
+export interface ColumnsData {
+  shape: 'columns'
+  /** ms epoch for x.type 'time', plain numbers for 'linear'; non-decreasing; length n */
+  x: Float64Array
+  /** one array per series, each length n; NaN = no value (gap) */
+  y: Float32Array[]
+  /** series key per y array (event name, country...), used by the T26 legend / tooltip */
+  keys: string[]
+  /** one 0xRRGGBBAA per series; the caller resolves it with colorFor(key, scope). The renderer never picks colours. */
+  colors: Uint32Array
+}
+
 export type ChartData =
-  | { shape: 'columns'; x: Float64Array; y: Float32Array[]; keys: string[] } // L input, filled in by T24
+  | ColumnsData
   | {
       shape: 'rects'
       x0: Float32Array
@@ -44,8 +67,25 @@ export interface ChartProps {
   onStatus?: (s: ChartStatusEvent) => void
   /** Called with the live renderer handle (null when it goes away). Demo/tests use it for `frames_drawn()`. */
   onRenderer?: (r: RendererHandle | null) => void
-  /** Overlay slot, positioned absolutely over the canvas (T26 fills it). */
+  /** Overlay slot, positioned absolutely over the canvas (T26 fills it). Reads the data through `ChartDataContext`. */
   children?: ReactNode
+  /** React 19 `ref` prop: `append` / `highlight` for live charts. */
+  ref?: Ref<ChartHandle>
+}
+
+/** Imperative handle (T24). Live tiles call `append` once per tick instead of rebuilding `data`. */
+export interface ChartHandle {
+  /** Adds points to every series: same series count, `x[0] >=` the last x. Shape errors go to `onStatus` as `error`. */
+  append(x: Float64Array, y: Float32Array[]): void
+  /** Dims every series except `series` and draws it on top; `null` clears. */
+  highlight(series: number | null): void
+}
+
+/** What the wrapper owns for T26's hidden table and tooltip: `data` plus every appended point, trimmed to the x window. */
+export interface ChartDataStore {
+  get(): ColumnsData | null
+  /** `useSyncExternalStore`-compatible: called after `data` is replaced or points are appended. */
+  subscribe(cb: () => void): () => void
 }
 
 // ---- Rust layout (crate/src/frame.rs) ---------------------------------------
@@ -73,10 +113,21 @@ export interface RendererHandle {
   resize(cssW: number, cssH: number, dpr: number): void
   set_spec(spec: unknown): void
   set_test_pattern(on: boolean): void
+  /** `ys` is an array of Float32Array. Throws the `columns: ...` error strings. */
+  set_columns(x: Float64Array, ys: Float32Array[], colors: Uint32Array): void
+  /** Throws the `append: ...` error strings. */
+  append_columns(x: Float64Array, ys: Float32Array[]): void
+  clear_columns(): void
+  /** -1 = none */
+  set_highlight(series: number): void
   layout(): Layout
   frames_drawn(): number
   request_frame(): void
   destroy(): void
+  // debug-tools build only (the demo and e2e use it; the shipped wasm does not export these)
+  debug_draw_now?(): void
+  debug_read_pixel?(xCss: number, yCss: number): Uint8Array
+  debug_bench?(frames: number): Promise<number>
 }
 
 export interface RendererEvent {
@@ -103,6 +154,8 @@ export interface WasmModule {
     live_renderers: number
     contexts_created: number
     contexts_destroyed: number
+    /** Bytes sent to the GPU by data primitives (T24). */
+    bytes_uploaded: number
   }
   /** Only in a `debug-panic` build. */
   __debug_panic?: () => void
