@@ -1,2 +1,5 @@
-// Kysely layer over D1 (not in doc 00 section 6; added by the ticket breakdown)
-export {}
+export * from './schema'
+export * from './client'
+export * from './ids'
+export * from './hash'
+export * from './json'

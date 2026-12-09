@@ -16,7 +16,11 @@
     "format:check": "prettier --check .",
     "dev:query": "wrangler dev -c apps/query/wrangler.toml --persist-to ${PULSE_PERSIST_DIR:-.wrangler/state}",
     "dev:collector": "wrangler dev -c apps/collector/wrangler.toml --persist-to ${PULSE_PERSIST_DIR:-.wrangler/state}",
-    "dev:workers": "concurrently -k -n query,collector -c blue,green \"pnpm dev:query\" \"sleep 6 && pnpm dev:collector\""
+    "dev:workers": "concurrently -k -n query,collector -c blue,green \"pnpm dev:query\" \"sleep 6 && pnpm dev:collector\"",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local -c apps/query/wrangler.toml --persist-to .wrangler/state",
+    "db:seed:local": "bash scripts/seed-local.sh",
+    "db:reset:local": "rm -rf .wrangler/state/v3/d1 && pnpm db:migrate:local && pnpm db:seed:local",
+    "db:new": "bash scripts/new-migration.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9",

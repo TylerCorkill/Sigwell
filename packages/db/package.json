@@ -7,7 +7,18 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint ."
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "kysely": "^0.28.0",
+    "kysely-d1": "^0.4.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.172.1"
   }
 }
