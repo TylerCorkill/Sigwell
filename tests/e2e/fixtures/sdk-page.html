@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- T32: SDK test page. Usage: sdk-page.html?key=wk_live_...&host=http://localhost:8787
+     Loads the IIFE build of packages/sdk-web (copied here by setup/copy-sdk.mjs) and exposes the
+     instance as window.pulse so the test can call track() and flush(). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pulse SDK test page</title>
+  </head>
+  <body>
+    <p id="status">loading</p>
+    <script src="./pulse.iife.js"></script>
+    <script>
+      const params = new URLSearchParams(location.search)
+      const key = params.get('key')
+      const host = params.get('host')
+      window.pulse = PulseAnalytics.Analytics.load({ writeKey: key, host: host })
+      document.getElementById('status').textContent = 'ready'
+      window.pulseReady = true
+    </script>
+  </body>
+</html>

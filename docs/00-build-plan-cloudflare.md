@@ -250,21 +250,23 @@ scripts/
 
 Assumes 20 events per batch, ~250 B per event gzip-compressed, and about 30 Analytics Engine-backed queries per dashboard view, cached for 60 s.
 
-| Resource (Workers Free) | Limit | At 1M events/mo | At 3M events/mo | Binding? |
-|---|---|---|---|---|
-| Worker requests | 100K/day | ~1.7K batches + ~1K queries/day | ~5K + ~1K/day | No |
-| Worker CPU | 10 ms/request | Measure gzip + UA per batch | same | **Check** |
-| R2 Class A (writes, lists) | 1M/month | ~50K | ~150K | No |
-| R2 Class B (reads) | 10M/month | archive reads, small | small | No |
-| R2 storage | 10 GB-month | ~250 MB incoming + 250 MB/mo archive (~3 years to fill) | ~750 MB + 750 MB/mo (~1 year) | Eventually. Past 10 GB costs about $0.015–0.0185/GB-month |
-| Durable Object requests | 100K/day | ~1.7K/day | ~5K/day | No |
-| Durable Object duration | 13K GB-s/day (confirmed 2026-12-08, see [10](./10-free-tier-verification.md)) | Up to ~11K GB-s if the object never hibernates (128 MB × 86,400 s) | same | **Treat as binding:** about one always-awake object per account. Hibernation (§3.3) is what leaves room for more than one busy project |
-| Durable Object SQLite rows written | 100K/day | ~1.7K batches + ~10K rollup / live-bucket upserts | ~5K + ~30K | No |
-| Durable Object storage | 5 GB per account, **1 GB per object** | one day of batches + rollups (< 100 MB) | < 200 MB | No, while the daily alarm runs (size guard in §3.3) |
-| Analytics Engine writes | 100K data points/day | ~33K/day | **~100K/day** | **Yes, this sets the ~3M/month ceiling** |
-| Analytics Engine reads | 10K queries/day | cached, ~1–3K | same | No |
-| D1 | 5M rows read, 100K written/day, 5 GB total, 500 MB per database (confirmed 2026-12-08, see [10](./10-free-tier-verification.md)) | trivial | trivial | No |
-| Pages | unlimited static requests | — | — | No |
+| Resource (Workers Free) | Limit | At 1M events/mo | At 3M events/mo | Binding? | Measured (v0 load test, pending) |
+|---|---|---|---|---|---|
+| Worker requests | 100K/day | ~1.7K batches + ~1K queries/day | ~5K + ~1K/day | No | not measured yet |
+| Worker CPU | 10 ms/request | Measure gzip + UA per batch | same | **Check** | not measured yet |
+| R2 Class A (writes, lists) | 1M/month | ~50K | ~150K | No | - |
+| R2 Class B (reads) | 10M/month | archive reads, small | small | No | - |
+| R2 storage | 10 GB-month | ~250 MB incoming + 250 MB/mo archive (~3 years to fill) | ~750 MB + 750 MB/mo (~1 year) | Eventually. Past 10 GB costs about $0.015–0.0185/GB-month | - |
+| Durable Object requests | 100K/day | ~1.7K/day | ~5K/day | No | not measured yet |
+| Durable Object duration | 13K GB-s/day (confirmed 2026-12-08, see [10](./10-free-tier-verification.md)) | Up to ~11K GB-s if the object never hibernates (128 MB × 86,400 s) | same | **Treat as binding:** about one always-awake object per account. Hibernation (§3.3) is what leaves room for more than one busy project | not measured yet |
+| Durable Object SQLite rows written | 100K/day | ~1.7K batches + ~10K rollup / live-bucket upserts | ~5K + ~30K | No | not measured yet |
+| Durable Object storage | 5 GB per account, **1 GB per object** | one day of batches + rollups (< 100 MB) | < 200 MB | No, while the daily alarm runs (size guard in §3.3) | - |
+| Analytics Engine writes | 100K data points/day | ~33K/day | **~100K/day** | **Yes, this sets the ~3M/month ceiling** | not measured yet |
+| Analytics Engine reads | 10K queries/day | cached, ~1–3K | same | No | - |
+| D1 | 5M rows read, 100K written/day, 5 GB total, 500 MB per database (confirmed 2026-12-08, see [10](./10-free-tier-verification.md)) | trivial | trivial | No | - |
+| Pages | unlimited static requests | — | — | No | - |
+
+The "Measured" column is filled from the v0 load test ([10 - v0 load test](./10-v0-load-test.md)). The test harness exists (T32) but the preview runs need a Cloudflare account and have not happened, so nothing is measured yet and "Binding?" is unchanged.
 
 Sources for the limits: [Workers limits](https://developers.cloudflare.com/workers/platform/limits), [R2 pricing](https://developers.cloudflare.com/r2/pricing), [Analytics Engine pricing](https://developers.cloudflare.com/analytics/analytics-engine/pricing), [Durable Objects limits](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/docs/durable-objects/platform/limits.mdx), [Durable Objects limits (official)](https://developers.cloudflare.com/durable-objects/platform/limits), [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing), [Analytics Engine limits](https://developers.cloudflare.com/analytics/analytics-engine/limits), [Pipelines changelog](https://developers.cloudflare.com/changelog/product/pipelines/), [Durable Objects free tier summary](https://freetier.wiki/services/cloudflare-durable-objects/), [Cron Trigger limits](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/docs/workers/platform/limits.mdx), [R2 SQL billing](https://developers.cloudflare.com/changelog/post/2026-08-03-r2-sql-billing-enabled/), [Queues on the free plan](https://developers.cloudflare.com/changelog/post/2026-02-04-queues-free-plan/).
 
@@ -286,9 +288,9 @@ Sources for the limits: [Workers limits](https://developers.cloudflare.com/worke
 Checked on 2026-12-08 by the T04 spike, **without cloud accounts** (docs only unless noted). Results and evidence: [10 — Free-tier verification](./10-free-tier-verification.md). Items still marked **(verify)** need an account.
 
 1. Analytics Engine sampling behaviour at our write rates. Retention (3 months), 100K writes/day and 10K queries/day are confirmed 2026-12-08, see [10](./10-free-tier-verification.md). **Sampling at our rates: unverified (verify with a deployed run).**
-2. The Durable Object **duration** allowance on Free is confirmed at 13K GB-s/day, and alarms and incoming WebSocket messages count as requests (messages at a 20:1 billing ratio) (confirmed 2026-12-08, see [10](./10-free-tier-verification.md)). Requests (100K/day), storage (5 GB per account), SQLite-only on Free and "fails rather than bills" are confirmed. Per-object storage is documented as both 10 GB and 1 GB on Free, so we keep the 1 GB guard. **Measured request counts: unverified (verify).**
-3. Collector CPU per batch against the 10 ms limit, including TypeBox validation. **Unverified (verify with a deployed Worker).** The 10 ms limit itself is confirmed.
-4. **Durable Object CPU for the daily Parquet encode** on Free, and which JS/WASM Parquet writer to use. The docs give 30 s CPU per DO request/alarm with no lower Free value. **Writer chosen (T16): `hyparquet-writer` 0.18.6** (pure JS) with native zstd from `node:zlib` (`nodejs_compat`); it meets the T16 requirement table, so `parquet-wasm` was not needed. **Verified locally (not on a deployed DO):** encoding 10K / 50K / 100K realistic rows takes about 0.2 / 1.0 / 2.0 s in Node and about the same in local workerd; the whole query Worker bundle is 74 KiB gzipped. Isolate memory (128 MB), not CPU, is the binding limit, so the alarm writes parts of at most 20,000 events (`PART_MAX_EVENTS`). **Still unverified: CPU of the deployed DO alarm and `node:zlib` zstd on the deployed runtime** (needs an account; see `apps/query/src/live/archive/WRITER.md`). Fallback: smaller parts, hourly files, or Workers Paid.
+2. The Durable Object **duration** allowance on Free is confirmed at 13K GB-s/day, and alarms and incoming WebSocket messages count as requests (messages at a 20:1 billing ratio) (confirmed 2026-12-08, see [10](./10-free-tier-verification.md)). Requests (100K/day), storage (5 GB per account), SQLite-only on Free and "fails rather than bills" are confirmed. Per-object storage is documented as both 10 GB and 1 GB on Free, so we keep the 1 GB guard. **Measured request counts: not measured yet; the load-test harness exists, see [10 - v0 load test](./10-v0-load-test.md) (needs a deployed `preview`).**
+3. Collector CPU per batch against the 10 ms limit, including TypeBox validation. **Not measured yet: the T32 load script and `cf-metrics.ts` are ready, see [10 - v0 load test](./10-v0-load-test.md) (needs a deployed `preview`).** The 10 ms limit itself is confirmed.
+4. **Durable Object CPU for the daily Parquet encode** on Free, and which JS/WASM Parquet writer to use. The docs give 30 s CPU per DO request/alarm with no lower Free value. **Writer chosen (T16): `hyparquet-writer` 0.18.6** (pure JS) with native zstd from `node:zlib` (`nodejs_compat`); it meets the T16 requirement table, so `parquet-wasm` was not needed. **Verified locally (not on a deployed DO):** encoding 10K / 50K / 100K realistic rows takes about 0.2 / 1.0 / 2.0 s in Node and about the same in local workerd; the whole query Worker bundle is 74 KiB gzipped. Isolate memory (128 MB), not CPU, is the binding limit, so the alarm writes parts of at most 20,000 events (`PART_MAX_EVENTS`). **Still unverified: CPU of the deployed DO alarm and `node:zlib` zstd on the deployed runtime** (T32 added `alarm-cpu.ts` to measure it from a `wrangler tail` capture, see [10 - v0 load test](./10-v0-load-test.md); needs an account; see `apps/query/src/live/archive/WRITER.md`). Fallback: smaller parts, hourly files, or Workers Paid.
 5. D1 free limits confirmed (see [10](./10-free-tier-verification.md)). Cloudflare Access (Zero Trust Free, under 50 seats) **asks for payment details during onboarding** (changed 2026-12-08, see [10](./10-free-tier-verification.md)); T03 §9 fallback applies.
 6. Workers Paid allowances: confirmed, see §9 step 1 and [10](./10-free-tier-verification.md).
 7. Pipelines: changed, no Free allowance (see §3.5 note and [10](./10-free-tier-verification.md)). Not needed for v0.

@@ -1,0 +1,27 @@
+{
+  "name": "@analytics/e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "v0 end-to-end test (T32): SDK -> collector -> R2 + LiveDO -> dashboard live tile -> Parquet archive, on local Miniflare.",
+  "scripts": {
+    "prepare:sdk": "pnpm --filter @analytics/sdk-web build && node setup/copy-sdk.mjs",
+    "test": "pnpm run prepare:sdk && playwright test",
+    "test:archive": "pnpm run prepare:sdk && playwright test --project=archive --no-deps",
+    "make-key": "tsx setup/make-key.ts",
+    "smoke:local": "tsx --env-file-if-exists=.env setup/smoke-local.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint specs setup playwright.config.ts"
+  },
+  "devDependencies": {
+    "@analytics/db": "workspace:*",
+    "@analytics/spec": "workspace:*",
+    "@clerk/testing": "^1",
+    "@duckdb/node-api": "2.0.1-r.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^26.6.11",
+    "dotenv": "^17",
+    "jose": "^6.3.1",
+    "tsx": "^4.23.15"
+  }
+}

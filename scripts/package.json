@@ -1,0 +1,25 @@
+{
+  "name": "@analytics/scripts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Ops scripts: v0 load test, Cloudflare usage metrics, archive verification (T32).",
+  "scripts": {
+    "load": "tsx --env-file-if-exists=load/.env load/v0-load.ts",
+    "cf-metrics": "tsx --env-file-if-exists=load/.env load/cf-metrics.ts",
+    "verify-archive": "tsx --env-file-if-exists=load/.env load/verify-archive.ts",
+    "alarm-cpu": "tsx --env-file-if-exists=load/.env load/alarm-cpu.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@analytics/spec": "workspace:*",
+    "@duckdb/node-api": "2.0.1-r.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "vitest": "^4.1.12"
+  }
+}

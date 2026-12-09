@@ -13,6 +13,7 @@
 | [08 — Stack Decisions](./08-stack-decisions.md) | All 20 tech-stack choices with the option picked, cost impact and follow-ups (Parquet archive, Rust/WASM charts, Clerk, TypeBox, plain fetch handlers…) |
 | [09 — Visualization Catalog](./09-visualizations.md) | 34 chart types from Amplitude, Mixpanel, PostHog and Heap, rated 1–5 for usefulness, mapped to our events and engines, with a data-driven `VizSpec` and the build order for our WebGPU chart renderer |
 | [10 — Free-tier Verification](./10-free-tier-verification.md) | T04 spike results: each free-tier limit from docs 00 and 06 checked against current Cloudflare and Clerk docs (confirmed / changed / unverified), with evidence, read dates and what still needs a real account |
+| [10 - v0 Load Test](./10-v0-load-test.md) | T32: v0 end-to-end test, load test on `preview` at the 3M events/month rate, and the measured-vs-budget table for the free tier (harness built; deployed numbers pending an account) |
 | [diagrams/architecture.html](./diagrams/architecture.html) | Standalone architecture diagram (open in a browser) |
 | [../app](../app/README.md) | Clickable dashboard prototype on mock data (React, uPlot, ECharts) |
 

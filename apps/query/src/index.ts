@@ -13,6 +13,7 @@ import { LiveDO as LiveDOBase } from './live/live-do'
 import { registerProjectRoutes } from './routes/projects'
 import { registerQueryRoutes } from './routes/register'
 import { liveHandler } from './routes/live'
+import { registerE2eRoutes } from './dev/e2e-routes'
 
 // T08: Sentry wrapper around the T14 LiveDO class. Keep the exported name `LiveDO`
 // (the DO migration in wrangler.toml references it).
@@ -54,6 +55,7 @@ app.get('/api/__debug/sentry', (ctx) => {
   }
   throw new Error('sentry debug')
 })
+registerE2eRoutes(app) // T32: dev-only (404 unless ENVIRONMENT === 'dev'), no auth
 app.get('/api/healthz', (ctx) => json({ ok: true, service: 'query', env: ctx.env.ENVIRONMENT }))
 app.get('/api/me', requireAuth(), (ctx) => json({ ok: true, userId: ctx.state.auth?.userId }))
 registerProjectRoutes(app) // T21
