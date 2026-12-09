@@ -3,95 +3,323 @@
   "$id": "https://spec.analytics.local/wire-event.schema.json",
   "title": "WireEvent",
   "description": "One event as an SDK sends it inside POST /v1/batch or /v1/import. Segment Spec, six call types. The collector validates each event on its own: one bad event never fails the batch.",
-  "type": "object",
-  "properties": {
-    "type": { "enum": ["track", "page", "screen", "identify", "group", "alias"] },
-    "messageId": { "$ref": "common.schema.json#/$defs/messageId" },
-    "timestamp": {
-      "$ref": "common.schema.json#/$defs/isoTimestamp",
-      "description": "When it happened, on the device clock. The collector corrects skew using sentAt."
-    },
-    "sentAt": {
-      "$ref": "common.schema.json#/$defs/isoTimestamp",
-      "description": "Optional per-event override of the batch's sentAt."
-    },
-    "anonymousId": { "$ref": "common.schema.json#/$defs/anonymousId" },
-    "userId": { "$ref": "common.schema.json#/$defs/userId" },
-    "context": { "$ref": "common.schema.json#/$defs/context" },
-    "integrations": {
-      "description": "Segment field, accepted and stored, ignored by us.",
-      "type": "object"
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "required": [
+            "anonymousId"
+          ]
+        },
+        {
+          "required": [
+            "userId"
+          ]
+        }
+      ]
     }
-  },
-  "required": ["type", "messageId", "timestamp"],
-  "anyOf": [
-    { "required": ["anonymousId"] },
-    { "required": ["userId"] }
   ],
-  "oneOf": [
-    { "$ref": "#/$defs/track" },
-    { "$ref": "#/$defs/page" },
-    { "$ref": "#/$defs/screen" },
-    { "$ref": "#/$defs/identify" },
-    { "$ref": "#/$defs/group" },
-    { "$ref": "#/$defs/alias" }
+  "anyOf": [
+    {
+      "$ref": "#/$defs/track"
+    },
+    {
+      "$ref": "#/$defs/page"
+    },
+    {
+      "$ref": "#/$defs/screen"
+    },
+    {
+      "$ref": "#/$defs/identify"
+    },
+    {
+      "$ref": "#/$defs/group"
+    },
+    {
+      "$ref": "#/$defs/alias"
+    }
   ],
   "$defs": {
     "track": {
+      "type": "object",
+      "required": [
+        "type",
+        "messageId",
+        "timestamp",
+        "event"
+      ],
       "properties": {
-        "type": { "const": "track" },
-        "event": { "$ref": "common.schema.json#/$defs/eventName" },
-        "properties": { "$ref": "common.schema.json#/$defs/properties" }
-      },
-      "required": ["event"]
+        "type": {
+          "const": "track"
+        },
+        "messageId": {
+          "$ref": "common.schema.json#/$defs/messageId"
+        },
+        "timestamp": {
+          "description": "When it happened, on the device clock. The collector corrects skew using sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "sentAt": {
+          "description": "Optional per-event override of the batch's sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "anonymousId": {
+          "$ref": "common.schema.json#/$defs/anonymousId"
+        },
+        "userId": {
+          "$ref": "common.schema.json#/$defs/userId"
+        },
+        "context": {
+          "$ref": "common.schema.json#/$defs/context"
+        },
+        "integrations": {
+          "description": "Segment field, accepted and stored, ignored by us.",
+          "type": "object"
+        },
+        "event": {
+          "$ref": "common.schema.json#/$defs/eventName"
+        },
+        "properties": {
+          "$ref": "common.schema.json#/$defs/properties"
+        }
+      }
     },
     "page": {
       "description": "Web page view. Stored with event = \"$page\".",
+      "type": "object",
+      "required": [
+        "type",
+        "messageId",
+        "timestamp"
+      ],
       "properties": {
-        "type": { "const": "page" },
-        "name": { "type": "string", "maxLength": 255 },
-        "category": { "type": "string", "maxLength": 255 },
-        "properties": { "$ref": "common.schema.json#/$defs/properties" }
+        "type": {
+          "const": "page"
+        },
+        "messageId": {
+          "$ref": "common.schema.json#/$defs/messageId"
+        },
+        "timestamp": {
+          "description": "When it happened, on the device clock. The collector corrects skew using sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "sentAt": {
+          "description": "Optional per-event override of the batch's sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "anonymousId": {
+          "$ref": "common.schema.json#/$defs/anonymousId"
+        },
+        "userId": {
+          "$ref": "common.schema.json#/$defs/userId"
+        },
+        "context": {
+          "$ref": "common.schema.json#/$defs/context"
+        },
+        "integrations": {
+          "description": "Segment field, accepted and stored, ignored by us.",
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 255,
+          "type": "string"
+        },
+        "category": {
+          "maxLength": 255,
+          "type": "string"
+        },
+        "properties": {
+          "$ref": "common.schema.json#/$defs/properties"
+        }
       }
     },
     "screen": {
       "description": "Mobile screen view. Stored with event = \"$screen\".",
+      "type": "object",
+      "required": [
+        "type",
+        "messageId",
+        "timestamp"
+      ],
       "properties": {
-        "type": { "const": "screen" },
-        "name": { "type": "string", "maxLength": 255 },
-        "category": { "type": "string", "maxLength": 255 },
-        "properties": { "$ref": "common.schema.json#/$defs/properties" }
+        "type": {
+          "const": "screen"
+        },
+        "messageId": {
+          "$ref": "common.schema.json#/$defs/messageId"
+        },
+        "timestamp": {
+          "description": "When it happened, on the device clock. The collector corrects skew using sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "sentAt": {
+          "description": "Optional per-event override of the batch's sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "anonymousId": {
+          "$ref": "common.schema.json#/$defs/anonymousId"
+        },
+        "userId": {
+          "$ref": "common.schema.json#/$defs/userId"
+        },
+        "context": {
+          "$ref": "common.schema.json#/$defs/context"
+        },
+        "integrations": {
+          "description": "Segment field, accepted and stored, ignored by us.",
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 255,
+          "type": "string"
+        },
+        "category": {
+          "maxLength": 255,
+          "type": "string"
+        },
+        "properties": {
+          "$ref": "common.schema.json#/$defs/properties"
+        }
       }
     },
     "identify": {
       "description": "Ties anonymousId to userId and/or sets user traits. Stored with event = \"$identify\". Identity is resolved at query time from these rows, never rewritten into past events.",
+      "type": "object",
+      "required": [
+        "type",
+        "messageId",
+        "timestamp"
+      ],
       "properties": {
-        "type": { "const": "identify" },
-        "traits": { "$ref": "common.schema.json#/$defs/traits" }
+        "type": {
+          "const": "identify"
+        },
+        "messageId": {
+          "$ref": "common.schema.json#/$defs/messageId"
+        },
+        "timestamp": {
+          "description": "When it happened, on the device clock. The collector corrects skew using sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "sentAt": {
+          "description": "Optional per-event override of the batch's sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "anonymousId": {
+          "$ref": "common.schema.json#/$defs/anonymousId"
+        },
+        "userId": {
+          "$ref": "common.schema.json#/$defs/userId"
+        },
+        "context": {
+          "$ref": "common.schema.json#/$defs/context"
+        },
+        "integrations": {
+          "description": "Segment field, accepted and stored, ignored by us.",
+          "type": "object"
+        },
+        "traits": {
+          "$ref": "common.schema.json#/$defs/traits"
+        }
       }
     },
     "group": {
       "description": "Associates the user with an account/workspace and sets its traits. Stored with event = \"$group\".",
+      "type": "object",
+      "required": [
+        "type",
+        "messageId",
+        "timestamp",
+        "groupId"
+      ],
       "properties": {
-        "type": { "const": "group" },
-        "groupId": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "type": {
+          "const": "group"
+        },
+        "messageId": {
+          "$ref": "common.schema.json#/$defs/messageId"
+        },
+        "timestamp": {
+          "description": "When it happened, on the device clock. The collector corrects skew using sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "sentAt": {
+          "description": "Optional per-event override of the batch's sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "anonymousId": {
+          "$ref": "common.schema.json#/$defs/anonymousId"
+        },
+        "userId": {
+          "$ref": "common.schema.json#/$defs/userId"
+        },
+        "context": {
+          "$ref": "common.schema.json#/$defs/context"
+        },
+        "integrations": {
+          "description": "Segment field, accepted and stored, ignored by us.",
+          "type": "object"
+        },
+        "groupId": {
+          "minLength": 1,
+          "maxLength": 255,
+          "type": "string"
+        },
         "groupType": {
           "description": "Our extension; Segment has only one implicit type. Defaults to \"company\".",
-          "type": "string",
           "pattern": "^[a-z][a-z0-9_]{0,31}$",
-          "default": "company"
+          "default": "company",
+          "type": "string"
         },
-        "traits": { "$ref": "common.schema.json#/$defs/traits" }
-      },
-      "required": ["groupId"]
+        "traits": {
+          "$ref": "common.schema.json#/$defs/traits"
+        }
+      }
     },
     "alias": {
       "description": "Merges two user ids (previousId -> userId). Stored with event = \"$alias\".",
+      "type": "object",
+      "required": [
+        "type",
+        "messageId",
+        "timestamp",
+        "userId",
+        "previousId"
+      ],
       "properties": {
-        "type": { "const": "alias" },
-        "previousId": { "type": "string", "minLength": 1, "maxLength": 255 }
-      },
-      "required": ["previousId", "userId"]
+        "type": {
+          "const": "alias"
+        },
+        "messageId": {
+          "$ref": "common.schema.json#/$defs/messageId"
+        },
+        "timestamp": {
+          "description": "When it happened, on the device clock. The collector corrects skew using sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "sentAt": {
+          "description": "Optional per-event override of the batch's sentAt.",
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "anonymousId": {
+          "$ref": "common.schema.json#/$defs/anonymousId"
+        },
+        "userId": {
+          "$ref": "common.schema.json#/$defs/userId"
+        },
+        "context": {
+          "$ref": "common.schema.json#/$defs/context"
+        },
+        "integrations": {
+          "description": "Segment field, accepted and stored, ignored by us.",
+          "type": "object"
+        },
+        "previousId": {
+          "minLength": 1,
+          "maxLength": 255,
+          "type": "string"
+        }
+      }
     }
   }
 }

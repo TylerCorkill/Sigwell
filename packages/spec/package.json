@@ -3,19 +3,28 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Event schemas (JSON Schema source of truth), TypeScript types and worked examples. See docs/07-event-schema.md.",
+  "description": "Event schemas (TypeBox source in src/schema, emitted JSON Schema + build-time validators), TypeScript types and worked examples. See docs/07-event-schema.md.",
   "exports": {
     ".": "./src/index.ts",
-    "./schema/*": "./schema/*"
+    "./schema/*": "./schema/*",
+    "./validators": "./generated/validators/index.ts"
   },
   "scripts": {
+    "build": "tsx scripts/build.ts",
     "validate": "node scripts/validate.mjs",
-    "test": "node scripts/validate.mjs",
+    "check:generated": "sh scripts/check-generated.sh",
+    "test": "vitest run && pnpm check:generated && node scripts/validate.mjs",
     "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint src"
+    "lint": "eslint src scripts test"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "ajv": "^8.17.1",
-    "ajv-formats": "^3.0.1"
+    "ajv-formats": "^3.0.1",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.52"
   }
 }

@@ -7,109 +7,293 @@
     "quarantinedEvent": {
       "description": "One NDJSON line in rejected/project_id=…/dt=…/<batchKey>.ndjson.gz. Anything the collector refuses per-event lands here so it can be fixed and replayed instead of lost, except consent_denied events, which are counted and dropped. Kept 90 days.",
       "type": "object",
+      "required": [
+        "schemaVersion",
+        "projectId",
+        "receivedAt",
+        "batchKey",
+        "index",
+        "code",
+        "raw"
+      ],
       "properties": {
-        "schemaVersion": { "const": 1 },
-        "projectId": { "type": "string" },
-        "receivedAt": { "$ref": "common.schema.json#/$defs/isoTimestamp" },
-        "batchKey": { "type": "string" },
-        "index": { "type": "integer" },
-        "code": { "type": "string" },
-        "message": { "type": "string" },
-        "path": { "type": "string" },
-        "raw": { "description": "The event exactly as received (any JSON).", "type": ["object", "array", "string", "number", "boolean", "null"] }
-      },
-      "required": ["schemaVersion", "projectId", "receivedAt", "batchKey", "index", "code", "raw"]
+        "schemaVersion": {
+          "const": 1
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "receivedAt": {
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "batchKey": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "raw": {
+          "description": "The event exactly as received (any JSON).",
+          "type": [
+            "object",
+            "array",
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
     },
-
     "archiveManifest": {
       "description": "archive/project_id=…/dt=…/_manifest.json, written by the Durable Object alarm next to events.parquet. Lets DuckDB pick files by EVENT time even though files are partitioned by RECEIVE time.",
       "type": "object",
+      "required": [
+        "schemaVersion",
+        "projectId",
+        "dt",
+        "files",
+        "minTimestamp",
+        "maxTimestamp",
+        "eventTimeDays",
+        "rowSchemaVersions"
+      ],
       "properties": {
-        "schemaVersion": { "const": 1 },
-        "projectId": { "type": "string" },
-        "dt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "schemaVersion": {
+          "const": 1
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "dt": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
         "files": {
           "type": "array",
           "items": {
             "type": "object",
+            "required": [
+              "path",
+              "bytes",
+              "events"
+            ],
             "properties": {
-              "path": { "type": "string" },
-              "bytes": { "type": "integer" },
-              "events": { "type": "integer" },
-              "sha256": { "type": "string" }
-            },
-            "required": ["path", "bytes", "events"]
+              "path": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer"
+              },
+              "events": {
+                "type": "integer"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
           }
         },
-        "minTimestamp": { "$ref": "common.schema.json#/$defs/isoTimestamp" },
-        "maxTimestamp": { "$ref": "common.schema.json#/$defs/isoTimestamp" },
+        "minTimestamp": {
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "maxTimestamp": {
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
         "eventTimeDays": {
           "description": "Event count per event-time day contained in this receive-day file.",
-          "type": "object",
-          "additionalProperties": { "type": "integer" }
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
         },
-        "rowSchemaVersions": { "type": "array", "items": { "type": "integer" } },
-        "enrichmentVersions": { "type": "array", "items": { "type": "integer" } },
-        "writtenAt": { "$ref": "common.schema.json#/$defs/isoTimestamp" }
-      },
-      "required": ["schemaVersion", "projectId", "dt", "files", "minTimestamp", "maxTimestamp", "eventTimeDays", "rowSchemaVersions"]
+        "rowSchemaVersions": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "enrichmentVersions": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "writtenAt": {
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        }
+      }
     },
-
     "aeDataPoint": {
       "description": "What the collector passes to writeDataPoint, written here as JSON for review. Slot positions are a published layout: layout N's slots never change meaning. double5 carries the layout version so queries can tell layouts apart during the 90-day overlap.",
       "type": "object",
+      "required": [
+        "indexes",
+        "blobs",
+        "doubles"
+      ],
       "properties": {
-        "indexes": { "type": "array", "minItems": 1, "maxItems": 1, "items": { "type": "string" } },
-        "blobs": { "type": "array", "maxItems": 20, "items": { "type": ["string", "null"] } },
-        "doubles": { "type": "array", "maxItems": 20, "items": { "type": "number" } }
-      },
-      "required": ["indexes", "blobs", "doubles"]
+        "indexes": {
+          "minItems": 1,
+          "maxItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blobs": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "doubles": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
     },
-
     "liveServerMessage": {
       "description": "Durable Object -> dashboard over WebSocket (/api/live). `v` is the protocol version; clients ignore message types they don't know.",
       "type": "object",
+      "required": [
+        "v",
+        "type"
+      ],
       "properties": {
-        "v": { "const": 1 },
-        "type": { "type": "string", "examples": ["hello", "tick", "events", "rollup_delta", "error"] }
-      },
-      "required": ["v", "type"]
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "examples": [
+            "hello",
+            "tick",
+            "events",
+            "rollup_delta",
+            "error"
+          ],
+          "type": "string"
+        }
+      }
     },
     "liveClientMessage": {
       "description": "Dashboard -> Durable Object.",
       "type": "object",
+      "required": [
+        "v",
+        "type"
+      ],
       "properties": {
-        "v": { "const": 1 },
-        "type": { "enum": ["subscribe", "unsubscribe", "ping"] },
+        "v": {
+          "const": 1
+        },
+        "type": {
+          "enum": [
+            "subscribe",
+            "unsubscribe",
+            "ping"
+          ]
+        },
         "channels": {
           "type": "array",
-          "items": { "type": "string", "pattern": "^(event:[^:]+|all):(1s|10s)$|^stream$" }
+          "items": {
+            "pattern": "^(event:[^:]+|all):(1s|10s)$|^stream$",
+            "type": "string"
+          }
         }
-      },
-      "required": ["v", "type"]
+      }
     },
-
     "deletionRequest": {
       "description": "Row in D1 deletion_requests. Drives the DuckDB rewrite of archive files and adds a suppression entry so the collector drops new events for the same ids.",
       "type": "object",
+      "required": [
+        "id",
+        "projectId",
+        "subject",
+        "suppressNewEvents",
+        "requestedAt",
+        "status"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^del_" },
-        "projectId": { "type": "string" },
+        "id": {
+          "pattern": "^del_",
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
         "subject": {
           "type": "object",
           "properties": {
-            "userIds": { "type": "array", "items": { "type": "string" } },
-            "anonymousIds": { "type": "array", "items": { "type": "string" } }
+            "userIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "anonymousIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         },
-        "suppressNewEvents": { "type": "boolean" },
-        "requestedBy": { "type": "string" },
-        "requestedAt": { "$ref": "common.schema.json#/$defs/isoTimestamp" },
-        "status": { "enum": ["pending", "archive_rewritten", "incoming_purged", "done", "failed"] },
-        "completedAt": { "type": ["string", "null"] },
-        "filesRewritten": { "type": "array", "items": { "type": "string" } }
-      },
-      "required": ["id", "projectId", "subject", "suppressNewEvents", "requestedAt", "status"]
+        "suppressNewEvents": {
+          "type": "boolean"
+        },
+        "requestedBy": {
+          "type": "string"
+        },
+        "requestedAt": {
+          "$ref": "common.schema.json#/$defs/isoTimestamp"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "archive_rewritten",
+            "incoming_purged",
+            "done",
+            "failed"
+          ]
+        },
+        "completedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "filesRewritten": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }
