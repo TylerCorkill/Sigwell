@@ -62,3 +62,7 @@ SELECT decode(key) AS key, decode(value) AS value FROM parquet_kv_metadata('$F')
 ```
 
 `scripts/verify-archive.sh <file.parquet>` (T16) runs a longer version.
+
+## CI
+
+The `e2e` job in `.github/workflows/ci.yml` is skipped until the GitHub repo variable `E2E_ENABLED` is `true`. Set it (`gh variable set E2E_ENABLED --body true`) once the secrets `E2E_WRITE_KEY`, `E2E_CLERK_USER_ID`, `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` exist.

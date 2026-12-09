@@ -42,12 +42,15 @@ jobs:
   # Nothing is deployed and no Cloudflare or Access credentials are used. Not a required check:
   # fork PRs have no secrets, so the job is skipped there (a maintainer can run it with
   # workflow_dispatch on the PR's branch).
+  # Skipped (not failed) until the repo variable E2E_ENABLED is 'true' (set it after the
+  # Clerk dev instance and the E2E_* / CLERK_* secrets exist; see tests/e2e/README.md).
   e2e:
     needs: ci
     if: >-
-      github.event_name == 'push'
+      vars.E2E_ENABLED == 'true'
+      && (github.event_name == 'push'
       || github.event_name == 'workflow_dispatch'
-      || github.event.pull_request.head.repo.full_name == github.repository
+      || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
