@@ -7,7 +7,23 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint ."
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "dev-token": "node scripts/dev-token.ts"
+  },
+  "dependencies": {
+    "@analytics/db": "workspace:*",
+    "@analytics/http": "workspace:*",
+    "@clerk/backend": "^2.35.0",
+    "kysely": "^0.28.20"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@types/node": "^24.19.4",
+    "jose": "^6.0.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.172.1"
   }
 }

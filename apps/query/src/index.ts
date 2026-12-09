@@ -1,18 +1,26 @@
+import { json, Router } from '@analytics/http'
+import {
+  handleClerkWebhook,
+  requireAuth,
+  requireOrigin,
+  WEBHOOK_PATH,
+  type AuthState,
+} from '@analytics/auth'
+
 export { LiveDO } from './live-do'
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  })
-}
+// Every /api/* route: requireOrigin() (global, non-GET) -> requireAuth() (session + per-user rate limit)
+// -> requireRole(min, getProjectId) on project routes. The webhook is public (Svix signature only).
+// T19/T20/T21/T33 add their routes here with those middleware.
+const app = new Router<Env, AuthState>()
+app.use(requireOrigin())
+
+app.get('/api/healthz', () => json({ ok: true, service: 'query' }))
+app.get('/api/me', requireAuth(), (ctx) => json({ ok: true, userId: ctx.state.auth?.userId }))
+app.post(WEBHOOK_PATH, (ctx) =>
+  handleClerkWebhook(ctx.request, ctx.env, ctx.exec as ExecutionContext),
+)
 
 export default {
-  async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url)
-    if (request.method === 'GET' && url.pathname === '/api/healthz') {
-      return json({ ok: true, service: 'query', env: env.ENVIRONMENT })
-    }
-    return json({ error: 'not_found' }, 404)
-  },
+  fetch: (request, env, ctx) => app.fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>
