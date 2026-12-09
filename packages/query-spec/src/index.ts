@@ -1,2 +1,8 @@
-// typed query spec to AE SQL / DuckDB SQL compilers
-export {}
+export type * from './types'
+export { InsightsQuerySchema } from './schema'
+export { validateInsights, MAX_BUCKETS, type QueryErrorCode, type ValidateResult } from './validate'
+export { resolveRange, floorBucket, BUCKET_MS, type ResolvedRange } from './range'
+export { compileInsightsAe, type CompileOptions, type CompiledAe } from './ae/compile'
+export { shapeAeResult, type AeRow } from './ae/shape'
+export { sqlString } from './ae/escape'
+export { AE_LAYOUTS, ACTIVE_LAYOUTS, slotOf, type AeLayout } from './ae/layouts'

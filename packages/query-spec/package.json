@@ -1,13 +1,26 @@
 {
   "name": "@analytics/query-spec",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
+  "description": "Typed query spec (InsightsQuery etc.), spec validation and the Analytics Engine SQL compiler. Pure TypeScript, no I/O.",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsx scripts/build.ts",
+    "check:generated": "sh scripts/check-generated.sh",
+    "test": "vitest run && pnpm check:generated",
     "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint ."
+    "lint": "eslint src scripts test"
+  },
+  "dependencies": {
+    "@analytics/spec": "workspace:*",
+    "@sinclair/typebox": "^0.34.52"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
   }
 }
