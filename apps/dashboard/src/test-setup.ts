@@ -1,5 +1,9 @@
 import { afterEach } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
+
+// The first test in a file cold-imports the router and lazy pages; on a busy CI runner that can
+// exceed Testing Library's default 1 s for findBy*/waitFor.
+configure({ asyncUtilTimeout: 5000 })
 
 // Node 26 ships an experimental global `localStorage` that shadows jsdom's and is unusable without
 // --localstorage-file. Install a small in-memory Storage when the global is not a working one.
