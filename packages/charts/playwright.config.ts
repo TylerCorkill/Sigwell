@@ -33,6 +33,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm exec vite demo --port 5174 --strictPort --bypass-lock',
+      env: { CHARTS_DEBUG_PKG: '1' }, // the debug build: T24 specs need debug_draw_now / debug_read_pixel / debug_bench
       url: 'http://localhost:5174',
       reuseExistingServer: !process.env.CI,
     },

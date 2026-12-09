@@ -104,3 +104,152 @@ fn spec_roundtrip_and_errors() {
     assert_eq!(ticks_linear(0.0, 7.0, 5), vec![0.0, 2.0, 4.0, 6.0]);
     assert_eq!(ticks_time(0.0, 1.0, 5), vec![0.0]);
 }
+
+// ---- T24: line / area pixels (WebGL2, `--features debug-tools`) -------------------------------------
+
+#[cfg(feature = "debug-tools")]
+mod line_pixels {
+    use super::*;
+
+    const BG: [u8; 3] = [250, 250, 248]; // #fafaf8
+
+    fn spec(kind: &str, extra: &str) -> JsValue {
+        js_sys::JSON::parse(&format!(
+            r#"{{"kind":"{kind}","x":{{"type":"linear","min":0,"max":1}},"y":{{"type":"linear","min":0,"max":1}},
+               "margins":{{"top":0,"right":0,"bottom":0,"left":0}},"lineWidth":2,"ariaLabel":"t"{extra}}}"#
+        ))
+        .unwrap()
+    }
+
+    fn square_canvas() -> HtmlCanvasElement {
+        let c = canvas();
+        c.set_attribute("style", "width:100px;height:100px;display:block")
+            .unwrap();
+        c
+    }
+
+    async fn renderer(kind: &str, extra: &str) -> Renderer {
+        let mut r = create_renderer(square_canvas(), "webgl2".into(), noop())
+            .await
+            .unwrap();
+        r.resize(100.0, 100.0, 1.0);
+        r.set_spec(spec(kind, extra)).unwrap();
+        r
+    }
+
+    fn series(ys: &[&[f32]]) -> js_sys::Array {
+        let a = js_sys::Array::new();
+        for y in ys {
+            a.push(&js_sys::Float32Array::from(*y));
+        }
+        a
+    }
+
+    fn px(r: &Renderer, x: u32, y: u32) -> [u8; 3] {
+        let p = r.debug_read_pixel(x, y);
+        assert_eq!(p.len(), 4, "pixel ({x},{y}) unavailable");
+        [p[0], p[1], p[2]]
+    }
+
+    fn near(a: [u8; 3], b: [u8; 3], tol: i32) -> bool {
+        a.iter()
+            .zip(b)
+            .all(|(p, q)| (*p as i32 - q as i32).abs() <= tol)
+    }
+
+    fn draw(r: &mut Renderer) {
+        r.debug_draw_now();
+    }
+
+    #[wasm_bindgen_test]
+    async fn line_pixel() {
+        let mut r = renderer("line", "").await;
+        r.set_columns(&[0.0, 1.0], series(&[&[0.5, 0.5]]), &[0xec4647ff])
+            .unwrap();
+        draw(&mut r);
+        assert!(near(px(&r, 50, 50), [0xec, 0x46, 0x47], 2));
+        assert!(near(px(&r, 50, 40), BG, 2));
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn area_pixel() {
+        let mut r = renderer("area", "").await;
+        r.set_columns(&[0.0, 1.0], series(&[&[0.5, 0.5]]), &[0x257de0ff])
+            .unwrap();
+        draw(&mut r);
+        // 0.12 x #257de0 over #fafaf8
+        assert!(
+            near(px(&r, 50, 75), [224, 235, 245], 3),
+            "{:?}",
+            px(&r, 50, 75)
+        );
+        assert!(near(px(&r, 50, 25), BG, 2));
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn gap_pixels() {
+        let mut r = renderer("line", "").await;
+        let nan = f32::NAN;
+        r.set_columns(
+            &[0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+            series(&[&[0.5, 0.5, nan, nan, 0.5, 0.5]]),
+            &[0xec4647ff],
+        )
+        .unwrap();
+        draw(&mut r);
+        assert!(near(px(&r, 10, 50), [0xec, 0x46, 0x47], 2));
+        assert!(near(px(&r, 90, 50), [0xec, 0x46, 0x47], 2));
+        assert!(near(px(&r, 50, 50), BG, 2));
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn dash_pixels() {
+        let mut r = renderer("line", r#","dashFromX":0"#).await;
+        r.set_columns(&[0.0, 1.0], series(&[&[0.5, 0.5]]), &[0xec4647ff])
+            .unwrap();
+        draw(&mut r);
+        // 4 px on, 4 px off by canvas x: pixels 1 and 9 are on, 5 is off
+        assert!(near(px(&r, 1, 50), [0xec, 0x46, 0x47], 2));
+        assert!(near(px(&r, 5, 50), BG, 2));
+        assert!(near(px(&r, 9, 50), [0xec, 0x46, 0x47], 2));
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn append_uploads_only_new_bytes() {
+        let mut r = renderer("line", "").await;
+        let n = 2000usize;
+        let x: Vec<f64> = (0..n).map(|i| i as f64 / n as f64).collect();
+        let y: Vec<f32> = vec![0.5; n];
+        let ys: Vec<&[f32]> = (0..20).map(|_| &y[..]).collect();
+        r.set_columns(&x, series(&ys), &[0xec4647ff; 20]).unwrap();
+        let before = get(&debug_counters(), "bytes_uploaded").as_f64().unwrap();
+        let one: Vec<&[f32]> = (0..20).map(|_| &[0.5f32][..]).collect();
+        r.append_columns(&[1.0], series(&one)).unwrap();
+        let after = get(&debug_counters(), "bytes_uploaded").as_f64().unwrap();
+        assert_eq!(after - before, 160.0);
+        r.destroy();
+    }
+
+    #[wasm_bindgen_test]
+    async fn error_strings_reach_js() {
+        let mut r = renderer("line", "").await;
+        let e = r.set_columns(&[0.0, 1.0], series(&[]), &[]).err().unwrap();
+        assert_eq!(e.as_string().as_deref(), Some("columns: no series"));
+        let e = r.append_columns(&[0.0], series(&[&[1.0]])).err().unwrap();
+        assert_eq!(e.as_string().as_deref(), Some("append: no columns set"));
+        r.set_spec(spec("bar", "")).unwrap();
+        let e = r
+            .set_columns(&[0.0], series(&[&[1.0]]), &[0])
+            .err()
+            .unwrap();
+        assert_eq!(
+            e.as_string().as_deref(),
+            Some("columns: data needs kind line or area")
+        );
+        r.destroy();
+    }
+}

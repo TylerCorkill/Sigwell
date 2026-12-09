@@ -4,6 +4,7 @@
 pub mod backend;
 pub mod frame;
 pub mod panic;
+pub mod prim;
 pub mod scale;
 pub mod ticks;
 
@@ -11,6 +12,8 @@ use backend::webgl2::WebGl2Backend;
 use backend::webgpu::WebGpuBackend;
 use backend::*;
 use frame::*;
+use prim::PlotCtx;
+use prim::line::{AREA_PIPELINE, DEFAULT_LINE_WIDTH, LINE_PIPELINE, LineChart, LinePipelines};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
@@ -43,10 +46,14 @@ struct Inner {
     frame: FrameState,
     spec: Option<ChartSpec>,
     css: (f64, f64),
+    /// Drawing-buffer size in physical px (what `resize` set).
+    buf: (u32, u32),
     dpr: f64,
     test_pattern: bool,
     layout: Layout,
     test_pipeline: PipelineId,
+    pipes: LinePipelines,
+    line: LineChart,
     next_buffer: u32,
     raf_cb: Option<Closure<dyn FnMut()>>,
     raf_id: Option<i32>,
@@ -64,13 +71,67 @@ impl Inner {
                 uniforms: test_rect_uniforms(self.css.0, self.css.1, self.layout.plot),
                 vertex_count: 4,
                 instance_count: 1,
+                scissor: None,
             });
+        }
+        if let Some(spec) = &self.spec {
+            if matches!(spec.kind, Kind::Line | Kind::Area) && self.line.data.n() > 0 {
+                if spec.kind == Kind::Area {
+                    let next = &mut self.next_buffer;
+                    self.line.ensure_area(&mut *self.backend, &mut || {
+                        *next += 1;
+                        BufferId(*next)
+                    });
+                }
+                let ctx = PlotCtx {
+                    kind: spec.kind,
+                    log: spec.y.ty == YType::Log,
+                    xdomain: (self.layout.x.domain[0], self.layout.x.domain[1]),
+                    ydomain: (self.layout.y.domain[0], self.layout.y.domain[1]),
+                    plot: self.layout.plot,
+                    scale: (
+                        self.buf.0 as f64 / self.css.0.max(1.0),
+                        self.buf.1 as f64 / self.css.1.max(1.0),
+                    ),
+                    buf: self.buf,
+                    line_width_css: spec.line_width.unwrap_or(DEFAULT_LINE_WIDTH),
+                    dash_from_x: spec.dash_from_x,
+                };
+                calls.extend(self.line.draw_calls(&self.pipes, &ctx));
+            }
         }
         self.backend.draw(CLEAR_RGBA, &calls);
     }
 
     fn relayout(&mut self) {
-        self.layout = compute_layout(self.css.0, self.css.1, self.spec.as_ref());
+        let spec = self.spec.as_ref();
+        self.layout = match spec {
+            Some(s) if self.line.data.has_columns() => {
+                let plot = plot_rect_with(self.css.0, self.css.1, s.margins());
+                let xd = self.line.data.x_domain(&s.x);
+                let yd = self.line.data.y_domain(&s.y, y_tick_target(&plot));
+                compute_layout_domains(self.css.0, self.css.1, spec, xd, Some(yd))
+            }
+            _ => compute_layout(self.css.0, self.css.1, spec),
+        };
+    }
+
+    fn window(&self) -> Option<f64> {
+        self.spec.as_ref().and_then(|s| s.x.window)
+    }
+
+    /// Window compaction for `set_spec` / appends. Returns true when points were dropped.
+    fn compact(&mut self) -> bool {
+        let w = self.window();
+        let next = &mut self.next_buffer;
+        self.line.compact(
+            &mut *self.backend,
+            &mut || {
+                *next += 1;
+                BufferId(*next)
+            },
+            w,
+        )
     }
 }
 
@@ -113,34 +174,56 @@ pub async fn create_renderer(
     kind: String,
     on_event: js_sys::Function,
 ) -> Result<Renderer, JsValue> {
-    let (backend, test_pipeline): (Box<dyn Backend>, PipelineId) = match kind.as_str() {
-        "webgpu" => {
-            let mut b = WebGpuBackend::new(&canvas, on_event).await?;
-            match b.validated(|b| b.create_pipeline(&TEST_RECT)).await {
-                Ok(p) => (Box::new(b), p),
-                Err(e) => {
-                    b.destroy();
-                    return Err(e);
+    let (backend, (test_pipeline, pipes)): (Box<dyn Backend>, (PipelineId, LinePipelines)) =
+        match kind.as_str() {
+            "webgpu" => {
+                let mut b = WebGpuBackend::new(&canvas, on_event).await?;
+                let made = b
+                    .validated(|b| {
+                        (
+                            b.create_pipeline(&TEST_RECT),
+                            LinePipelines {
+                                line: b.create_pipeline(&LINE_PIPELINE),
+                                area: b.create_pipeline(&AREA_PIPELINE),
+                            },
+                        )
+                    })
+                    .await;
+                match made {
+                    Ok(p) => (Box::new(b), p),
+                    Err(e) => {
+                        b.destroy();
+                        return Err(e);
+                    }
                 }
             }
-        }
-        "webgl2" => {
-            let mut b = WebGl2Backend::new(&canvas, on_event)?;
-            match b.try_create_pipeline(&TEST_RECT) {
-                Ok(p) => (Box::new(b), p),
-                Err(e) => {
-                    web_sys::console::error_1(&format!("webgl2 test pipeline: {e}").into());
-                    b.destroy();
-                    return Err("webgl2-unavailable".into());
+            "webgl2" => {
+                let mut b = WebGl2Backend::new(&canvas, on_event)?;
+                let made = b.try_create_pipeline(&TEST_RECT).and_then(|t| {
+                    Ok((
+                        t,
+                        LinePipelines {
+                            line: b.try_create_pipeline(&LINE_PIPELINE)?,
+                            area: b.try_create_pipeline(&AREA_PIPELINE)?,
+                        },
+                    ))
+                });
+                match made {
+                    Ok(p) => (Box::new(b), p),
+                    Err(e) => {
+                        web_sys::console::error_1(&format!("webgl2 pipelines: {e}").into());
+                        b.destroy();
+                        return Err("webgl2-unavailable".into());
+                    }
                 }
             }
-        }
-        _ => return Err("bad-kind".into()),
-    };
+            _ => return Err("bad-kind".into()),
+        };
     LIVE.with(|c| c.set(c.get() + 1));
     CREATED.with(|c| c.set(c.get() + 1));
 
     let css = (canvas.client_width() as f64, canvas.client_height() as f64);
+    let buf = (canvas.width(), canvas.height());
     let dpr = web_sys::window()
         .map(|w| w.device_pixel_ratio())
         .unwrap_or(1.0);
@@ -150,10 +233,13 @@ pub async fn create_renderer(
         frame: FrameState::default(),
         spec: None,
         css,
+        buf,
         dpr,
         test_pattern: false,
         layout: compute_layout(css.0, css.1, None),
         test_pipeline,
+        pipes,
+        line: LineChart::default(),
         next_buffer: 0,
         raf_cb: None,
         raf_id: None,
@@ -217,6 +303,7 @@ impl Renderer {
             i.dpr = dpr;
             let (pw, ph) = buffer_px(w, h, dpr);
             i.backend.resize(pw, ph);
+            i.buf = (pw, ph);
             i.relayout();
         }
         invalidate(&self.inner);
@@ -228,6 +315,7 @@ impl Renderer {
         {
             let mut i = self.inner.borrow_mut();
             i.spec = Some(spec);
+            i.compact();
             i.relayout();
         }
         invalidate(&self.inner);
@@ -251,6 +339,161 @@ impl Renderer {
 
     pub fn request_frame(&mut self) {
         invalidate(&self.inner);
+    }
+
+    /// Replaces the line/area data (T24). Errors are the exact strings of the ticket (`columns: ...`).
+    /// `ys` is an `Array` of `Float32Array`, one per series.
+    pub fn set_columns(
+        &mut self,
+        x: &[f64],
+        ys: js_sys::Array,
+        colors: &[u32],
+    ) -> Result<(), JsValue> {
+        let cols = float_arrays(&ys, "columns")?;
+        let refs: Vec<&[f32]> = cols.iter().map(|v| v.as_slice()).collect();
+        prim::line::validate_columns(x, &refs, colors).map_err(|e| JsValue::from_str(&e))?;
+        {
+            let mut i = self.inner.borrow_mut();
+            if i.destroyed {
+                return Ok(());
+            }
+            if i.spec
+                .as_ref()
+                .is_some_and(|s| !matches!(s.kind, Kind::Line | Kind::Area))
+            {
+                return Err("columns: data needs kind line or area".into());
+            }
+            let Inner {
+                backend,
+                line,
+                next_buffer,
+                ..
+            } = &mut *i;
+            line.set_columns(
+                &mut **backend,
+                &mut || {
+                    *next_buffer += 1;
+                    BufferId(*next_buffer)
+                },
+                x,
+                &refs,
+                colors,
+            )
+            .map_err(|e| JsValue::from_str(&e))?;
+            i.relayout();
+        }
+        invalidate(&self.inner);
+        Ok(())
+    }
+
+    /// Appends points to every series without re-uploading the buffers (T24). Same series count, `x[0] >= last x`.
+    pub fn append_columns(&mut self, x: &[f64], ys: js_sys::Array) -> Result<(), JsValue> {
+        let cols = float_arrays(&ys, "append")?;
+        let refs: Vec<&[f32]> = cols.iter().map(|v| v.as_slice()).collect();
+        let changed = {
+            let mut i = self.inner.borrow_mut();
+            if i.destroyed {
+                return Ok(());
+            }
+            let window = i.window();
+            let Inner {
+                backend,
+                line,
+                next_buffer,
+                ..
+            } = &mut *i;
+            let changed = line
+                .append_columns(
+                    &mut **backend,
+                    &mut || {
+                        *next_buffer += 1;
+                        BufferId(*next_buffer)
+                    },
+                    x,
+                    &refs,
+                    window,
+                )
+                .map_err(|e| JsValue::from_str(&e))?;
+            if changed {
+                i.relayout();
+            }
+            changed
+        };
+        if changed {
+            invalidate(&self.inner);
+        }
+        Ok(())
+    }
+
+    /// Removes the line/area data (nothing is drawn).
+    pub fn clear_columns(&mut self) {
+        {
+            let mut i = self.inner.borrow_mut();
+            if i.destroyed {
+                return;
+            }
+            let Inner { backend, line, .. } = &mut *i;
+            line.clear(&mut **backend);
+            i.relayout();
+        }
+        invalidate(&self.inner);
+    }
+
+    /// Draws every series except `series` dimmed (and that one on top). `-1` or out of range = none.
+    pub fn set_highlight(&mut self, series: i32) {
+        self.inner.borrow_mut().line.set_highlight(series);
+        invalidate(&self.inner);
+    }
+
+    /// Draws synchronously, ignoring the dirty flag and RAF (tests and benchmarks).
+    #[cfg(feature = "debug-tools")]
+    pub fn debug_draw_now(&mut self) {
+        let mut i = self.inner.borrow_mut();
+        if !i.destroyed {
+            i.draw();
+        }
+    }
+
+    /// RGBA of one pixel, CSS coordinates, y from the top. WebGL2 only (empty on WebGPU). Call right after
+    /// `debug_draw_now` in the same task: the drawing buffer is cleared after compositing.
+    #[cfg(feature = "debug-tools")]
+    pub fn debug_read_pixel(&self, x_css: u32, y_css: u32) -> Vec<u8> {
+        let i = self.inner.borrow();
+        let sx = i.buf.0 as f64 / i.css.0.max(1.0);
+        let sy = i.buf.1 as f64 / i.css.1.max(1.0);
+        i.backend
+            .read_pixel(
+                (x_css as f64 * sx).floor() as u32,
+                (y_css as f64 * sy).floor() as u32,
+            )
+            .map(|p| p.to_vec())
+            .unwrap_or_default()
+    }
+
+    /// Draws `frames` times back to back, waits for the GPU and returns the average ms per frame
+    /// (not capped by vsync).
+    #[cfg(feature = "debug-tools")]
+    pub async fn debug_bench(&self, frames: u32) -> f64 {
+        let frames = frames.max(1);
+        let now = || {
+            web_sys::window()
+                .and_then(|w| w.performance())
+                .map(|p| p.now())
+                .unwrap_or(0.0)
+        };
+        let t0 = now();
+        for _ in 0..frames {
+            let mut i = self.inner.borrow_mut();
+            if i.destroyed {
+                return 0.0;
+            }
+            i.draw();
+        }
+        let pending = self.inner.borrow().backend.finish();
+        if let Some(p) = pending {
+            let _ = wasm_bindgen_futures::JsFuture::from(p).await;
+        }
+        (now() - t0) / frames as f64
     }
 
     /// Frees every GPU buffer/pipeline and drops the context.
@@ -306,7 +549,19 @@ pub fn set_panic_reporter(cb: js_sys::Function) {
     panic::set_reporter(cb);
 }
 
-/// `{ live_renderers, contexts_created, contexts_destroyed }`
+/// `Array` of `Float32Array` to owned vectors; `Err("<prefix>: y[<i>] is not a Float32Array")`.
+fn float_arrays(ys: &js_sys::Array, prefix: &str) -> Result<Vec<Vec<f32>>, JsValue> {
+    (0..ys.length())
+        .map(|i| {
+            ys.get(i)
+                .dyn_into::<js_sys::Float32Array>()
+                .map(|a| a.to_vec())
+                .map_err(|_| JsValue::from_str(&format!("{prefix}: y[{i}] is not a Float32Array")))
+        })
+        .collect()
+}
+
+/// `{ live_renderers, contexts_created, contexts_destroyed, bytes_uploaded }`
 #[wasm_bindgen]
 pub fn debug_counters() -> JsValue {
     let o = js_sys::Object::new();
@@ -316,6 +571,11 @@ pub fn debug_counters() -> JsValue {
     set("live_renderers", LIVE.with(|c| c.get()));
     set("contexts_created", CREATED.with(|c| c.get()));
     set("contexts_destroyed", DESTROYED.with(|c| c.get()));
+    let _ = js_sys::Reflect::set(
+        &o,
+        &"bytes_uploaded".into(),
+        &(prim::bytes_uploaded() as f64).into(),
+    );
     o.into()
 }
 

@@ -128,6 +128,7 @@ impl State {
         }
         let gl = &self.gl;
         gl.viewport(0, 0, self.size.0 as i32, self.size.1 as i32);
+        gl.disable(Gl::SCISSOR_TEST); // a previous frame's scissor must not clip the clear
         gl.clear_color(clear[0], clear[1], clear[2], clear[3]);
         gl.clear(Gl::COLOR_BUFFER_BIT);
         gl.enable(Gl::BLEND);
@@ -141,6 +142,15 @@ impl State {
             let Some(p) = self.pipelines.get(call.pipeline.0 as usize) else {
                 continue;
             };
+            match call.scissor {
+                Some([x, y, w, h]) => {
+                    gl.enable(Gl::SCISSOR_TEST);
+                    // Ours is y-from-top; GL's origin is the bottom-left.
+                    let gl_y = self.size.1 as i32 - (y as i32 + h as i32);
+                    gl.scissor(x as i32, gl_y, w as i32, h as i32);
+                }
+                None => gl.disable(Gl::SCISSOR_TEST),
+            }
             let (Some(program), Some(vao)) = (&p.program, &p.vao) else {
                 continue;
             };
@@ -202,6 +212,7 @@ impl State {
                 call.instance_count.max(1) as i32,
             );
         }
+        gl.disable(Gl::SCISSOR_TEST);
         gl.bind_vertex_array(None);
     }
 }
@@ -370,6 +381,25 @@ impl Backend for WebGl2Backend {
         }
     }
 
+    fn alloc_buffer(&mut self, id: BufferId, capacity: usize, initial: &[u8]) {
+        let mut s = self.st.borrow_mut();
+        let gl_buf = if s.lost { None } else { s.gl.create_buffer() };
+        if let Some(b) = &gl_buf {
+            s.gl.bind_buffer(Gl::ARRAY_BUFFER, Some(b));
+            s.gl.buffer_data_with_i32(Gl::ARRAY_BUFFER, capacity as i32, Gl::DYNAMIC_DRAW);
+            if !initial.is_empty() {
+                s.gl.buffer_sub_data_with_i32_and_u8_array(Gl::ARRAY_BUFFER, 0, initial);
+            }
+        }
+        let mut cpu = vec![0u8; capacity];
+        cpu[..initial.len()].copy_from_slice(initial);
+        if let Some(old) = s.buffers.insert(id, Buf { cpu, gl: gl_buf }) {
+            if let Some(o) = old.gl {
+                s.gl.delete_buffer(Some(&o));
+            }
+        }
+    }
+
     fn destroy_buffer(&mut self, id: BufferId) {
         let mut s = self.st.borrow_mut();
         if let Some(b) = s.buffers.remove(&id) {
@@ -404,6 +434,44 @@ impl Backend for WebGl2Backend {
 
     fn is_lost(&self) -> bool {
         self.st.borrow().lost
+    }
+
+    #[cfg(feature = "debug-tools")]
+    fn read_pixel(&self, x: u32, y: u32) -> Option<[u8; 4]> {
+        let s = self.st.borrow();
+        if s.lost || x >= s.size.0 || y >= s.size.1 {
+            return None;
+        }
+        let mut px = [0u8; 4];
+        s.gl.read_pixels_with_opt_u8_array(
+            x as i32,
+            (s.size.1 - 1 - y) as i32, // GL reads from the bottom
+            1,
+            1,
+            Gl::RGBA,
+            Gl::UNSIGNED_BYTE,
+            Some(&mut px),
+        )
+        .ok()?;
+        Some(px)
+    }
+
+    #[cfg(feature = "debug-tools")]
+    fn finish(&self) -> Option<js_sys::Promise> {
+        let s = self.st.borrow();
+        s.gl.finish();
+        // finish() alone can return before a software/remote GPU is done: reading a pixel forces completion.
+        let mut px = [0u8; 4];
+        let _ = s.gl.read_pixels_with_opt_u8_array(
+            0,
+            0,
+            1,
+            1,
+            Gl::RGBA,
+            Gl::UNSIGNED_BYTE,
+            Some(&mut px),
+        );
+        None
     }
 
     fn destroy(&mut self) {

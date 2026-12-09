@@ -12,6 +12,8 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # Exports __debug_panic() for the panic-hook test. Off in release.
 debug-panic = []
+# T24: debug_draw_now / debug_read_pixel / debug_bench on Renderer. Off in the shipped build.
+debug-tools = []
 
 [dependencies]
 wasm-bindgen = "0.2"
@@ -25,7 +27,7 @@ console_error_panic_hook = "0.1"
 [dependencies.web-sys]
 version = "0.3.77"
 features = [
-  "console", "Window", "Document", "Navigator", "Element", "EventTarget", "Event",
+  "console", "Window", "Performance", "Document", "Navigator", "Element", "EventTarget", "Event",
   "HtmlCanvasElement", "VisibilityState",
   "WebGl2RenderingContext", "WebGlProgram", "WebGlShader", "WebGlBuffer",
   "WebGlVertexArrayObject", "WebGlUniformLocation",

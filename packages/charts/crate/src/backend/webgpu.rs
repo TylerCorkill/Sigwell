@@ -262,6 +262,7 @@ impl State {
                 Ok(p) => p,
                 Err(_) => return,
             };
+        let (target_w, target_h) = (self.canvas.width(), self.canvas.height());
         for (i, c) in calls.iter().enumerate() {
             let Some(Some(pipe)) = self
                 .pipelines
@@ -271,6 +272,10 @@ impl State {
                 continue;
             };
             pass.set_pipeline(pipe);
+            match c.scissor {
+                Some([x, y, w, h]) => pass.set_scissor_rect(x, y, w, h),
+                None => pass.set_scissor_rect(0, 0, target_w, target_h),
+            }
             let _ = pass.set_bind_group_with_u32_slice_and_f64_and_dynamic_offsets_data_length(
                 0,
                 Some(&self.bind_group),
@@ -465,6 +470,27 @@ impl Backend for WebGpuBackend {
         }
     }
 
+    fn alloc_buffer(&mut self, id: BufferId, capacity: usize, initial: &[u8]) {
+        let mut s = self.st.borrow_mut();
+        let mut cpu = vec![0u8; (capacity + 3) & !3];
+        cpu[..initial.len()].copy_from_slice(initial);
+        // Only the initial span goes over the wire; the rest of a fresh GPU buffer is already zero.
+        let buf = ok(s.device.create_buffer(&GpuBufferDescriptor::new(
+            cpu.len().max(4) as u32,
+            gpu_buffer_usage::VERTEX | gpu_buffer_usage::COPY_DST,
+        )));
+        let n = (initial.len() + 3) & !3;
+        if n > 0 {
+            let _ = s
+                .device
+                .queue()
+                .write_buffer_with_u32_and_u8_slice(&buf, 0, &cpu[..n]);
+        }
+        if let Some(old) = s.buffers.insert(id, Buf { cpu, gpu: buf }) {
+            old.gpu.destroy();
+        }
+    }
+
     fn destroy_buffer(&mut self, id: BufferId) {
         if let Some(b) = self.st.borrow_mut().buffers.remove(&id) {
             b.gpu.destroy();
@@ -489,6 +515,18 @@ impl Backend for WebGpuBackend {
 
     fn is_lost(&self) -> bool {
         self.st.borrow().lost
+    }
+
+    #[cfg(feature = "debug-tools")]
+    fn finish(&self) -> Option<js_sys::Promise> {
+        Some(
+            self.st
+                .borrow()
+                .device
+                .queue()
+                .on_submitted_work_done()
+                .unchecked_into(),
+        )
     }
 
     fn destroy(&mut self) {
