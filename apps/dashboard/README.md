@@ -28,17 +28,6 @@ Scripts: `dev`, `build` (typecheck + `vite build` into `dist/`, hidden sourcemap
 
 ## Routes (`src/router.tsx`)
 
-| Path                     | Page                                                         | Auth               |
-| ------------------------ | ------------------------------------------------------------ | ------------------ |
-| `/sign-in/*`             | `SignInPage` (Clerk `<SignIn>`)                              | public             |
-| `/`                      | `HomeRedirect` (last project or first)                       | signed in          |
-| `/projects/new`          | `CreateProjectPage`                                          | signed in          |
-| `/p/$projectId`          | `ProjectLayout` (sidebar + `<Outlet/>`)                      | signed in + member |
-| `/p/$projectId/overview` | placeholder (T28)                                            |                    |
-| `/p/$projectId/live`     | placeholder (T29); dev `?debugLive=1` prints `all:1s` frames |                    |
-| `/p/$projectId/insights` | placeholder (T30)                                            |                    |
-| `/p/$projectId/settings` | `SettingsPage`: Members & keys + SDK snippet (T31)           |                    |
-| `*`                      | `NotFoundPage`                                               |                    |
 | Path                     | Page                                                           | Auth               |
 | ------------------------ | -------------------------------------------------------------- | ------------------ |
 | `/sign-in/*`             | `SignInPage` (Clerk `<SignIn>`)                                | public             |
@@ -48,7 +37,7 @@ Scripts: `dev`, `build` (typecheck + `vite build` into `dist/`, hidden sourcemap
 | `/p/$projectId/overview` | placeholder (T28)                                              |                    |
 | `/p/$projectId/live`     | `LivePage` (T29), search `range` + `hide` (hidden event names) |                    |
 | `/p/$projectId/insights` | placeholder (T30)                                              |                    |
-| `/p/$projectId/settings` | placeholder "Members & keys" (T31)                             |                    |
+| `/p/$projectId/settings` | `SettingsPage`: Members & keys + SDK snippet (T31)             |                    |
 | `*`                      | `NotFoundPage`                                                 |                    |
 
 Shared search params live in `src/search.ts` (`range`: `today | 7d | 30d | 90d`, default `30d`; unknown values fall back, never throw). Sidebar links keep `range`.

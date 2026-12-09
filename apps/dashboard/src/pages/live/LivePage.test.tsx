@@ -52,6 +52,18 @@ const api: PulseApi = {
     throw new Error('unused')
   },
   eventNames: async () => ['signup'],
+  listMembers: async () => [],
+  addMember: async () => {
+    throw new Error('unused')
+  },
+  removeMember: async () => {},
+  listKeys: async () => [],
+  createKey: async () => {
+    throw new Error('unused')
+  },
+  revokeKey: async () => {
+    throw new Error('unused')
+  },
 }
 const auth: RouterAuth = { isLoaded: true, isSignedIn: true, getToken: async () => 't' }
 
