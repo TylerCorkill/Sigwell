@@ -1,27 +1,27 @@
-// Worker: /v1/batch, /v1/import (real logic in later tickets). Stub: healthchecks only.
+// Collector Worker: POST /v1/batch (T09). /v1/import comes with T48.
+import { Router, cors, json } from '@analytics/http'
+import { runPipeline as defaultPipeline, type RunPipeline } from './pipeline'
+import { batchHandler } from './routes/batch'
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
+export function createApp(deps: { runPipeline: RunPipeline; now?: () => number }) {
+  const app = new Router<Env>()
+  app.use(cors()) // wraps everything, incl. 404/405; answers preflights
+  app.get('/healthz', (ctx) => json({ ok: true, service: 'collector', env: ctx.env.ENVIRONMENT }))
+  app.get('/healthz/do', async (ctx) => {
+    try {
+      const stub = ctx.env.LIVE_DO.get(ctx.env.LIVE_DO.idFromName('healthcheck'))
+      return json({ ok: true, do: await stub.ping() })
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err)
+      return json({ ok: false, do: 'unreachable', error }, { status: 503 })
+    }
   })
+  app.post('/v1/batch', batchHandler(deps))
+  return app
 }
 
+const app = createApp({ runPipeline: defaultPipeline })
+
 export default {
-  async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url)
-    if (request.method === 'GET' && url.pathname === '/healthz') {
-      return json({ ok: true, service: 'collector', env: env.ENVIRONMENT })
-    }
-    if (request.method === 'GET' && url.pathname === '/healthz/do') {
-      try {
-        const stub = env.LIVE_DO.get(env.LIVE_DO.idFromName('healthcheck'))
-        return json({ ok: true, do: await stub.ping() })
-      } catch (err) {
-        const error = err instanceof Error ? err.message : String(err)
-        return json({ ok: false, do: 'unreachable', error }, 503)
-      }
-    }
-    return json({ error: 'not_found' }, 404)
-  },
+  fetch: app.fetch,
 } satisfies ExportedHandler<Env>
