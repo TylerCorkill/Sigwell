@@ -37,6 +37,14 @@ export interface CardFooter {
   sampled?: { days: number; of: number } | false
   /** Opens spec + SQL (T30 implements the panel). */
   onClick?: () => void
+  /** Replaces the engine name (T28: "Durable Object rollups"). */
+  engineLabel?: string
+  /** Replaces the cache text (T28: "Cache hit" / "Cache miss"). */
+  cacheLabel?: string
+  /** Replaces the sampled text when `sampled` is set (T28: "Sampled"). */
+  sampledLabel?: string
+  /** Extra footer text after the engine name (T28: the AE sum expression). */
+  detail?: string
 }
 
 export interface ChartCardProps {
@@ -55,6 +63,8 @@ export interface ChartCardProps {
   chartRef?: Ref<ChartHandle>
   /** `data-card` value (tests, snapshots) */
   id?: string
+  /** Right side of the header, before the badges (T28 legend). */
+  actions?: ReactNode
   /** tests only */
   forceBackend?: BackendKind
   onStatus?: (s: ChartStatusEvent) => void
@@ -190,15 +200,18 @@ function Footer({
   table: boolean
   recount?: () => void
 }) {
-  const cache = footer.cache?.hit ? `Cache API hit, ${footer.cache.ageS} s old` : 'Not cached'
+  const cache =
+    footer.cacheLabel ??
+    (footer.cache?.hit ? `Cache API hit, ${footer.cache.ageS} s old` : 'Not cached')
   const sampled = footer.sampled
-    ? `Sampled on ${footer.sampled.days} of ${footer.sampled.of} days`
+    ? (footer.sampledLabel ?? `Sampled on ${footer.sampled.days} of ${footer.sampled.of} days`)
     : 'Not sampled'
   const content: ReactNode = (
     <>
       <span style={{ fontWeight: 600, color: tokens.footer.engine[footer.engine] }}>
-        {ENGINE_NAMES[footer.engine]}
+        {footer.engineLabel ?? ENGINE_NAMES[footer.engine]}
       </span>
+      {footer.detail ? ` · ${footer.detail}` : ''}
       {footer.latencyMs !== undefined ? ` · ${footer.latencyMs} ms` : ''}
       {` · ${cache} · ${sampled}`}
       {webgl2 ? ' · Drawn with WebGL2' : ''}
@@ -263,6 +276,7 @@ export function ChartCard({
   onRecountExact,
   chartRef,
   id,
+  actions,
   forceBackend,
   onStatus,
   onRenderer,
@@ -414,11 +428,18 @@ export function ChartCard({
             </p>
           )}
         </div>
-        {badges.length > 0 && (
+        {(badges.length > 0 || actions) && (
           <div
-            style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}
+            style={{
+              display: 'flex',
+              gap: 6,
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+            }}
             data-badges=""
           >
+            {actions}
             {badges.map((b) => (
               <Badge key={b.text} b={b} />
             ))}

@@ -22,11 +22,16 @@ export function useProject(id: string) {
   return useQuery({ queryKey: queryKeys.project(id), queryFn: () => api.getProject(id) })
 }
 
-export function useInsights(projectId: string, spec: InsightsQuery) {
+export function useInsights(
+  projectId: string,
+  spec: InsightsQuery,
+  opts: { enabled?: boolean } = {},
+) {
   const api = useApi()
   return useQuery({
     queryKey: queryKeys.query(projectId, spec),
     queryFn: () => api.query(projectId, spec),
+    enabled: opts.enabled ?? true,
   })
 }
 
