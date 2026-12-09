@@ -248,3 +248,4 @@ export function validateStoredEvent(v: unknown): ValidationResult {
 }
 
 export type { LiveIngestEvent, LiveIngestSummary, LiveIngestResult, LiveDOApi } from './live-do'
+export { isDateTime } from './formats'

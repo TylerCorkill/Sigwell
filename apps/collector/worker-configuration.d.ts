@@ -10,6 +10,7 @@ interface __BaseEnv_Env {
 	INGEST_RL_HIGH: RateLimit;
 	INGEST_AUTH_RL: RateLimit;
 	ENVIRONMENT: "preview" | "production" | "dev";
+	COLLECTOR_VERSION: string;
 	LIVE_DO: DurableObjectNamespace<import("../query/src/index").LiveDO>;
 }
 declare namespace Cloudflare {
@@ -25,6 +26,7 @@ declare namespace Cloudflare {
 		INGEST_RL_HIGH: RateLimit;
 		INGEST_AUTH_RL: RateLimit;
 		ENVIRONMENT: "preview";
+		COLLECTOR_VERSION: string;
 		LIVE_DO: DurableObjectNamespace<import("../query/src/index").LiveDO>;
 	}
 	interface ProductionEnv {
@@ -36,6 +38,7 @@ declare namespace Cloudflare {
 		INGEST_RL_HIGH: RateLimit;
 		INGEST_AUTH_RL: RateLimit;
 		ENVIRONMENT: "production";
+		COLLECTOR_VERSION: string;
 		LIVE_DO: DurableObjectNamespace<import("../query/src/index").LiveDO>;
 	}
 	interface Env extends __BaseEnv_Env {}
@@ -45,7 +48,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "ENVIRONMENT">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "ENVIRONMENT" | "COLLECTOR_VERSION">> {}
 }
 declare module "*.txt" {
 	const value: string;

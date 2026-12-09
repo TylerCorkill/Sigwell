@@ -11,8 +11,8 @@
     "lint": "eslint .",
     "dev": "wrangler dev --persist-to ../../.wrangler/state",
     "cf-typegen": "wrangler types -c wrangler.toml -c ../query/wrangler.toml",
-    "deploy:preview": "wrangler deploy --env preview --var SENTRY_RELEASE:${GITHUB_SHA:-local}",
-    "deploy:production": "wrangler deploy --env production --var SENTRY_RELEASE:${GITHUB_SHA:-local}",
+    "deploy:preview": "wrangler deploy --env preview --var SENTRY_RELEASE:${GITHUB_SHA:-local} --var COLLECTOR_VERSION:$(date -u +%Y.%m).${GITHUB_RUN_NUMBER:-0}",
+    "deploy:production": "wrangler deploy --env production --var SENTRY_RELEASE:${GITHUB_SHA:-local} --var COLLECTOR_VERSION:$(date -u +%Y.%m).${GITHUB_RUN_NUMBER:-0}",
     "test": "vitest run"
   },
   "dependencies": {

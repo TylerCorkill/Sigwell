@@ -25,6 +25,7 @@ inspector_port = 9229
 
 [vars]
 ENVIRONMENT = "dev"
+COLLECTOR_VERSION = "dev" # CI overwrites at deploy with YYYY.MM.<run number>
 
 [[r2_buckets]]
 binding = "EVENTS_BUCKET"
@@ -73,6 +74,7 @@ name = "pulse-collector-preview"
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
+COLLECTOR_VERSION = "dev" # CI overwrites at deploy
 
 [env.preview.observability]
 enabled = true
@@ -126,6 +128,7 @@ name = "pulse-collector"
 
 [env.production.vars]
 ENVIRONMENT = "production"
+COLLECTOR_VERSION = "dev" # CI overwrites at deploy
 
 [env.production.observability]
 enabled = true

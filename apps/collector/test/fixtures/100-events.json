@@ -1,0 +1,2322 @@
+[
+  {
+    "type": "page",
+    "messageId": "fx-0-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-0-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-0-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-0-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-0-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-1-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-1-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-1-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-1-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-1-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-2-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-2-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-2-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-2-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-2-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-3-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-3-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-3-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-3-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-3-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-4-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-4-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-4-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-4-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-4-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-5-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-5-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-5-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-5-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-5-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-6-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-6-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-6-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-6-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-6-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-7-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-7-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-7-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-7-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-7-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-8-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-8-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-8-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-8-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-8-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-9-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-9-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-9-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-9-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-9-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-10-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-10-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-10-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-10-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-10-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-11-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-11-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-11-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-11-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-11-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-12-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-12-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-12-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-12-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-12-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-13-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-13-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-13-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-13-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-13-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-14-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-14-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-14-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-14-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-14-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-15-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-15-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-15-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-15-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-15-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-16-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-16-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-16-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-16-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-16-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-17-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-17-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-17-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-17-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-17-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-18-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-18-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-18-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-18-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-18-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  },
+  {
+    "type": "page",
+    "messageId": "fx-19-0",
+    "timestamp": "2026-12-08T15:04:05.120Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "name": "Pricing",
+    "properties": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/"
+    },
+    "context": {
+      "page": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/",
+        "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+      },
+      "campaign": {
+        "source": "google",
+        "medium": "cpc",
+        "name": "winter_launch"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7",
+        "start": true
+      },
+      "seq": 41
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-19-1",
+    "timestamp": "2026-12-08T15:04:05.257Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "event": "signed_up",
+    "properties": {
+      "method": "github"
+    },
+    "context": {
+      "page": {
+        "path": "/signup",
+        "url": "https://acme.example/signup",
+        "title": "Sign up | Acme"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 42
+    }
+  },
+  {
+    "type": "identify",
+    "messageId": "fx-19-2",
+    "timestamp": "2026-12-08T15:04:05.394Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "traits": {
+      "plan": "free",
+      "signup_method": "github",
+      "created_at": "2026-12-08T15:04:02Z"
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 43
+    }
+  },
+  {
+    "type": "group",
+    "messageId": "fx-19-3",
+    "timestamp": "2026-12-08T15:04:05.531Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "groupId": "acct_4471",
+    "groupType": "company",
+    "traits": {
+      "name": "Acme Robotics",
+      "plan": "free",
+      "employees": 40
+    },
+    "context": {
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 44
+    }
+  },
+  {
+    "type": "track",
+    "messageId": "fx-19-4",
+    "timestamp": "2026-12-08T15:04:05.668Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "event": "project_created",
+    "properties": {
+      "template": "web",
+      "project_count": 1
+    },
+    "context": {
+      "page": {
+        "path": "/app/projects/new",
+        "url": "https://acme.example/app/projects/new"
+      },
+      "groups": {
+        "company": "acct_4471"
+      },
+      "session": {
+        "id": "sess_8kq2m4x7"
+      },
+      "seq": 45
+    }
+  }
+]
