@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Chart,
   loadCharts,
   type ChartData,
   type ChartHandle,
@@ -11,6 +10,7 @@ import {
   type ChartStatusEvent,
   type RendererHandle,
 } from '../src/index'
+import { DemoChart, OVERLAY } from './overlay-mode'
 
 export type LineSectionName = 'trend' | 'area' | 'gaps' | 'open' | 'stress' | 'log'
 type ActiveName = LineSectionName | 'custom'
@@ -117,7 +117,11 @@ function build(name: ActiveName): Section | null {
     }
     case 'stress':
       // The data is sent straight to the renderer (to time set_columns), not through the `data` prop.
-      return { spec: base('line', 'Stress: 20 series x 130,000 points'), data: null }
+      // `?overlay=1`: through the `data` prop instead, so the hidden table and Copy CSV have the 130,000 rows (T26).
+      return {
+        spec: base('line', 'Stress: 20 series x 130,000 points'),
+        data: OVERLAY ? stressColumns() : null,
+      }
   }
 }
 
@@ -141,6 +145,11 @@ function stressData() {
   })
   const keys = y.map((_, s) => `series ${s}`)
   return { x, y, colors, keys }
+}
+
+function stressColumns(): ChartData {
+  const d = stressData()
+  return { shape: 'columns', x: d.x, y: d.y, keys: d.keys, colors: d.colors }
 }
 
 export function LineSection({
@@ -221,7 +230,7 @@ export function LineSection({
   }
 
   useEffect(() => {
-    if (name === 'stress' && status.status === 'ready') void runStress()
+    if (name === 'stress' && status.status === 'ready' && !OVERLAY) void runStress()
   }, [name, status.status])
 
   return (
@@ -268,7 +277,7 @@ export function LineSection({
           id="line-chart"
           style={{ width: custom?.w ?? 480, maxWidth: '100%', border: '1px solid #e2e2dc' }}
         >
-          <Chart
+          <DemoChart
             key={`${name}${custom ? custom.w : ''}`}
             ref={handle}
             height={custom?.h}

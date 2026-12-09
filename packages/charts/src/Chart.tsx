@@ -19,6 +19,7 @@ import type {
   ChartProps,
   ChartSpec,
   ChartStatusEvent,
+  Layout,
   RendererEvent,
   RendererHandle,
 } from './types'
@@ -31,6 +32,8 @@ interface Latest {
   testPattern: boolean
   onStatus: ChartProps['onStatus']
   onRenderer: ChartProps['onRenderer']
+  onLayout: ChartProps['onLayout']
+  describedBy: string | undefined
 }
 
 /** Prop-driven updates the mount effect exposes to the prop effects. */
@@ -42,12 +45,14 @@ interface Controller {
   /** Forwards points that are already in the store. */
   pushAppend(x: Float64Array, y: Float32Array[]): void
   applyHighlight(): void
+  applyHidden(): void
 }
 
-function makeCanvas(ariaLabel: string): HTMLCanvasElement {
+function makeCanvas(ariaLabel: string, describedBy?: string): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.setAttribute('role', 'img')
   c.setAttribute('aria-label', ariaLabel)
+  if (describedBy) c.setAttribute('aria-describedby', describedBy)
   c.style.display = 'block'
   c.style.width = '100%'
   c.style.height = '100%'
@@ -62,6 +67,8 @@ export function Chart({
   testPattern = false,
   onStatus,
   onRenderer,
+  onLayout,
+  describedBy,
   children,
   ref,
 }: ChartProps) {
@@ -69,14 +76,23 @@ export function Chart({
   const holderRef = useRef<HTMLDivElement>(null)
   const controller = useRef<Controller | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const latest = useRef<Latest>({ spec, data, testPattern, onStatus, onRenderer })
+  const latest = useRef<Latest>({
+    spec,
+    data,
+    testPattern,
+    onStatus,
+    onRenderer,
+    onLayout,
+    describedBy,
+  })
   const backendRef = useRef<BackendKind | null>(null)
   const highlightRef = useRef(-1)
+  const hiddenRef = useRef<Uint8Array | null>(null)
   // currentColumns: the last `data` plus appended points (T26 reads it through ChartDataContext).
   const [store] = useState(() => new ColumnStore())
 
   useLayoutEffect(() => {
-    latest.current = { spec, data, testPattern, onStatus, onRenderer }
+    latest.current = { spec, data, testPattern, onStatus, onRenderer, onLayout, describedBy }
   })
 
   const handle = useMemo<ChartHandle>(
@@ -98,6 +114,10 @@ export function Chart({
         highlightRef.current = series === null ? -1 : series
         controller.current?.applyHighlight()
       },
+      setHidden(mask) {
+        hiddenRef.current = mask && mask.some((b) => b !== 0) ? mask : null
+        controller.current?.applyHidden()
+      },
     }),
     [store],
   )
@@ -116,6 +136,12 @@ export function Chart({
     let ro: ResizeObserver | null = null
 
     const emit = (s: ChartStatusEvent) => {
+      // No GPU (or a crashed renderer): the overlay shows the data table instead, so no canvas stays in the DOM.
+      if (s.status === 'no-gpu' || s.error === CRASHED) {
+        canvas?.remove()
+        canvas = null
+        canvasRef.current = null
+      }
       if (!cancelled) latest.current.onStatus?.(s)
     }
     const setRenderer = (r: RendererHandle | null) => {
@@ -127,12 +153,32 @@ export function Chart({
       renderer = null
       emit({ status: 'error', backend: null, error: CRASHED })
     }
+    // onLayout: at most one call per animation frame, after any call that can change the layout.
+    let layoutRaf = 0
+    const notifyLayout = () => {
+      if (layoutRaf || cancelled || !latest.current.onLayout) return
+      layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = 0
+        const r = renderer
+        if (cancelled || !r || isPoisoned() || !latest.current.onLayout) return
+        try {
+          let layout: Layout | null = null
+          callWasm(() => {
+            layout = r.layout()
+          })
+          if (layout) latest.current.onLayout(layout)
+        } catch {
+          // a poisoned module is reported by the next safe() call
+        }
+      })
+    }
     /** Run a WASM call; returns false when it failed (poisoned or threw). */
-    const safe = (fn: (r: RendererHandle) => void): boolean => {
+    const safe = (fn: (r: RendererHandle) => void, layoutChanges = false): boolean => {
       const r = renderer
       if (!r || isPoisoned()) return false
       try {
         callWasm(() => fn(r))
+        if (layoutChanges) notifyLayout()
         return true
       } catch (e) {
         if (isPoisoned()) crashed()
@@ -160,14 +206,14 @@ export function Chart({
     const canvases: CanvasSource = {
       current() {
         if (!canvas) {
-          canvas = makeCanvas(latest.current.spec.ariaLabel)
+          canvas = makeCanvas(latest.current.spec.ariaLabel, latest.current.describedBy)
           holder.appendChild(canvas)
           canvasRef.current = canvas
         }
         return canvas
       },
       replace() {
-        const next = makeCanvas(latest.current.spec.ariaLabel)
+        const next = makeCanvas(latest.current.spec.ariaLabel, latest.current.describedBy)
         if (canvas) canvas.replaceWith(next)
         else holder.appendChild(next)
         canvas = next
@@ -178,10 +224,10 @@ export function Chart({
 
     const resize = () => {
       const rect = wrap.getBoundingClientRect()
-      safe((r) => r.resize(rect.width, rect.height, window.devicePixelRatio || 1))
+      safe((r) => r.resize(rect.width, rect.height, window.devicePixelRatio || 1), true)
     }
     const applySpec = () => {
-      safe((r) => r.set_spec(latest.current.spec))
+      safe((r) => r.set_spec(latest.current.spec), true)
     }
     const applyTestPattern = () => {
       safe((r) => r.set_test_pattern(latest.current.testPattern))
@@ -189,30 +235,33 @@ export function Chart({
     /** True once the current renderer holds the store's columns (so appends can go over as `append_columns`). */
     let rustHasColumns = false
     let rustHasRects = false
+    let rustHidden = false
     const applyRects = () => {
       const rects = store.getRects()
       if (!rects) {
-        if (rustHasRects) safe((r) => r.clear_rects())
+        if (rustHasRects) safe((r) => r.clear_rects(), true)
         rustHasRects = false
         return
       }
-      rustHasRects = safe((r) =>
-        r.set_rects(
-          rects.x0,
-          rects.x1,
-          rects.y0,
-          rects.y1,
-          rects.color,
-          rects.series,
-          rects.keys.length,
-        ),
+      rustHasRects = safe(
+        (r) =>
+          r.set_rects(
+            rects.x0,
+            rects.x1,
+            rects.y0,
+            rects.y1,
+            rects.color,
+            rects.series,
+            rects.keys.length,
+          ),
+        true,
       )
     }
     const applyData = () => {
       applyRects()
       const cols = store.get()
       if (!cols) {
-        if (rustHasColumns) safe((r) => r.clear_columns())
+        if (rustHasColumns) safe((r) => r.clear_columns(), true)
         rustHasColumns = false
         return
       }
@@ -222,15 +271,25 @@ export function Chart({
         emit({ status: 'error', backend: backendRef.current, error: err })
         return
       }
-      rustHasColumns = safe((r) => r.set_columns(cols.x, cols.y, cols.colors))
+      rustHasColumns = safe((r) => r.set_columns(cols.x, cols.y, cols.colors), true)
+      // Rust resets the hidden mask with new data; re-send the one the wrapper still holds (an append that created
+      // the data).
+      rustHidden = false
+      if (hiddenRef.current) applyHidden()
     }
     const pushAppend = (x: Float64Array, y: Float32Array[]) => {
       if (!renderer) return // not ready / none / error: the store has the points, syncAll sends them later
       if (!rustHasColumns) return applyData()
-      safe((r) => r.append_columns(x, y))
+      safe((r) => r.append_columns(x, y), true)
     }
     const applyHighlight = () => {
       safe((r) => r.set_highlight(highlightRef.current))
+    }
+    function applyHidden() {
+      const mask = hiddenRef.current
+      if (!mask && !rustHidden) return
+      rustHidden = !!mask
+      safe((r) => r.set_hidden(mask ?? new Uint8Array(0)), true)
     }
     /** Push everything the renderer needs (also after replacing it). */
     const syncAll = () => {
@@ -241,8 +300,17 @@ export function Chart({
       rustHasRects = false
       applyData()
       applyHighlight()
+      rustHidden = false
+      applyHidden()
     }
-    controller.current = { applySpec, applyTestPattern, applyData, pushAppend, applyHighlight }
+    controller.current = {
+      applySpec,
+      applyTestPattern,
+      applyData,
+      pushAppend,
+      applyHighlight,
+      applyHidden,
+    }
 
     let dprCleanup: (() => void) | null = null
     const watchDpr = () => {
@@ -372,6 +440,11 @@ export function Chart({
   }, [spec, store])
 
   useEffect(() => {
+    if (describedBy) canvasRef.current?.setAttribute('aria-describedby', describedBy)
+    else canvasRef.current?.removeAttribute('aria-describedby')
+  }, [describedBy])
+
+  useEffect(() => {
     controller.current?.applyTestPattern()
   }, [testPattern])
 
@@ -379,6 +452,7 @@ export function Chart({
   // `rects` data (T25) goes through `set_rects` the same way. The spec is re-sent first: Rust validates the rects
   // against the spec's kind and axes, and the spec effect below runs after this one.
   useLayoutEffect(() => {
+    hiddenRef.current = null // a new data identity shows every series again
     store.replace(data?.shape === 'columns' ? data : null)
     store.replaceRects(data?.shape === 'rects' ? data : null)
     controller.current?.applySpec()

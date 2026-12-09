@@ -17,14 +17,14 @@ CI wiring is T02.
 
 ## Commands
 
-| Command                                       | What                                                                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm turbo build --filter @analytics/charts` | `wasm-pack build` into `pkg/` (cached by Turbo), then `tsc`                                                                |
-| `pnpm --filter @analytics/charts test`        | forbidden-API check, `cargo test`, `wasm-pack test --headless --chrome`, Vitest                                            |
-| `pnpm --filter @analytics/charts test:unit`   | the same without the browser step                                                                                          |
-| `pnpm --filter @analytics/charts test:e2e`    | Playwright against the demo (`PW_CHANNEL=chrome` uses an installed Chrome)                                                 |
-| `pnpm --filter @analytics/charts demo`        | builds `pkg-debug/` (debug-panic + debug-tools), serves the demo: `?renderer=webgpu`, `?renderer=webgl2`, `?renderer=none` |
-| `pnpm --filter @analytics/charts size`        | size budget: wasm <= 150 KB gzip, JS <= 15 KB gzip (hard ceiling for wasm: 350 KB)                                         |
+| Command                                       | What                                                                                                                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm turbo build --filter @analytics/charts` | `wasm-pack build` into `pkg/` (cached by Turbo), then `tsc`                                                                             |
+| `pnpm --filter @analytics/charts test`        | forbidden-API check, `cargo test`, `wasm-pack test --headless --chrome`, Vitest                                                         |
+| `pnpm --filter @analytics/charts test:unit`   | the same without the browser step                                                                                                       |
+| `pnpm --filter @analytics/charts test:e2e`    | Playwright against the demo (`PW_CHANNEL=chrome` uses an installed Chrome)                                                              |
+| `pnpm --filter @analytics/charts demo`        | builds `pkg-debug/` (debug-panic + debug-tools), serves the demo: `?renderer=webgpu`, `?renderer=webgl2`, `?renderer=none`              |
+| `pnpm --filter @analytics/charts size`        | size budget: wasm <= 150 KB gzip, JS <= 32 KB gzip (raised from 15 in T26: overlay + card, 26.1 KB used; hard ceiling for wasm: 350 KB) |
 
 `test:e2e` and `demo` build a second WASM with the `debug-panic` and `debug-tools` cargo features (`pkg-debug/`, never
 published): `__debug_panic` for the panic test and, on `Renderer`, `debug_draw_now`, `debug_read_pixel` and `debug_bench`
@@ -117,3 +117,44 @@ const { data, categories } = topNBars({ rows, colorFor })
   carry `label`. On a y category axis index 0 is at the top (Rust reverses the domain in the uniform block only).
 - The wrapper re-sends the spec right before `set_rects` (Rust validates rects against the spec's kind and axes).
 - Demo: `demo/bars.tsx` (Bars section, `window.__demo.showBars` for pixel tests); e2e `demo/e2e/bars.spec.ts`.
+
+## Overlay O and `<ChartCard>` (T26)
+
+All text and interaction live in HTML/SVG over the canvas; no glyph or text code exists in `crate/`.
+
+```tsx
+import { ChartCard, OverlayChart, Delta, openPeriodStart } from '@analytics/charts'
+
+;<ChartCard
+  title="Signups are up 12 %"
+  subtitle="Daily totals, last 30 days · trend line (#1)"
+  spec={{
+    kind: 'line',
+    x: { type: 'time', bucket: 'day' },
+    y: { type: 'linear' },
+    ariaLabel: '...',
+    dashFromX: openPeriodStart('day'),
+  }}
+  data={data}
+  state={{ kind: 'ready' }}
+  footer={{ engine: 'ae', latencyMs: 418, cache: null, sampled: false, onClick: openSqlPanel }}
+/>
+```
+
+- `OverlayChart` = `<Chart>` + axes, crosshair/tooltip, legend or direct labels, hidden data table, margin logic. Use it for a
+  bare chart; `ChartCard` wraps it with title, badges, the eight states and the footer. Tokens: `src/tokens.ts`.
+- `ChartSpec` gains `legend?: 'auto' | 'always' | 'none'` and `x.bucket?`. `<Chart>` gains `onLayout(layout)` (once per
+  animation frame after resize / spec / data changes), `describedBy`, and `ChartHandle.setHidden(mask)`.
+- Rust: `layout().x.interval` (`'1s'`..`'1y'`, `'Ny'`, `null` off time axes) and `Renderer.set_hidden(mask)`. Hidden series are
+  skipped in drawing and the value-axis domain / layout is recomputed over the visible ones (the x extent stays). A mask hiding
+  everything is ignored; new data resets it. For rects the visible instances are re-uploaded compacted from a CPU copy (a
+  hidden series in a stacked bar leaves its gap; the query did the stacking).
+- Formats (`overlay/format.ts`): percent shows at most one decimal and drops a trailing `.0` (`12.5%`, `50%`, `3.4%`); all
+  times are UTC. Table cells use `yFormat`; the CSV is raw (ISO 8601 UTC times, CRLF line breaks, no trailing newline).
+- `Delta({ value, goodDirection })`: `value` is a fraction (`0.124` is +12.4 %).
+- Demo: `demo/states.html?renderer=webgl2|webgpu|none` (one card per state, 360 x 260 charts, fixed `now`), and
+  `/?overlay=1` mounts the T24 / T25 sections with the overlay. `?overlay=1` Stress feeds the 130,000 rows through `data`.
+- Tests: `format.test.ts`, `hit.test.ts`, `periods.test.ts`, `tableModel.test.ts` (Vitest); e2e `overlay.spec.ts`,
+  `a11y.spec.ts` (axe, focus rings, 36 px), `states.spec.ts`. The screenshot comparisons in `states.spec.ts` run only via
+  `pnpm test:visual` (browser in `mcr.microsoft.com/playwright:v<pinned version>-noble`, demo served from the host;
+  `test:visual:update` refreshes `demo/e2e/__screenshots__/`). Without a running Docker it prints a message and exits 0.

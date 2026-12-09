@@ -109,6 +109,8 @@ pub struct LineData {
     pub y_min_pos: f64,
     /// Number of times a full upload was required (tests, diagnostics).
     pub full_uploads: u32,
+    /// Per series, true = hidden by the legend (T26). Empty = none hidden. Reset by `set`.
+    pub hidden: Vec<bool>,
 }
 
 impl Default for LineData {
@@ -123,6 +125,7 @@ impl Default for LineData {
             y_max: f64::NEG_INFINITY,
             y_min_pos: f64::INFINITY,
             full_uploads: 0,
+            hidden: Vec::new(),
         }
     }
 }
@@ -344,12 +347,54 @@ impl LineData {
         (spec.min.unwrap_or(first), spec.max.unwrap_or(last)).fix()
     }
 
-    pub fn y_domain(&self, spec: &YSpec, target: u32) -> (f64, f64) {
-        match spec.ty {
-            YType::Linear | YType::Category => {
-                y_domain(self.y_min, self.y_max, spec.min, spec.max, target)
+    pub fn is_hidden(&self, series: usize) -> bool {
+        self.hidden.get(series).copied().unwrap_or(false)
+    }
+
+    /// Replaces the hidden mask (`1` = hidden). A mask hiding every series is ignored.
+    pub fn set_hidden(&mut self, mask: &[u8]) {
+        let n = self.series_count();
+        let hidden: Vec<bool> = (0..n)
+            .map(|i| mask.get(i).copied().unwrap_or(0) != 0)
+            .collect();
+        self.hidden = if n == 0 || hidden.iter().all(|&h| h) || !hidden.iter().any(|&h| h) {
+            Vec::new()
+        } else {
+            hidden
+        };
+    }
+
+    /// `(min, max, min > 0)` of the finite y values of the visible series.
+    pub fn visible_y_stats(&self) -> (f64, f64, f64) {
+        if self.hidden.is_empty() {
+            return (self.y_min, self.y_max, self.y_min_pos);
+        }
+        let (mut lo, mut hi, mut pos) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY);
+        for (s, pts) in self.points.iter().enumerate() {
+            if self.is_hidden(s) {
+                continue;
             }
-            YType::Log => log_domain(self.y_min_pos, self.y_max, spec.min, spec.max),
+            for p in pts.chunks_exact(2) {
+                let y = p[1];
+                if y.abs() > 1.0e38 {
+                    continue;
+                }
+                let y = y as f64;
+                lo = lo.min(y);
+                hi = hi.max(y);
+                if y > 0.0 {
+                    pos = pos.min(y);
+                }
+            }
+        }
+        (lo, hi, pos)
+    }
+
+    pub fn y_domain(&self, spec: &YSpec, target: u32) -> (f64, f64) {
+        let (lo, hi, pos) = self.visible_y_stats();
+        match spec.ty {
+            YType::Linear | YType::Category => y_domain(lo, hi, spec.min, spec.max, target),
+            YType::Log => log_domain(pos, hi, spec.min, spec.max),
         }
     }
 }
@@ -526,12 +571,17 @@ impl LineChart {
         self.area_n = n;
     }
 
-    /// Draw order: the highlighted series last, the rest in series order.
+    /// Hides series (T26 legend); see `LineData::set_hidden`.
+    pub fn set_hidden(&mut self, mask: &[u8]) {
+        self.data.set_hidden(mask);
+    }
+
+    /// Draw order: the highlighted series last, the rest in series order. Hidden series are skipped.
     fn order(&self) -> Vec<usize> {
         let mut o: Vec<usize> = (0..self.data.series_count())
-            .filter(|i| Some(*i) != self.highlight)
+            .filter(|i| Some(*i) != self.highlight && !self.data.is_hidden(*i))
             .collect();
-        o.extend(self.highlight);
+        o.extend(self.highlight.filter(|h| !self.data.is_hidden(*h)));
         o
     }
 
@@ -1216,5 +1266,45 @@ mod tests {
             h: 10.0,
         };
         assert_eq!(scissor_rect(off, (1.0, 1.0), (100, 100)), None);
+    }
+
+    #[test]
+    fn hidden_series_skip_drawing_and_domain() {
+        let mut be = Mock::default();
+        let mut alloc = ids();
+        let mut c = LineChart::default();
+        let x = [0.0, 1.0, 2.0];
+        c.set_columns(
+            &mut be,
+            &mut alloc,
+            &x,
+            &[&[1.0, 2.0, 3.0], &[10.0, f32::NAN, 100.0]],
+            &[0xff0000ff, 0x00ff00ff],
+        )
+        .unwrap();
+        let spec = YSpec {
+            ty: YType::Linear,
+            min: None,
+            max: None,
+        };
+        let full = c.data.y_domain(&spec, 5);
+        assert!(full.1 >= 100.0);
+        c.set_hidden(&[0, 1]);
+        assert_eq!(c.draw_calls(&PIPES, &ctx(Kind::Line, None)).len(), 1);
+        let d = c.data.y_domain(&spec, 5);
+        assert!(d.1 < 10.0, "domain over series 0 only: {d:?}");
+        // all hidden is ignored; the empty mask clears
+        c.set_hidden(&[1, 1]);
+        assert_eq!(c.draw_calls(&PIPES, &ctx(Kind::Line, None)).len(), 2);
+        c.set_hidden(&[1, 0]);
+        c.set_highlight(0); // hidden series cannot be drawn on top
+        assert_eq!(c.draw_calls(&PIPES, &ctx(Kind::Line, None)).len(), 1);
+        c.set_hidden(&[]);
+        assert_eq!(c.data.y_domain(&spec, 5), full);
+        // a new data set resets the mask
+        c.set_hidden(&[1, 0]);
+        c.set_columns(&mut be, &mut alloc, &x, &[&[1.0; 3], &[2.0; 3]], &[0, 0])
+            .unwrap();
+        assert!(c.data.hidden.is_empty());
     }
 }

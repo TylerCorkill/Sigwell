@@ -1,6 +1,6 @@
 // Bundle size budget (T23 section 8). Fails when exceeded and prints the actual sizes.
 //   wasm  pkg/pulse_charts_bg.wasm                 <= 150 KB gzip (hard ceiling for the whole renderer: 350 KB)
-//   js    pkg/pulse_charts.js glue + src/** bundled <= 15 KB gzip (minified by Vite, react external)
+//   js    pkg/pulse_charts.js glue + src/** bundled <= 32 KB gzip (minified by Vite, react external)
 // Raising a budget needs a note in the PR; never above the 350 KB ceiling for wasm.
 import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -10,7 +10,7 @@ import { build } from 'vite'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const WASM_BUDGET_KB = 150
-const JS_BUDGET_KB = 15
+const JS_BUDGET_KB = 32 // T26: was 15; the overlay, card and format code add ~11 KB (see README)
 const kb = (n) => n / 1024
 
 const wasmPath = join(root, 'pkg/pulse_charts_bg.wasm')

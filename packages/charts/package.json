@@ -17,6 +17,8 @@
     "test": "node scripts/check-forbidden.mjs && cargo test --manifest-path crate/Cargo.toml && wasm-pack test --headless --chrome crate --features debug-tools && vitest run",
     "test:unit": "node scripts/check-forbidden.mjs && cargo test --manifest-path crate/Cargo.toml && vitest run",
     "test:e2e": "pnpm build:wasm:debug-panic && playwright test",
+    "test:visual": "node scripts/visual.mjs",
+    "test:visual:update": "node scripts/visual.mjs --update-snapshots",
     "size": "node scripts/check-size.mjs",
     "demo": "pnpm build:wasm:debug-panic && CHARTS_DEBUG_PKG=1 vite demo"
   },
@@ -25,7 +27,8 @@
     "react-dom": "^19"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "^26",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
