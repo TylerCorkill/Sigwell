@@ -7,15 +7,46 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "deploy": "wrangler pages deploy dist --project-name pulse-dashboard"
   },
   "dependencies": {
+    "@analytics/charts": "workspace:*",
     "@analytics/obs": "workspace:*",
-    "@sentry/react": "^10"
+    "@analytics/query-spec": "workspace:*",
+    "@analytics/spec": "workspace:*",
+    "@clerk/clerk-react": "^5.61.3",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@sentry/react": "^10",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
+    "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "tailwindcss-react-aria-components": "^2.2.0"
   },
   "devDependencies": {
-    "vitest": "^3"
+    "@clerk/testing": "^2.3.16",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^31.0.1",
+    "vite": "^7.3.8",
+    "vitest": "^3",
+    "wrangler": "^4.172.1"
   }
 }
