@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { runInDurableObject } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LiveIngestEvent, LiveIngestSummary } from '@analytics/spec'
-import type { LiveDO } from '../src/live/live-do'
+import { LiveDO } from '../src/live/live-do'
 import late from '../../../packages/spec/examples/stored/06-late-mobile-screen.json'
 
 const RECEIVED = 1796742190000 // 2026-12-08T15:03:10.000Z
@@ -111,6 +111,11 @@ beforeEach(() => {
   vi.setSystemTime(RECEIVED)
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
+  // T16: a faked 2026 clock would put the first-ingest archive alarm in the runtime's past.
+  vi.spyOn(
+    LiveDO.prototype as unknown as { ensureArchiveAlarm(): Promise<void> },
+    'ensureArchiveAlarm',
+  ).mockResolvedValue()
 })
 afterEach(() => {
   vi.useRealTimers()
