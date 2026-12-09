@@ -9,3 +9,4 @@ tickets
 packages/spec/schema
 packages/spec/examples
 .turbo
+.claude/worktrees
