@@ -257,9 +257,35 @@ fn generate(iv: Interval, min: f64, max: f64, limit: usize) -> Option<Vec<f64>> 
     Some(out)
 }
 
+/// Label of an interval as the overlay (T26) expects it in `layout().x.interval`.
+fn interval_label(iv: Interval) -> String {
+    match iv {
+        Interval::Fixed { len, .. } => {
+            let (n, unit) = if len < MIN {
+                (len / S, "s")
+            } else if len < H {
+                (len / MIN, "m")
+            } else if len < D {
+                (len / H, "h")
+            } else {
+                (len / D, "d")
+            };
+            format!("{}{unit}", n as i64)
+        }
+        Interval::Months(n) => format!("{n}mo"),
+        Interval::Years(1) => "1y".to_string(),
+        Interval::Years(n) => format!("{n}y"),
+    }
+}
+
 pub fn ticks_time(min_ms: f64, max_ms: f64, target: u32) -> Vec<f64> {
+    ticks_time_interval(min_ms, max_ms, target).0
+}
+
+/// Ticks plus the interval that was chosen (`1s` .. `1y`, `Ny`); `None` when there are no finite bounds.
+pub fn ticks_time_interval(min_ms: f64, max_ms: f64, target: u32) -> (Vec<f64>, Option<String>) {
     if !min_ms.is_finite() || !max_ms.is_finite() {
-        return Vec::new();
+        return (Vec::new(), None);
     }
     let (min, max) = if min_ms > max_ms {
         (max_ms, min_ms)
@@ -270,7 +296,7 @@ pub fn ticks_time(min_ms: f64, max_ms: f64, target: u32) -> Vec<f64> {
     for iv in INTERVALS {
         if let Some(t) = generate(iv, min, max, target) {
             if !t.is_empty() || matches!(iv, Interval::Years(_)) {
-                return t;
+                return (t, Some(interval_label(iv)));
             }
         }
     }
@@ -282,11 +308,11 @@ pub fn ticks_time(min_ms: f64, max_ms: f64, target: u32) -> Vec<f64> {
                 continue;
             }
             if let Some(t) = generate(Interval::Years(n), min, max, target) {
-                return t;
+                return (t, Some(interval_label(Interval::Years(n))));
             }
         }
     }
-    Vec::new()
+    (Vec::new(), None)
 }
 
 #[cfg(test)]
@@ -448,5 +474,32 @@ mod tests {
         assert_eq!(ticks_time(0.0, 1.0, 5), vec![0.0]);
         assert_eq!(ticks_time(0.0, 0.0, 5), vec![0.0]);
         assert!(ticks_time(f64::NAN, 1.0, 5).is_empty());
+    }
+
+    #[test]
+    fn interval_labels() {
+        let iv = |a: f64, b: f64, t| ticks_time_interval(a, b, t).1.unwrap();
+        assert_eq!(iv(0.0, 1.0, 5), "1s");
+        assert_eq!(iv(0.0, 15.0 * 60_000.0, 4), "5m");
+        assert_eq!(iv(0.0, 6.0 * 3_600_000.0, 6), "3h");
+        assert_eq!(iv(0.0, 30.0 * 86_400_000.0, 6), "7d");
+        assert_eq!(iv(0.0, 4.0 * 365.0 * 86_400_000.0, 5), "1y");
+        assert_eq!(iv(0.0, 1_100_000_000_000.0, 5), "10y");
+        assert_eq!(interval_label(Interval::Years(10)), "10y");
+        assert_eq!(interval_label(Interval::Months(3)), "3mo");
+        assert_eq!(
+            interval_label(Interval::Fixed {
+                len: 12.0 * H,
+                offset: 0.0
+            }),
+            "12h"
+        );
+        assert_eq!(
+            interval_label(Interval::Fixed {
+                len: 2.0 * D,
+                offset: 0.0
+            }),
+            "2d"
+        );
     }
 }

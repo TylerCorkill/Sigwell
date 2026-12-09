@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Pulse charts: chart card states (T26)</title>
+    <style>
+      body {
+        font-family: Inter, system-ui, sans-serif;
+        margin: 24px;
+        color: #17181a;
+        background: #f6f6f3;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 16px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 402px);
+        gap: 20px;
+        align-items: start;
+      }
+      main > div {
+        width: 402px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Chart card states</h1>
+    <main id="root"></main>
+    <script type="module" src="./states.tsx"></script>
+  </body>
+</html>

@@ -369,7 +369,14 @@ impl Renderer {
 
     /// `Layout` for the overlay (T26): plot rect and axis ticks in CSS px, y growing downward.
     pub fn layout(&self) -> JsValue {
-        serde_wasm_bindgen::to_value(&self.inner.borrow().layout).unwrap_or(JsValue::NULL)
+        use serde::Serialize;
+        // `interval: None` must arrive as `null` (not `undefined`) for non-time axes.
+        let ser = serde_wasm_bindgen::Serializer::new().serialize_missing_as_null(true);
+        self.inner
+            .borrow()
+            .layout
+            .serialize(&ser)
+            .unwrap_or(JsValue::NULL)
     }
 
     pub fn frames_drawn(&self) -> u32 {
@@ -541,6 +548,28 @@ impl Renderer {
             }
             let Inner { backend, line, .. } = &mut *i;
             line.clear(&mut **backend);
+            i.relayout();
+        }
+        invalidate(&self.inner);
+    }
+
+    /// Hides series (T26 legend): one byte per index into `keys`, 1 = hidden. Applies to lines/areas and rects. Hidden
+    /// series are not drawn and the value-axis domain and layout are recomputed over the visible ones. A mask that
+    /// would hide every series is ignored (everything visible). A new `set_columns` / `set_rects` resets the mask.
+    pub fn set_hidden(&mut self, mask: &[u8]) {
+        {
+            let mut i = self.inner.borrow_mut();
+            if i.destroyed {
+                return;
+            }
+            let Inner {
+                backend,
+                line,
+                rects,
+                ..
+            } = &mut *i;
+            line.set_hidden(mask);
+            rects.set_hidden(&mut **backend, mask);
             i.relayout();
         }
         invalidate(&self.inner);

@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 
+export type Bucket = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month'
 export type BackendKind = 'webgpu' | 'webgl2' | 'none'
 export type ChartStatus = 'loading' | 'ready' | 'no-gpu' | 'error'
 
@@ -10,7 +11,14 @@ export interface ChartSpec {
    * x domain: `window` (ms, or x units for 'linear') makes it `[lastX - window, lastX]` (live sliding window, old points
    * are dropped); else `min` / `max` are each used if given and the missing end comes from the data.
    */
-  x: { type: 'time' | 'linear' | 'category'; min?: number; max?: number; window?: number }
+  x: {
+    type: 'time' | 'linear' | 'category'
+    min?: number
+    max?: number
+    window?: number
+    /** Bucket of the data (T26 tooltip header, bar buckets); pages set it from the query interval. Inferred from the x spacing when missing. */
+    bucket?: Bucket
+  }
   /**
    * `category` is for horizontal bars (T25): `y: { type: 'category' }` + `x: { type: 'linear' }` as the value axis
    * (index 0 at the top). Only one axis may be `category`; `time` is only allowed on x.
@@ -19,6 +27,8 @@ export interface ChartSpec {
   /** Labels of the `category` axis, one per integer index (`layout()` returns them as tick labels for T26). */
   categories?: string[]
   yFormat?: 'count' | 'percent' | 'currency' | 'duration'
+  /** T26: `auto` = direct labels for line charts with 2 to 6 series that are >= 320 px wide, else a legend (2+ series). */
+  legend?: 'auto' | 'always' | 'none'
   /** CSS px, overrides the default margins (tests and T26). */
   margins?: { top: number; right: number; bottom: number; left: number }
   /** Line width in CSS px, default 2. */
@@ -87,6 +97,13 @@ export interface ChartProps {
   /** Overlay slot, positioned absolutely over the canvas (T26 fills it). Reads the data through `ChartDataContext`. */
   children?: ReactNode
   /** React 19 `ref` prop: `append` / `highlight` for live charts. */
+  /**
+   * Fired (at most once per animation frame) after `resize`, `set_spec`, `set_columns`, `append_columns`, `set_rects`
+   * and `set_hidden` with the renderer's new `layout()` (T26 axes read it).
+   */
+  onLayout?: (layout: Layout) => void
+  /** `id` of the element describing the chart (T26: the hidden data table); set as the canvas `aria-describedby`. */
+  describedBy?: string
   ref?: Ref<ChartHandle>
 }
 
@@ -96,6 +113,8 @@ export interface ChartHandle {
   append(x: Float64Array, y: Float32Array[]): void
   /** Dims every series except `series` and draws it on top; `null` clears. */
   highlight(series: number | null): void
+  /** T26 legend: one byte per index into `keys`, 1 = hidden; `null` shows all. Reset by a new `data` identity. */
+  setHidden(mask: Uint8Array | null): void
 }
 
 /** What the wrapper owns for T26's hidden table and tooltip: `data` plus every appended point, trimmed to the x window. */
@@ -119,6 +138,8 @@ export interface Tick {
 export interface AxisLayout {
   domain: [number, number]
   ticks: Tick[]
+  /** Time axes: the interval `ticks_time` chose (`1s` ... `1y`, `Ny`); `null` on other axes. */
+  interval: string | null
 }
 export interface Layout {
   plot: { x: number; y: number; w: number; h: number }
@@ -152,6 +173,8 @@ export interface RendererHandle {
   clear_rects(): void
   /** -1 = none */
   set_highlight(series: number): void
+  /** One byte per series index into `keys`, 1 = hidden (T26). */
+  set_hidden(mask: Uint8Array): void
   layout(): Layout
   frames_drawn(): number
   request_frame(): void

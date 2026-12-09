@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Chart,
   barsFromSeries,
   topNBars,
   type ChartData,
@@ -12,6 +11,7 @@ import {
   type ChartStatusEvent,
   type RendererHandle,
 } from '../src/index'
+import { DemoChart } from './overlay-mode'
 
 export type BarsSectionName = 'stacked' | 'grouped' | 'topn' | 'thin' | 'stress'
 type ActiveName = BarsSectionName | 'custom'
@@ -283,7 +283,7 @@ export function BarsSection({
             border: '1px solid #e2e2dc',
           }}
         >
-          <Chart
+          <DemoChart
             key={`${name}${custom ? custom.w : ''}`}
             ref={handle}
             height={custom?.h}

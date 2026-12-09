@@ -8,6 +8,8 @@ const debugPkg = process.env.CHARTS_DEBUG_PKG === '1'
 
 export default defineConfig({
   plugins: [react()],
+  // `pnpm test:visual` reaches the server from the Playwright Docker container (host.docker.internal).
+  server: { allowedHosts: true },
   resolve: {
     alias: debugPkg
       ? [

@@ -233,6 +233,10 @@ pub struct RectChart {
     /// Rect capacity of `buf`.
     cap: usize,
     highlight: Option<usize>,
+    /// CPU copy of every packed instance and the stats of the full set, kept so the legend can hide series (T26).
+    all_bytes: Vec<u8>,
+    all: RectData,
+    hidden: bool,
 }
 
 impl RectChart {
@@ -283,6 +287,10 @@ impl RectChart {
             y_max: packed.y_max,
             y_min_pos: packed.y_min_pos,
         };
+        self.all = self.data.clone();
+        self.all_bytes.clear();
+        self.all_bytes.extend_from_slice(&packed.bytes);
+        self.hidden = false; // a new data set resets the mask
         // A highlight on a series that no longer exists is dropped.
         if self.highlight.is_some_and(|h| h >= n_keys) {
             self.highlight = None;
@@ -295,7 +303,62 @@ impl RectChart {
         }
         self.cap = 0;
         self.data = RectData::default();
+        self.all = RectData::default();
+        self.all_bytes = Vec::new();
+        self.hidden = false;
         self.highlight = None;
+    }
+
+    /// Hides series (T26 legend): `mask[i] = 1` hides every rect of series `i`. The visible rects are re-uploaded
+    /// compacted (draw order kept) and the y extents are recomputed over them; the x extent stays that of all rects
+    /// so the time axis does not jump. A mask that hides every series is ignored.
+    pub fn set_hidden(&mut self, be: &mut dyn Backend, mask: &[u8]) {
+        let Some(buf) = self.buf else {
+            return;
+        };
+        let n_keys = self.all.n_keys;
+        let hides = |s: usize| mask.get(s).copied().unwrap_or(0) != 0;
+        let series_of =
+            |inst: &[u8]| f32::from_le_bytes([inst[20], inst[21], inst[22], inst[23]]) as usize;
+        let any_visible = self
+            .all_bytes
+            .chunks_exact(STRIDE as usize)
+            .any(|c| !hides(series_of(c)));
+        let any_hidden = (0..n_keys).any(hides);
+        if !any_hidden || !any_visible {
+            if self.hidden {
+                be.write_buffer_range(buf, 0, &self.all_bytes);
+                self.data = self.all.clone();
+                self.hidden = false;
+                self.data.n_keys = n_keys;
+            }
+            return;
+        }
+        let mut bytes = Vec::with_capacity(self.all_bytes.len());
+        let (mut y_min, mut y_max, mut y_pos) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY);
+        for c in self.all_bytes.chunks_exact(STRIDE as usize) {
+            if hides(series_of(c)) {
+                continue;
+            }
+            bytes.extend_from_slice(c);
+            for k in [8usize, 12] {
+                let y = f32::from_le_bytes([c[k], c[k + 1], c[k + 2], c[k + 3]]) as f64;
+                y_min = y_min.min(y);
+                y_max = y_max.max(y);
+                if y > 0.0 {
+                    y_pos = y_pos.min(y);
+                }
+            }
+        }
+        be.write_buffer_range(buf, 0, &bytes);
+        self.data = RectData {
+            n: bytes.len() / STRIDE as usize,
+            y_min,
+            y_max,
+            y_min_pos: if y_pos.is_finite() { y_pos } else { f64::NAN },
+            ..self.all.clone()
+        };
+        self.hidden = true;
     }
 
     /// One instanced draw (4-vertex strip, `n` instances), scissored to the plot rect. Draw order = input order.
@@ -763,5 +826,40 @@ mod tests {
         assert_eq!(c.highlight(), None);
         // x domain is relative to the origin (2.0 here: domain 0..10 becomes -2..8)
         assert_eq!(&call.uniforms[0..2], &[-2.0, 8.0]);
+    }
+
+    #[test]
+    fn hidden_series_are_compacted_and_domains_follow() {
+        let mut be = Mock::default();
+        let mut c = RectChart::default();
+        let p = pack_rects(
+            &[0.0, 0.0, 1.0, 1.0],
+            &[1.0, 1.0, 2.0, 2.0],
+            &[0.0, 0.0, 0.0, 0.0],
+            &[5.0, 50.0, 6.0, 60.0],
+            &[0; 4],
+            &[0, 1, 0, 1],
+        );
+        c.set_rects(&mut be, &mut ids(), &p, 2);
+        assert_eq!((c.data.n, c.data.y_max), (4, 60.0));
+        c.set_hidden(&mut be, &[0, 1]);
+        assert_eq!((c.data.n, c.data.y_max, c.data.x_max), (2, 6.0, 2.0));
+        let call = &c.draw_calls(PipelineId(1), &ctx(false))[0];
+        assert_eq!(call.instance_count, 2);
+        // the visible instances are the series-0 ones, in order
+        let b = &be.bufs[&1];
+        assert_eq!(f32s(&b[8..16]), vec![0.0, 5.0]);
+        assert_eq!(f32s(&b[32..40]), vec![0.0, 6.0]);
+        // hiding everything is ignored; clearing the mask restores
+        c.set_hidden(&mut be, &[1, 1]);
+        assert_eq!(c.data.n, 4);
+        c.set_hidden(&mut be, &[]);
+        assert_eq!((c.data.n, c.data.y_max), (4, 60.0));
+        assert_eq!(f32s(&be.bufs[&1][8..16]), vec![0.0, 5.0]);
+        assert_eq!(f32s(&be.bufs[&1][32..40]), vec![0.0, 50.0]);
+        // a new data set resets the mask
+        c.set_hidden(&mut be, &[1, 0]);
+        c.set_rects(&mut be, &mut ids(), &p, 2);
+        assert_eq!(c.data.n, 4);
     }
 }

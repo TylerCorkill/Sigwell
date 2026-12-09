@@ -1,7 +1,7 @@
 //! Scene state, layout and the render-on-demand flags. No wasm types here, so it is `cargo test`able.
 
 use crate::scale::{LinearScale, LogScale};
-use crate::ticks::{ticks_linear, ticks_log, ticks_time};
+use crate::ticks::{ticks_linear, ticks_log, ticks_time_interval};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_BUFFER_PX: u32 = 4096;
@@ -146,6 +146,8 @@ pub struct Tick {
 pub struct AxisLayout {
     pub domain: [f64; 2],
     pub ticks: Vec<Tick>,
+    /// Time axes (T26): the tick interval chosen (`1s` .. `1y`, `Ny`); `None` (JS `null`) on other axes.
+    pub interval: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -195,11 +197,16 @@ pub fn compute_layout_domains(
     let cats: &[String] = spec
         .and_then(|s| s.categories.as_deref())
         .unwrap_or_default();
+    let mut x_interval = None;
     let x_ticks: Vec<Tick> = if spec.map(|s| s.x.ty) == Some(XType::Category) {
         category_ticks(cats, plot.x, plot.w)
     } else {
         match spec.map(|s| s.x.ty) {
-            Some(XType::Time) => ticks_time(xd.0, xd.1, x_target),
+            Some(XType::Time) => {
+                let (t, iv) = ticks_time_interval(xd.0, xd.1, x_target);
+                x_interval = iv;
+                t
+            }
             _ => ticks_linear(xd.0, xd.1, x_target),
         }
         .into_iter()
@@ -245,10 +252,12 @@ pub fn compute_layout_domains(
         x: AxisLayout {
             domain: [xd.0, xd.1],
             ticks: x_ticks,
+            interval: x_interval,
         },
         y: AxisLayout {
             domain: [yd.0, yd.1],
             ticks: y_ticks,
+            interval: None,
         },
     }
 }
