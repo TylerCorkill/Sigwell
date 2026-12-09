@@ -2,7 +2,7 @@
 // x window exactly like Rust compacts. T26's hidden table and tooltip read it (through `ChartDataContext`), never Rust.
 // Pure TypeScript, no DOM: unit tested with Vitest.
 
-import type { ChartDataStore, ColumnsData } from './types'
+import type { ChartDataStore, ColumnsData, RectsData } from './types'
 
 export const MAX_POINTS = 1_000_000
 const MAX_SERIES = 32
@@ -23,6 +23,7 @@ export class ColumnStore implements ChartDataStore {
   private n = 0
   private active = false
   private view: ColumnsData | null = null
+  private rects: RectsData | null = null
   private readonly listeners = new Set<() => void>()
 
   get = (): ColumnsData | null => {
@@ -40,6 +41,14 @@ export class ColumnStore implements ChartDataStore {
   subscribe = (cb: () => void): (() => void) => {
     this.listeners.add(cb)
     return () => this.listeners.delete(cb)
+  }
+
+  getRects = (): RectsData | null => this.rects
+
+  /** Adopts a new `rects` data prop (or clears). Notifies subscribers. */
+  replaceRects(data: RectsData | null): void {
+    this.rects = data
+    this.changed()
   }
 
   private changed(): void {

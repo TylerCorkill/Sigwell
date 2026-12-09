@@ -88,3 +88,32 @@ premultiplied}` are the shared data-primitive plumbing; add `prim/bars.rs` next 
   The demo's Line section is `demo/line.tsx`; add `demo/bars.tsx` and mount it in `demo/main.tsx` the same way.
 - Ticket numbers (set_columns / frame times on both backends) are printed by the demo's Stress section and by
   `line.spec.ts` (`[webgl2] stress: ...`).
+
+## Primitive R: bars and stacked bars (T25)
+
+```tsx
+import { Chart, barsFromSeries, topNBars } from '@analytics/charts'
+
+// vertical (stacked or grouped) bars per bucket, from InsightsResult-shaped series
+const data = barsFromSeries({ timestamps, intervalMs: 86_400_000, series, colorFor, mode: 'stacked' })
+<Chart spec={{ kind: 'stacked_bar', x: { type: 'time' }, y: { type: 'linear' }, ariaLabel: '...' }} data={data} />
+
+// horizontal top-N: the category axis is y, index 0 on top
+const { data, categories } = topNBars({ rows, colorFor })
+<Chart spec={{ kind: 'bar', x: { type: 'linear' }, y: { type: 'category' }, categories, ariaLabel: '...' }} data={data} />
+```
+
+- `data` is `RectsData` (`src/types.ts`): `x0/x1` (Float64), `y0/y1` (Float32), `color` (0xRRGGBBAA), `series` (index into
+  `keys`). Replaced on identity change (`set_rects`); the wrapper keeps it for T26 (`useChartRects()`, `store.getRects()`).
+  R never bins or stacks: it draws the rows it is given. `src/presets.ts` only lays out per-bucket series.
+- Rust: `crate/src/prim/rect.rs` (validation with the exact `rects: ...` Err strings, packing relative to an f64 origin,
+  domains incl. category axes, draw-call plan, `cargo test`ed against a mock `Backend`), shaders
+  `crate/shaders/rect.{wgsl,vert.glsl,frag.glsl}`. Instance stride 24 bytes; edges snap to whole device pixels, below 1 px
+  a bar is widened to 1 px (centred horizontally, growing from `y0` vertically).
+- `Renderer.set_rects(x0, x1, y0, y1, color, series, n_keys)`: **`n_keys` (= `keys.length`) is the one addition to the
+  ticket's signature**; Rust needs it for the `series index out of range` / `more than 65535 keys` checks.
+  `set_highlight(i)` applies to rects too.
+- Category axes: `spec.x` or `spec.y` `type: 'category'` + `spec.categories`; domain `[-0.5, N - 0.5]`; `layout()` ticks
+  carry `label`. On a y category axis index 0 is at the top (Rust reverses the domain in the uniform block only).
+- The wrapper re-sends the spec right before `set_rects` (Rust validates rects against the spec's kind and axes).
+- Demo: `demo/bars.tsx` (Bars section, `window.__demo.showBars` for pixel tests); e2e `demo/e2e/bars.spec.ts`.

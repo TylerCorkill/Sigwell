@@ -10,6 +10,7 @@ import {
   type PanicReport,
   type RendererHandle,
 } from '../src/index'
+import { BarsSection } from './bars'
 import { LineSection } from './line'
 
 interface DemoApi {
@@ -21,6 +22,8 @@ interface DemoApi {
   layout: (chart?: string) => unknown
   /** Set by the Line section: mounts an arbitrary spec + data in its chart (e2e pixel tests). */
   showLine?: (spec: ChartSpec, data: ChartData | null, w: number, h: number) => void
+  /** Set by the Bars section: same, for the bar pixel tests. */
+  showBars?: (spec: ChartSpec, data: ChartData | null, w: number, h: number) => void
 }
 
 declare global {
@@ -110,6 +113,7 @@ function App() {
   const main = useStatus('main')
   const small = useStatus('small')
   const line = useStatus('line')
+  const bars = useStatus('bars')
   const [hasPanic, setHasPanic] = useState(false)
   useEffect(() => {
     void loadCharts().then((m) => setHasPanic(typeof m.__debug_panic === 'function'))
@@ -152,6 +156,11 @@ function App() {
             onStatus={line.onStatus}
             onRenderer={line.onRenderer}
             getRenderer={() => demo.renderers.line ?? null}
+          />
+          <BarsSection
+            onStatus={bars.onStatus}
+            onRenderer={bars.onRenderer}
+            getRenderer={() => demo.renderers.bars ?? null}
           />
         </>
       )}

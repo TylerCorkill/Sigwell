@@ -29,6 +29,8 @@ pub enum Kind {
 pub enum XType {
     Time,
     Linear,
+    /// One integer index per category (T25); domain `[-0.5, N - 0.5]`.
+    Category,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +38,8 @@ pub enum XType {
 pub enum YType {
     Linear,
     Log,
+    /// Horizontal bars (T25): index 0 is at the top.
+    Category,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -107,6 +111,9 @@ pub struct ChartSpec {
     /// Segments whose start x >= this draw dashed (the "Open period" state).
     #[serde(default)]
     pub dash_from_x: Option<f64>,
+    /// Labels of a `category` axis (T25).
+    #[serde(default)]
+    pub categories: Option<Vec<String>>,
 }
 
 impl ChartSpec {
@@ -125,11 +132,14 @@ pub struct Rect {
     pub h: f64,
 }
 
-#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct Tick {
     pub value: f64,
     /// CSS px relative to the canvas top-left, y growing downward.
     pub px: f64,
+    /// Category axes only: `categories[value]` (T26 draws it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -182,18 +192,28 @@ pub fn compute_layout_domains(
     let yd = yd.unwrap_or((0.0, 1.0));
 
     let x_scale = LinearScale::new(xd.0, xd.1, plot.x, plot.x + plot.w);
-    let x_ticks = match spec.map(|s| s.x.ty) {
-        Some(XType::Time) => ticks_time(xd.0, xd.1, x_target),
-        _ => ticks_linear(xd.0, xd.1, x_target),
-    }
-    .into_iter()
-    .map(|v| Tick {
-        value: v,
-        px: x_scale.map(v),
-    })
-    .collect();
+    let cats: &[String] = spec
+        .and_then(|s| s.categories.as_deref())
+        .unwrap_or_default();
+    let x_ticks: Vec<Tick> = if spec.map(|s| s.x.ty) == Some(XType::Category) {
+        category_ticks(cats, plot.x, plot.w)
+    } else {
+        match spec.map(|s| s.x.ty) {
+            Some(XType::Time) => ticks_time(xd.0, xd.1, x_target),
+            _ => ticks_linear(xd.0, xd.1, x_target),
+        }
+        .into_iter()
+        .map(|v| Tick {
+            value: v,
+            px: x_scale.map(v),
+            label: None,
+        })
+        .collect()
+    };
 
-    let y_ticks = if spec.map(|s| s.y.ty) == Some(YType::Log) {
+    let y_ticks = if spec.map(|s| s.y.ty) == Some(YType::Category) {
+        category_ticks(cats, plot.y, plot.h)
+    } else if spec.map(|s| s.y.ty) == Some(YType::Log) {
         let s = LogScale {
             d0: yd.0,
             d1: yd.1,
@@ -205,6 +225,7 @@ pub fn compute_layout_domains(
             .map(|v| Tick {
                 value: v,
                 px: s.map(v),
+                label: None,
             })
             .collect()
     } else {
@@ -214,6 +235,7 @@ pub fn compute_layout_domains(
             .map(|v| Tick {
                 value: v,
                 px: s.map(v),
+                label: None,
             })
             .collect()
     };
@@ -229,6 +251,25 @@ pub fn compute_layout_domains(
             ticks: y_ticks,
         },
     }
+}
+
+/// One tick per category index at the band centre of `[start, start + len]` (screen px). Domain `[-0.5, N - 0.5]`.
+/// On a y axis index 0 is therefore at the top (screen y grows downward), the reverse of a value axis.
+fn category_ticks(cats: &[String], start: f64, len: f64) -> Vec<Tick> {
+    let n = cats.len().max(1) as f64;
+    cats.iter()
+        .enumerate()
+        .map(|(i, c)| Tick {
+            value: i as f64,
+            px: start + (i as f64 + 0.5) / n * len,
+            label: Some(c.clone()),
+        })
+        .collect()
+}
+
+/// Domain of a category axis with `n` categories.
+pub fn category_domain(n: usize) -> (f64, f64) {
+    (-0.5, n.max(1) as f64 - 0.5)
 }
 
 /// Drawing-buffer size in physical px for a CSS size, capped at `MAX_BUFFER_PX` per side.
@@ -371,13 +412,15 @@ mod tests {
             margins: None,
             line_width: None,
             dash_from_x: None,
+            categories: None,
         };
         let l = compute_layout(400.0, 260.0, Some(&spec));
         assert_eq!(
             l.x.ticks,
             vec![Tick {
                 value: 0.0,
-                px: 48.0
+                px: 48.0,
+                label: None
             }]
         );
     }

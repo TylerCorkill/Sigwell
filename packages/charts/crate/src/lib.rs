@@ -14,6 +14,7 @@ use backend::*;
 use frame::*;
 use prim::PlotCtx;
 use prim::line::{AREA_PIPELINE, DEFAULT_LINE_WIDTH, LINE_PIPELINE, LineChart, LinePipelines};
+use prim::rect::{RECT_PIPELINE, RectChart};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
@@ -54,6 +55,8 @@ struct Inner {
     test_pipeline: PipelineId,
     pipes: LinePipelines,
     line: LineChart,
+    rect_pipe: PipelineId,
+    rects: RectChart,
     next_buffer: u32,
     raf_cb: Option<Closure<dyn FnMut()>>,
     raf_id: Option<i32>,
@@ -100,12 +103,42 @@ impl Inner {
                 calls.extend(self.line.draw_calls(&self.pipes, &ctx));
             }
         }
+        if let Some(spec) = &self.spec {
+            if matches!(spec.kind, Kind::Bar | Kind::StackedBar) && self.rects.data.n > 0 {
+                let (yd0, yd1) = (self.layout.y.domain[0], self.layout.y.domain[1]);
+                let ctx = PlotCtx {
+                    kind: spec.kind,
+                    log: spec.y.ty == YType::Log,
+                    xdomain: (self.layout.x.domain[0], self.layout.x.domain[1]),
+                    // A y category axis runs top-down: index 0 at the top.
+                    ydomain: if spec.y.ty == YType::Category {
+                        (yd1, yd0)
+                    } else {
+                        (yd0, yd1)
+                    },
+                    plot: self.layout.plot,
+                    scale: (
+                        self.buf.0 as f64 / self.css.0.max(1.0),
+                        self.buf.1 as f64 / self.css.1.max(1.0),
+                    ),
+                    buf: self.buf,
+                    line_width_css: 0.0,
+                    dash_from_x: None,
+                };
+                calls.extend(self.rects.draw_calls(self.rect_pipe, &ctx));
+            }
+        }
         self.backend.draw(CLEAR_RGBA, &calls);
     }
 
     fn relayout(&mut self) {
         let spec = self.spec.as_ref();
         self.layout = match spec {
+            Some(s) if matches!(s.kind, Kind::Bar | Kind::StackedBar) => {
+                let plot = plot_rect_with(self.css.0, self.css.1, s.margins());
+                let (xd, yd) = self.rects.data.domains(s, &plot);
+                compute_layout_domains(self.css.0, self.css.1, spec, xd, Some(yd))
+            }
             Some(s) if self.line.data.has_columns() => {
                 let plot = plot_rect_with(self.css.0, self.css.1, s.margins());
                 let xd = self.line.data.x_domain(&s.x);
@@ -174,51 +207,55 @@ pub async fn create_renderer(
     kind: String,
     on_event: js_sys::Function,
 ) -> Result<Renderer, JsValue> {
-    let (backend, (test_pipeline, pipes)): (Box<dyn Backend>, (PipelineId, LinePipelines)) =
-        match kind.as_str() {
-            "webgpu" => {
-                let mut b = WebGpuBackend::new(&canvas, on_event).await?;
-                let made = b
-                    .validated(|b| {
-                        (
-                            b.create_pipeline(&TEST_RECT),
-                            LinePipelines {
-                                line: b.create_pipeline(&LINE_PIPELINE),
-                                area: b.create_pipeline(&AREA_PIPELINE),
-                            },
-                        )
-                    })
-                    .await;
-                match made {
-                    Ok(p) => (Box::new(b), p),
-                    Err(e) => {
-                        b.destroy();
-                        return Err(e);
-                    }
-                }
-            }
-            "webgl2" => {
-                let mut b = WebGl2Backend::new(&canvas, on_event)?;
-                let made = b.try_create_pipeline(&TEST_RECT).and_then(|t| {
-                    Ok((
-                        t,
+    let (backend, (test_pipeline, pipes, rect_pipe)): (
+        Box<dyn Backend>,
+        (PipelineId, LinePipelines, PipelineId),
+    ) = match kind.as_str() {
+        "webgpu" => {
+            let mut b = WebGpuBackend::new(&canvas, on_event).await?;
+            let made = b
+                .validated(|b| {
+                    (
+                        b.create_pipeline(&TEST_RECT),
                         LinePipelines {
-                            line: b.try_create_pipeline(&LINE_PIPELINE)?,
-                            area: b.try_create_pipeline(&AREA_PIPELINE)?,
+                            line: b.create_pipeline(&LINE_PIPELINE),
+                            area: b.create_pipeline(&AREA_PIPELINE),
                         },
-                    ))
-                });
-                match made {
-                    Ok(p) => (Box::new(b), p),
-                    Err(e) => {
-                        web_sys::console::error_1(&format!("webgl2 pipelines: {e}").into());
-                        b.destroy();
-                        return Err("webgl2-unavailable".into());
-                    }
+                        b.create_pipeline(&RECT_PIPELINE),
+                    )
+                })
+                .await;
+            match made {
+                Ok(p) => (Box::new(b), p),
+                Err(e) => {
+                    b.destroy();
+                    return Err(e);
                 }
             }
-            _ => return Err("bad-kind".into()),
-        };
+        }
+        "webgl2" => {
+            let mut b = WebGl2Backend::new(&canvas, on_event)?;
+            let made = b.try_create_pipeline(&TEST_RECT).and_then(|t| {
+                Ok((
+                    t,
+                    LinePipelines {
+                        line: b.try_create_pipeline(&LINE_PIPELINE)?,
+                        area: b.try_create_pipeline(&AREA_PIPELINE)?,
+                    },
+                    b.try_create_pipeline(&RECT_PIPELINE)?,
+                ))
+            });
+            match made {
+                Ok(p) => (Box::new(b), p),
+                Err(e) => {
+                    web_sys::console::error_1(&format!("webgl2 pipelines: {e}").into());
+                    b.destroy();
+                    return Err("webgl2-unavailable".into());
+                }
+            }
+        }
+        _ => return Err("bad-kind".into()),
+    };
     LIVE.with(|c| c.set(c.get() + 1));
     CREATED.with(|c| c.set(c.get() + 1));
 
@@ -240,6 +277,8 @@ pub async fn create_renderer(
         test_pipeline,
         pipes,
         line: LineChart::default(),
+        rect_pipe,
+        rects: RectChart::default(),
         next_buffer: 0,
         raf_cb: None,
         raf_id: None,
@@ -425,6 +464,74 @@ impl Renderer {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
+    /// Replaces the rects of a bar chart (T25). Errors are the exact strings of the ticket (`rects: ...`).
+    /// `n_keys` = `keys.length`. Call `set_spec` first.
+    pub fn set_rects(
+        &mut self,
+        x0: &[f64],
+        x1: &[f64],
+        y0: &[f32],
+        y1: &[f32],
+        color: &[u32],
+        series: &[u16],
+        n_keys: u32,
+    ) -> Result<(), JsValue> {
+        {
+            let mut i = self.inner.borrow_mut();
+            if i.destroyed {
+                return Ok(());
+            }
+            prim::rect::validate_rects(
+                i.spec.as_ref(),
+                [
+                    x0.len(),
+                    x1.len(),
+                    y0.len(),
+                    y1.len(),
+                    color.len(),
+                    series.len(),
+                ],
+                series,
+                n_keys as usize,
+            )
+            .map_err(|e| JsValue::from_str(&e))?;
+            let packed = prim::rect::pack_rects(x0, x1, y0, y1, color, series);
+            let Inner {
+                backend,
+                rects,
+                next_buffer,
+                ..
+            } = &mut *i;
+            rects.set_rects(
+                &mut **backend,
+                &mut || {
+                    *next_buffer += 1;
+                    BufferId(*next_buffer)
+                },
+                &packed,
+                n_keys as usize,
+            );
+            i.relayout();
+        }
+        invalidate(&self.inner);
+        Ok(())
+    }
+
+    /// Removes the rects (nothing is drawn).
+    pub fn clear_rects(&mut self) {
+        {
+            let mut i = self.inner.borrow_mut();
+            if i.destroyed {
+                return;
+            }
+            let Inner { backend, rects, .. } = &mut *i;
+            rects.clear(&mut **backend);
+            i.relayout();
+        }
+        invalidate(&self.inner);
+    }
+
     /// Removes the line/area data (nothing is drawn).
     pub fn clear_columns(&mut self) {
         {
@@ -441,7 +548,11 @@ impl Renderer {
 
     /// Draws every series except `series` dimmed (and that one on top). `-1` or out of range = none.
     pub fn set_highlight(&mut self, series: i32) {
-        self.inner.borrow_mut().line.set_highlight(series);
+        {
+            let mut i = self.inner.borrow_mut();
+            i.line.set_highlight(series);
+            i.rects.set_highlight(series);
+        }
         invalidate(&self.inner);
     }
 
