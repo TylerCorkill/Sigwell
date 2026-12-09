@@ -1,6 +1,6 @@
 // LiveDO SQLite schema (T14). All statements are idempotent.
 
-export const SCHEMA_VERSION = '1'
+export const SCHEMA_VERSION = '2'
 
 export const DDL = [
   `CREATE TABLE IF NOT EXISTS meta (
@@ -35,6 +35,20 @@ export const DDL = [
     count   REAL NOT NULL,
     PRIMARY KEY (day, event, country)
   ) WITHOUT ROWID`,
+  // T16 (schema_version 2): parts written to R2 whose day has no final manifest yet.
+  `CREATE TABLE IF NOT EXISTS archive_parts (
+    day             TEXT NOT NULL,
+    path            TEXT NOT NULL,
+    bytes           INTEGER NOT NULL,
+    events          INTEGER NOT NULL,
+    sha256          TEXT NOT NULL,
+    min_ts          INTEGER NOT NULL,
+    max_ts          INTEGER NOT NULL,
+    event_days      TEXT NOT NULL,
+    row_versions    TEXT NOT NULL,
+    enrich_versions TEXT NOT NULL,
+    PRIMARY KEY (day, path)
+  ) WITHOUT ROWID`,
 ]
 
 /**
@@ -48,9 +62,16 @@ export function migrate(sql: SqlStorage): void {
     const rows = sql.exec(`SELECT value FROM meta WHERE key = 'schema_version'`).toArray()
     if (rows.length > 0) {
       const v = String(rows[0]!.value)
-      if (v !== SCHEMA_VERSION) throw new Error(`unsupported LiveDO schema_version ${v}`)
+      if (v !== '1' && v !== SCHEMA_VERSION) {
+        throw new Error(`unsupported LiveDO schema_version ${v}`)
+      }
     }
   }
   for (const stmt of DDL) sql.exec(stmt)
-  sql.exec(`INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', ?)`, SCHEMA_VERSION)
+  // 1 -> 2 only adds archive_parts (above, idempotent); fresh objects start at the current version.
+  sql.exec(
+    `INSERT INTO meta (key, value) VALUES ('schema_version', ?)
+     ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+    SCHEMA_VERSION,
+  )
 }

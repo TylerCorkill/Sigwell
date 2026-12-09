@@ -1,0 +1,5 @@
+# T16 spike only: local workerd timing of the Parquet encode. Never deployed.
+name = "pulse-t16-spike"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]

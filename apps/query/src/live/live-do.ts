@@ -5,6 +5,10 @@ import type {
   LiveIngestResult,
   LiveIngestSummary,
 } from '@analytics/spec'
+import { runArchiveAlarm, type ArchiveRunResult } from './archive/alarm'
+import { assertDebugAllowed, seedDay } from './archive/debug'
+import { nextArchiveAlarm } from './archive/schedule'
+import { r2Store, type ArchiveStore } from './archive/store'
 import { migrate } from './schema'
 import { LIVE_WINDOW_MS, ROLLUP_5M_RETENTION_MS, SECONDS_WINDOW_MS, aggregate } from './windows'
 
@@ -187,6 +191,7 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
     } catch (error) {
       log({ msg: 'live_on_ingested_failed', projectId, error: String(error) })
     }
+    await this.ensureArchiveAlarm() // T16
     return done(true, { ok: true, isNew: true })
   }
 
@@ -274,6 +279,54 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
       count: Number(r.count),
     }))
   }
+
+  // ---- T16 archive alarm (begin): logic lives in ./archive/*; keep this block self-contained ----
+  /** Test seam: replace to fake R2. Defaults to env.EVENTS_BUCKET. */
+  archiveStore: ArchiveStore | null = null
+  private alarmChecked = false
+
+  /** First new batch of this instance: make sure the daily alarm exists (one getAlarm per wake-up). */
+  private async ensureArchiveAlarm(): Promise<void> {
+    if (this.alarmChecked) return
+    if ((await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(nextArchiveAlarm(Date.now()))
+    }
+    this.alarmChecked = true
+  }
+
+  private runArchive(): Promise<ArchiveRunResult> {
+    return runArchiveAlarm({
+      storage: this.ctx.storage,
+      store: this.archiveStore ?? r2Store(this.env.EVENTS_BUCKET),
+      prune: (nowMs) => this.prune(nowMs),
+    })
+  }
+
+  async alarm(): Promise<void> {
+    await this.runArchive()
+  }
+
+  /** Non-production: insert `events` synthetic rows for receive day `day` (spike / manual test). */
+  async debugSeedDay(a: {
+    day: string
+    events: number
+  }): Promise<{ batches: number; events: number }> {
+    assertDebugAllowed(this.env)
+    return seedDay(this.ctx.storage.sql, a.day, a.events)
+  }
+
+  /** Non-production: run one alarm body. */
+  async debugRunAlarm(): Promise<{
+    day: string | null
+    path: string | null
+    events: number
+    done: boolean
+  }> {
+    assertDebugAllowed(this.env)
+    const r = await this.runArchive()
+    return { day: r.day, path: r.path, events: r.events, done: r.done }
+  }
+  // ---- T16 archive alarm (end) ----
 }
 
 function uniqueEvents(events: string[] | undefined): string[] {
