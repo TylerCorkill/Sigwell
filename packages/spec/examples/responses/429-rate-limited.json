@@ -1,0 +1,5 @@
+{
+  "status": 429,
+  "headers": { "Retry-After": "30" },
+  "body": { "ok": false, "error": { "code": "rate_limited", "message": "project over 50 batches/s", "retryable": true, "retryAfterSec": 30 } }
+}

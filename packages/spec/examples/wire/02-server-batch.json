@@ -1,0 +1,27 @@
+{
+  "$comment": "POST https://ingest.example.com/v1/batch  |  Authorization: Basic base64(sk_live_…:). The billing backend reports a paid upgrade. Server events have a userId but usually no anonymousId, no userAgent and no page. context.ip relays the end user's IP; without it, geo would be the datacenter's, so the collector records geo as unknown instead (see stored/05).",
+  "sentAt": "2026-12-08T15:06:11.502Z",
+  "context": {
+    "library": { "name": "analytics-node", "version": "0.2.0" }
+  },
+  "batch": [
+    {
+      "type": "track",
+      "messageId": "01a2562e-ee36-716e-9be0-17153c50382d",
+      "timestamp": "2026-12-08T15:06:11.480Z",
+      "userId": "usr_8812",
+      "event": "plan_upgraded",
+      "properties": {
+        "plan": "pro",
+        "billing_interval": "month",
+        "revenue": 29.0,
+        "currency": "USD",
+        "mrr": 29.0,
+        "invoice_id": "in_1QZ7x2"
+      },
+      "context": {
+        "groups": { "company": "acct_4471" }
+      }
+    }
+  ]
+}

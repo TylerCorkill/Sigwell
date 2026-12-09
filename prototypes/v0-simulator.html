@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse v0 Simulator</title>
+<meta name="claude:search" content="An interactive simulator of a small product-analytics pipeline on Cloudflare's free plan: a web SDK batches events, a collector Worker writes each batch to R2 and a Durable Object before acknowledging, then Analytics Engine, a live WebSocket push and a daily archive feed a dashboard. You fire events, change traffic, and break pieces (offline device, storage outage, lost acks, a revoked key) to watch retries, deduplication and free-tier budgets react. It looks like a pipeline diagram above three panels: client, Cloudflare storage and dashboard.">
+<style>
+/* VOICE work: an engineering mock a team pokes at before building
+   IDEA a pipeline readout, each station counting what passed through it
+   PICTURE the Cloudflare route diagram with batches travelling it, red where a fault stops them
+   COLOUR white surfaces, Cloudflare orange as the zone field, Pulse blue for data, green/red status
+   TYPE system UI stack, matching the Pulse dashboard prototype
+   LAYOUT title and four figures, diagram full width, three panels (client, Cloudflare, dashboard), budget band; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121314);--sf:light-dark(#ffffff,#1c1d1f);--ink:light-dark(#191919,#ececea);--ink2:light-dark(#5e5e5e,#a6a6a2);--line:light-dark(rgba(0,0,0,.11),rgba(255,255,255,.13));--blue:light-dark(#257de0,#5ea2f0);--wash:light-dark(#eef4fc,#1a2838);--or:#f48120;--zone:light-dark(#fff3e8,#2a1e14);--good:light-dark(#0b8a22,#3fcf5b);--bad:light-dark(#d23a3a,#ff6b6b);--warn:light-dark(#b87800,#f2b33d);--grey:light-dark(#9c9c9c,#77776f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,36px) max(3vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:17px;margin:0;letter-spacing:-.01em}
+h3{font-size:14px;margin:0 0 8px}
+p{margin:0}
+.lede{color:var(--ink2);max-width:68ch}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}
+code{overflow-wrap:anywhere}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px}
+.kpi{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:clamp(22px,2.4vw,28px);font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi span{font-size:13px;color:var(--ink2)}
+.kpi.ok b{color:var(--good)}.kpi.no b{color:var(--bad)}
+.dia{background:var(--sf);border:1px solid var(--line);border-radius:12px;margin-top:20px;padding:8px}
+.scroll{overflow-x:auto}
+.dia svg{display:block;width:100%;min-width:720px;height:auto}
+.dia text{font-family:system-ui,-apple-system,sans-serif;fill:var(--ink)}
+.st rect{fill:var(--sf);stroke:var(--ink);stroke-width:1.5}
+.st.down rect{fill:light-dark(#fde8e8,#3a1717);stroke:var(--bad);stroke-width:2.5}
+.st.click{cursor:pointer}.st.click:hover rect{stroke:var(--blue)}
+.st .n{font-size:14px;font-weight:650}.st .s{font-size:12px;fill:var(--ink2)}
+.st.down .s{fill:var(--bad);font-weight:600}
+.edge{fill:none;stroke:var(--ink2);stroke-width:2}
+.edge.read{stroke:var(--blue);stroke-dasharray:5 4}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);padding:6px 8px 2px}
+.legend i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--sf);font-style:normal;font-size:11px;font-weight:700;margin-right:4px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.panel{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:18px}
+.panel>header p{font-size:13px;color:var(--ink2)}
+.sec{border-top:1px solid var(--line);padding-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+button,select{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--sf);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.warn{border-color:var(--bad);color:var(--bad)}
+button[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+label.tg{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer;font-size:14px}
+label.tg input{width:20px;height:20px;accent-color:var(--bad)}
+input[type=range]{width:100%;accent-color:var(--blue);height:32px}
+.app{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.app .bar{display:flex;gap:6px;align-items:center;padding:7px 10px;background:light-dark(#f1f1ef,#26272a);font-size:12.5px;color:var(--ink2)}
+.app .bar i{width:9px;height:9px;border-radius:50%;background:var(--grey)}
+.app .body{padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.meter{height:8px;border-radius:4px;background:light-dark(#ececea,#2c2d30);overflow:hidden}
+.meter>div{height:100%;background:var(--blue);transition:width .3s}
+.list{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.p200{background:light-dark(#e3f5e6,#163a1e);color:var(--good)}
+.pdup{background:light-dark(#ececea,#2c2d30);color:var(--ink2)}
+.p429{background:light-dark(#fff3d6,#3a2d0c);color:var(--warn)}
+.perr{background:light-dark(#fde8e8,#3a1717);color:var(--bad)}
+.muted{color:var(--ink2)}.small{font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{color:var(--ink2);font-size:13px;padding:8px 0}
+.live{display:flex;align-items:flex-end;gap:2px;height:110px;border-bottom:1px solid var(--line)}
+.live div{flex:1;background:var(--blue);border-radius:2px 2px 0 0;min-height:1px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:600;color:var(--ink2)}
+.hb{height:10px;border-radius:2px;background:var(--blue)}
+.fun{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:6px 10px;align-items:center;font-size:13px}
+.fun .b{height:22px;border-radius:3px;background:var(--blue)}
+details{font-size:13px}
+summary{cursor:pointer;color:var(--ink2);min-height:32px;display:flex;align-items:center}
+pre{overflow-x:auto;background:light-dark(#f4f4f2,#151617);border-radius:8px;padding:10px;margin:6px 0 0;font-size:12px;line-height:1.45}
+.budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.bud{background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.bud .h{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.bud .v{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.bind{color:var(--bad);font-weight:700}
+.note{font-size:13px;color:var(--ink2);max-width:90ch}
+.you{color:var(--blue);font-weight:600}
+@media(max-width:1080px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cols .panel:last-child{grid-column:1/-1}}
+@media(max-width:720px){.top{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.meter>div{transition:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Pulse v0: one durable write, three reads</h1>
+      <p class="lede">A working mock of the MVP in <code>docs/00-build-plan-cloudflare.md</code>. Each SDK batch goes to R2 and the Live Durable Object before the client gets its <code>200</code>. It is then read three ways: live push, Analytics Engine trends, and DuckDB over the daily archive. Break things below and watch nothing get lost.</p>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="k-ack">0</b><span>events acked (200)</span></div>
+      <div class="kpi ok" id="k-lost-box"><b id="k-lost">0</b><span>lost after a 200</span></div>
+      <div class="kpi"><b id="k-dup">0</b><span>retried events deduped</span></div>
+      <div class="kpi"><b id="k-buf">0</b><span>buffered in the SDK</span></div>
+    </div>
+  </div>
+
+  <div class="dia">
+    <div class="scroll">
+      <svg id="dia" viewBox="0 0 1000 250" role="img" aria-label="Pipeline: Web SDK to Collector Worker, then R2 incoming, Live Durable Object and Analytics Engine; the Durable Object pushes to the dashboard and writes the daily R2 archive, which DuckDB reads.">
+        <rect x="150" y="10" width="846" height="234" rx="14" fill="var(--zone)" stroke="var(--or)" stroke-width="1.5"/>
+        <text x="164" y="236" font-size="13" font-weight="650" fill="var(--or)">Cloudflare · free plan</text>
+        <path class="edge" d="M135 70H185M305 70H355M475 70H525M645 70H695"/>
+        <path class="edge" d="M585 98V172"/>
+        <path class="edge read" d="M645 86H675V140H860"/>
+        <path class="edge read" d="M815 70H925V112"/>
+        <path class="edge read" d="M645 200H925V168"/>
+        <g font-size="11" font-weight="700" text-anchor="middle">
+          <circle cx="330" cy="70" r="10" fill="var(--ink)"/><text x="330" y="74" fill="var(--sf)" style="fill:var(--sf)">1</text>
+          <circle cx="500" cy="70" r="10" fill="var(--ink)"/><text x="500" y="74" style="fill:var(--sf)">2</text>
+          <circle cx="670" cy="70" r="10" fill="var(--ink)"/><text x="670" y="74" style="fill:var(--sf)">3</text>
+        </g>
+        <g font-size="12" style="fill:var(--ink2)">
+          <text x="595" y="140" style="fill:var(--ink2)">daily alarm</text>
+          <text x="768" y="132" text-anchor="middle" style="fill:var(--ink2)">WebSocket push</text>
+          <text x="870" y="62" text-anchor="middle" style="fill:var(--ink2)">query Worker</text>
+          <text x="785" y="192" text-anchor="middle" style="fill:var(--ink2)">DuckDB-WASM</text>
+        </g>
+        <g id="stations"></g>
+        <g id="tok"></g>
+      </svg>
+    </div>
+    <div class="legend"><span><i>1</i>R2 <code>put</code>, content-hash key</span><span><i>2</i>DO <code>ingest</code>, INSERT OR IGNORE</span><span><i>3</i>AE <code>writeDataPoint</code> if new, then <code>200</code></span><span>Click R2 or the Live DO to cause an outage.</span></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap cols">
+  <section class="panel" aria-labelledby="h-client">
+    <header><h2 id="h-client">Client: Acme app + web SDK</h2><p>Segment-Spec calls, UUIDv7 <code>messageId</code>, flush at 20 events or 10 s, backoff with jitter.</p></header>
+    <div class="app">
+      <div class="bar"><i></i><i></i><i></i><span>acme.app/dashboard · you are <span id="you-id" class="you">anon_you</span></span></div>
+      <div class="body">
+        <button data-ev="signed_up">Sign up</button>
+        <button data-ev="project_created">Create project</button>
+        <button data-ev="invite_sent">Invite teammate</button>
+        <button data-ev="checkout_started">Start checkout</button>
+        <button data-ev="plan_upgraded">Upgrade plan</button>
+        <button data-ev="page_viewed">View a page</button>
+      </div>
+    </div>
+    <div>
+      <div class="row"><label for="rate" class="small">Simulated visitors</label><span class="sp"></span><b id="rate-v" class="num">1 event/s</b></div>
+      <input id="rate" type="range" min="0" max="30" step="0.5" value="1">
+      <div class="row"><button id="spike">Traffic spike: 300 events</button></div>
+    </div>
+    <div class="sec">
+      <div class="row"><div><div class="big" id="q-n">0</div><div class="small muted">events in the local queue</div></div><span class="sp"></span><button id="flush" class="pri">Flush now</button></div>
+      <div class="meter" style="margin-top:10px" aria-hidden="true"><div id="q-bar" style="width:0"></div></div>
+      <p class="small muted" id="q-why" style="margin-top:6px">Next flush at 20 events or in 10 s</p>
+    </div>
+    <div class="sec">
+      <h3>Outbox</h3>
+      <div class="list" id="outbox"></div>
+    </div>
+    <div class="sec">
+      <h3>Client faults</h3>
+      <label class="tg"><input type="checkbox" id="f-off"> Device offline (network errors)</label>
+      <label class="tg"><input type="checkbox" id="f-key"> Write key revoked (401)</label>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-cf">
+    <header><h2 id="h-cf">Cloudflare: collector, R2, Live DO</h2><p>Durable before ack. Sink order is fixed: R2, then the Durable Object, then Analytics Engine.</p></header>
+    <div>
+      <h3>Server faults</h3>
+      <label class="tg"><input type="checkbox" id="f-r2"> R2 outage (503 before any write)</label>
+      <label class="tg"><input type="checkbox" id="f-do"> Live DO outage (503 after the R2 write)</label>
+      <div class="row"><button id="f-ack" aria-pressed="false">Lose the next ack in transit</button></div>
+      <p class="small muted" style="margin-top:4px">Rate limit: 5-batch bucket, refills 1 batch/s, then <code>429 Retry-After: 1</code>.</p>
+    </div>
+    <div class="sec"><h3>Collector responses</h3><div class="list" id="log"></div></div>
+    <div class="sec"><h3>R2 <code>incoming/</code> <span class="muted small" id="r2-sum"></span></h3><div class="list" id="r2"></div></div>
+    <div class="sec">
+      <h3>Live Durable Object <span class="muted small">(project acme)</span></h3>
+      <table><tbody id="do"></tbody></table>
+    </div>
+    <div class="sec">
+      <div class="row"><h3 style="margin:0">R2 <code>archive/</code></h3><span class="sp"></span><button id="alarm">Run the 00:05 UTC alarm</button></div>
+      <p class="small muted" style="margin:4px 0 6px">Concatenates the day's gzip members into one file, then deletes those rows from DO SQLite.</p>
+      <div class="list" id="arc"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-dash">
+    <header><h2 id="h-dash">Dashboard (Pages)</h2><p>Live tiles come from DO pushes, trends from Analytics Engine SQL, funnels from DuckDB over the archive.</p></header>
+    <div>
+      <div class="row"><h3 style="margin:0">Live events/s, last 60 s</h3><span class="sp"></span><span class="small muted" id="push-age">no push yet</span></div>
+      <div class="live" id="live" aria-label="Events per second for the last 60 seconds"></div>
+      <div class="axis"><span>60 s ago</span><span id="live-max"></span><span>now</span></div>
+    </div>
+    <div class="sec"><h3>Live event stream</h3><div class="list" id="stream"></div></div>
+    <div class="sec">
+      <div class="row"><h3 style="margin:0">Trends: events by name</h3><span class="sp"></span><button id="q-run">Run</button><button id="q-bypass">Bypass cache</button></div>
+      <p class="small muted" id="q-meta" style="margin:4px 0 6px">Not run yet.</p>
+      <div class="scroll"><table><thead><tr><th>Event</th><th style="width:38%"></th><th class="num">AE estimate</th><th class="num">Exact</th></tr></thead><tbody id="trend"></tbody></table></div>
+      <details><summary>Analytics Engine SQL</summary><pre id="q-sql"></pre></details>
+    </div>
+    <div class="sec">
+      <div class="row"><h3 style="margin:0">Funnel over the archive</h3><span class="sp"></span><button id="fn-run" class="pri">Run in DuckDB</button></div>
+      <p class="small muted" id="fn-meta" style="margin:4px 0 8px">Exact and deduped on <code>messageId</code>. Covers archived days only.</p>
+      <div class="fun" id="fun"></div>
+      <details><summary>DuckDB SQL</summary><pre id="fn-sql"></pre></details>
+    </div>
+  </section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <div class="row" style="margin-bottom:10px"><h2>Free-tier budget if this rate held all month</h2><span class="sp"></span><span class="small muted" id="b-rate"></span></div>
+  <div class="budget" id="budget"></div>
+  <details style="margin-top:14px"><summary>What is mocked here</summary>
+    <p class="note">Everything runs in this page: no Workers, R2 or Durable Objects are called. Limits are the Workers Free numbers from §8 of the build plan; check Cloudflare's pages before relying on them. To make sampling visible at demo rates, Analytics Engine here samples (interval 4) above 15 writes per second. The real threshold is far higher. Network latency is 140–220 ms. The traffic model is a fictional SaaS funnel: page views, then sign up, create a project, invite, checkout and upgrade. Yesterday's archive is pre-filled with sample data so the funnel has something to read.</p>
+  </details>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Math.round(n).toLocaleString('en-US');
+const cf=n=>Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(n);
+const kb=b=>b<1e6?(b/1e3).toFixed(1)+' KB':(b/1e6).toFixed(2)+' MB';
+const clock=t=>new Date(t).toLocaleTimeString('en-US',{hour12:false});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=20261208;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const wpick=ps=>{let r=rnd(),a=0;for(const[k,w]of ps){a+=w;if(r<a)return k}return ps[ps.length-1][0]};
+const hex=n=>(n>>>0).toString(16).padStart(8,'0');
+const fnv=(s,h)=>{for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const batchKey=ids=>{const s=[...ids].sort().join(',');return hex(fnv(s,0x811c9dc5))+hex(fnv(s,0x2545f491))};
+let seq=0;
+const msgId=t=>{const h=Math.floor(t).toString(16).padStart(12,'0');return `${h.slice(0,8)}-${h.slice(8)}-7${hex(rnd()*4e9).slice(0,3)}-${'89ab'[Math.floor(rnd()*4)]}${hex(rnd()*4e9).slice(0,3)}-${hex(rnd()*4e9)}${hex(++seq).slice(4)}`};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDay=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const x=new Date(y,m-1,d+n);return ymd(x)};
+
+const COUNTRY=[['US',.38],['DE',.11],['GB',.09],['IN',.08],['FR',.06],['BR',.05],['CA',.05],['JP',.18]];
+const OS=[['macOS',.36],['Windows',.31],['iOS',.14],['Android',.11],['Linux',.08]];
+const STEPS=['signed_up','project_created','invite_sent','checkout_started','plan_upgraded'];
+const STAGE={signed_up:1,project_created:2,invite_sent:3,checkout_started:4,plan_upgraded:5};
+const NEXTP=[.3,.55,.4,.35,.6];
+const LIM={req:100000,ae:100000,doReq:100000,r2A:1000000};
+
+const S={queue:[],outbox:[],sending:false,lastFlush:Date.now(),rate:1,acc:0,
+  off:false,keyBad:false,r2down:false,dodown:false,dropAck:false,tokens:5,tokT:Date.now(),
+  day:ymd(new Date()),r2:new Map(),doRows:new Map(),live:new Map(),dashLive:new Map(),pending:[],lastPush:0,lastIngest:0,
+  rollup:{},ae:[],aeSec:0,aeN:0,archive:[],stream:[],log:[],acked:new Set(),stored:new Set(),
+  c:{dupEv:0,dupB:0,retries:0,dropped:0,pushes:0,aeSkipped:0},u:{req:[],ae:[],doReq:[],r2A:[],ev:[]},t0:Date.now(),
+  qCache:null,users:[]};
+const you={anon:'anon_you',userId:null,stage:0,country:'US',os:'macOS',you:true};
+
+function newUser(){const a=hex(rnd()*4e9).slice(0,6);const u={anon:'anon_'+a,userId:null,stage:0,country:wpick(COUNTRY),os:wpick(OS)};S.users.push(u);if(S.users.length>500)S.users.shift();return u}
+function makeEvent(u,ev,t){
+  if(ev==='signed_up'&&!u.userId){u.userId=u.you?'u_you':'u_'+u.anon.slice(5);if(u.you)$('#you-id').textContent='u_you'}
+  if(STAGE[ev]>u.stage)u.stage=STAGE[ev];
+  return {messageId:msgId(t),type:ev==='page_viewed'?'page':'track',event:ev,anonymousId:u.anon,userId:u.userId,timestamp:t,country:u.country,os:u.os,you:!!u.you};
+}
+function simEvent(t){
+  const u=(S.users.length<8||rnd()<.22)?newUser():pick(S.users);
+  let ev='page_viewed';
+  if(u.stage<5&&rnd()<NEXTP[u.stage])ev=STEPS[u.stage];
+  return makeEvent(u,ev,t);
+}
+const track=e=>{if(!S.queue.length)S.lastFlush=Date.now();S.queue.push(e)};
+const use=(k,t,n=1)=>{for(let i=0;i<n;i++)S.u[k].push(t)};
+
+/* ---------- collector + sinks ---------- */
+function log(status,cls,key,n,note){S.log.unshift({t:Date.now(),status,cls,key,n,note});S.log.length=Math.min(S.log.length,8)}
+function aeWrite(e,t){
+  const sec=Math.floor(t/1000);if(S.aeSec!==sec){S.aeSec=sec;S.aeN=0}
+  S.aeN++;use('ae',t);
+  const si=S.aeN>15?4:1;
+  if(si===1||rnd()<1/si)S.ae.push({event:e.event,si,day:S.day});else S.c.aeSkipped++;
+}
+function doIngest(key,evs,bytes,t,quiet){
+  if(S.doRows.has(key))return false;
+  S.doRows.set(key,{day:S.day,evs,bytes});
+  for(const e of evs){
+    S.stored.add(e.messageId);S.rollup[e.event]=(S.rollup[e.event]||0)+1;
+    if(!quiet){const s=Math.floor(t/1000);S.live.set(s,(S.live.get(s)||0)+1);S.pending.push(e)}
+  }
+  if(!quiet)S.lastIngest=t;
+  return true;
+}
+function r2Put(evs,t){
+  const key=batchKey(evs.map(e=>e.messageId));
+  const path=`incoming/dt=${S.day}/${key}.ndjson.gz`;
+  const bytes=evs.reduce((a,e)=>a+210+e.event.length*2,40);
+  const o=S.r2.get(path);
+  if(o){o.puts++;o.t=t}else S.r2.set(path,{path,key,n:evs.length,bytes,puts:1,t});
+  return {key,bytes};
+}
+function collector(b,sentAt){
+  const t=Date.now();
+  if(S.off)return {status:0,stop:'net'};
+  use('req',t);
+  const n=b.ev.length;
+  if(S.keyBad){log('401','perr','—',n,'unknown write key; SDK drops the batch');return {status:401,stop:'col'}}
+  S.tokens=Math.min(5,S.tokens+(t-S.tokT)/1000);S.tokT=t;
+  if(S.tokens<1){log('429','p429','—',n,'rate limited, Retry-After: 1');return {status:429,stop:'col',retryAfter:1}}
+  S.tokens-=1;
+  const evs=b.ev.map(e=>({...e,receivedAt:t,timestamp:t-(sentAt-e.timestamp)}));
+  if(S.r2down){log('503','perr','—',n,'R2 put failed; nothing written');return {status:503,stop:'r2'}}
+  const {key,bytes}=r2Put(evs,t);use('r2A',t);
+  if(S.dodown){log('503','perr',key,n,'R2 object written, DO unavailable; retry overwrites it');return {status:503,stop:'do'}}
+  use('doReq',t);
+  if(!doIngest(key,evs,bytes,t,false)){S.c.dupB++;S.c.dupEv+=n;log('200','pdup',key,n,'retry: same key, R2 overwritten, DO no-op');return {status:200,stop:'dup'}}
+  use('ev',t,n);
+  for(const e of evs)aeWrite(e,t);
+  log('200','p200',key,n,'stored twice, then acked');
+  return {status:200,stop:'ae'};
+}
+
+/* ---------- SDK ---------- */
+function formBatch(){const ev=S.queue.splice(0,20);S.outbox.push({id:++seq,ev,attempt:0,nextAt:0,state:'waiting'});S.lastFlush=Date.now()}
+function send(b){
+  S.sending=true;b.attempt++;b.state='sending';if(b.attempt>1)S.c.retries++;
+  const sentAt=Date.now();
+  setTimeout(()=>{
+    const res=collector(b,sentAt);anim(res.stop,res.status);
+    const t=Date.now();
+    if(res.status===200&&S.dropAck){S.dropAck=false;$('#f-ack').setAttribute('aria-pressed','false');res.status=-1}
+    if(res.status===200){for(const e of b.ev)S.acked.add(e.messageId);S.outbox.splice(S.outbox.indexOf(b),1)}
+    else if(res.status===401){S.c.dropped+=b.ev.length;S.outbox.splice(S.outbox.indexOf(b),1)}
+    else if(res.status===429){b.nextAt=t+res.retryAfter*1000;b.state='Retry-After 1 s'}
+    else{const d=Math.min(30000,1000*2**(b.attempt-1))*(.5+rnd());b.nextAt=t+d;b.state=res.status===0?'offline, backing off':res.status===-1?'ack lost, backing off':'503, backing off'}
+    S.sending=false;
+  },140+rnd()*80);
+}
+function sdkTick(t){
+  while(S.queue.length>=20)formBatch();
+  if(S.queue.length&&t-S.lastFlush>=10000)formBatch();
+  if(!S.queue.length)S.lastFlush=t;
+  const b=S.outbox.find(x=>x.nextAt<=t);
+  if(!S.sending&&b)send(b);
+}
+
+/* ---------- Durable Object push + alarm ---------- */
+function doTick(t){
+  if(S.pending.length&&t-S.lastPush>=1000){
+    S.stream=[...S.pending.reverse(),...S.stream].slice(0,12);S.pending=[];
+    S.dashLive=new Map(S.live);S.lastPush=t;S.c.pushes++;anim('push');
+  }
+  const cut=Math.floor(t/1000)-900;for(const k of S.live.keys())if(k<cut)S.live.delete(k);
+}
+function runAlarm(quiet){
+  const rows=[...S.doRows].filter(([,r])=>r.day===S.day);
+  if(!rows.length){if(!quiet)log('—','pdup','alarm',0,'no rows for '+S.day+'; nothing to archive');S.day=addDay(S.day,1);return}
+  const evs=rows.flatMap(([,r])=>r.evs),bytes=rows.reduce((a,[,r])=>a+r.bytes,0);
+  S.archive.push({dt:S.day,path:`archive/dt=${S.day}/events.ndjson.gz`,evs,bytes,members:rows.length});
+  for(const[k]of rows)S.doRows.delete(k);
+  S.day=addDay(S.day,1);
+  if(!quiet)anim('alarm');
+}
+
+/* ---------- queries ---------- */
+const AESQL=`SELECT blob1 AS event,
+       SUM(_sample_interval) AS events   -- never COUNT()
+FROM pulse_events
+WHERE index1 = 'proj_acme'
+  AND double1 > toUnixTimestamp(NOW() - INTERVAL '90' DAY) * 1000
+GROUP BY event
+ORDER BY events DESC`;
+const DUCKSQL=`WITH ev AS (
+  SELECT DISTINCT ON (messageId) * FROM read_ndjson('archive/dt=*/events.ndjson.gz')
+), ids AS (            -- identity resolved at query time
+  SELECT anonymousId, any_value(userId) AS userId FROM ev
+  WHERE userId IS NOT NULL GROUP BY 1
+), p AS (
+  SELECT coalesce(ev.userId, ids.userId, ev.anonymousId) AS person, event, timestamp
+  FROM ev LEFT JOIN ids USING (anonymousId)
+)
+SELECT person,
+  window_funnel(...)   -- ordered steps within 7 days
+FROM p GROUP BY person`;
+$('#q-sql').textContent=AESQL;$('#fn-sql').textContent=DUCKSQL;
+function runTrends(bypass){
+  const t=Date.now();
+  if(!bypass&&S.qCache&&t-S.qCache.t<60000){S.qCache.hit=true;S.qCache.age=t-S.qCache.t;renderTrends();anim('query');return}
+  const est={};for(const p of S.ae)est[p.event]=(est[p.event]||0)+p.si;
+  const exact={};for(const a of S.archive)for(const e of a.evs)exact[e.event]=(exact[e.event]||0)+1;
+  for(const[,r]of S.doRows)for(const e of r.evs)exact[e.event]=(exact[e.event]||0)+1;
+  S.qCache={t,hit:false,age:0,ms:Math.round(300+rnd()*600),est,exact,points:S.ae.length};
+  renderTrends();anim('query');
+}
+function renderTrends(){
+  const q=S.qCache;if(!q)return;
+  const rows=Object.keys(q.exact).sort((a,b)=>(q.est[b]||0)-(q.est[a]||0));
+  const max=Math.max(1,...rows.map(r=>q.est[r]||0));
+  $('#trend').innerHTML=rows.map(r=>`<tr><td><code>${esc(r)}</code></td><td><div class="hb" style="width:${(q.est[r]||0)/max*100}%"></div></td><td class="num">${nf(q.est[r]||0)}</td><td class="num">${nf(q.exact[r])}</td></tr>`).join('');
+  $('#q-meta').textContent=q.hit?`Served from the Cache API, ${Math.round(q.age/1000)} s old (60 s TTL). No AE read used.`:`Analytics Engine SQL, ${q.ms} ms, ${nf(q.points)} points read. Estimates use the sample interval; exact counts come from DO rows and the archive.`;
+}
+let fnBusy=false;
+function runFunnel(){
+  if(fnBusy)return;
+  if(!S.archive.length){$('#fn-meta').textContent='The archive is empty. Run the 00:05 alarm first.';return}
+  fnBusy=true;$('#fn-run').disabled=true;
+  const files=S.archive.length,bytes=S.archive.reduce((a,f)=>a+f.bytes,0);
+  $('#fn-meta').textContent=`Loading DuckDB-WASM, streaming ${files} daily file${files>1?'s':''} (${kb(bytes)}) through the query Worker…`;
+  anim('duck');
+  setTimeout(()=>{
+    const seen=new Set(),evs=[],alias=new Map();
+    for(const f of S.archive)for(const e of f.evs){if(seen.has(e.messageId))continue;seen.add(e.messageId);evs.push(e);if(e.userId)alias.set(e.anonymousId,e.userId)}
+    const per=new Map();
+    for(const e of evs){const p=e.userId||alias.get(e.anonymousId)||e.anonymousId;if(!per.has(p))per.set(p,[]);per.get(p).push(e)}
+    const F=['signed_up','project_created','invite_sent','plan_upgraded'],cnt=[0,0,0,0];
+    for(const list of per.values()){
+      list.sort((a,b)=>a.timestamp-b.timestamp);let i=0,t0=0;
+      for(const e of list){if(e.event===F[i]&&(i===0||e.timestamp-t0<=7*864e5)){if(i===0)t0=e.timestamp;cnt[i]++;i++;if(i===F.length)break}}
+    }
+    $('#fun').innerHTML=F.map((s,i)=>`<code>${s}</code><div class="b" style="width:${cnt[0]?cnt[i]/cnt[0]*100:0}%"></div><span class="num">${nf(cnt[i])} · ${cnt[0]?Math.round(cnt[i]/cnt[0]*100):0}%</span>`).join('');
+    $('#fn-meta').textContent=`${nf(evs.length)} unique events from ${files} file${files>1?'s':''}, ${nf(per.size)} people after merging anonymous ids. ${Math.round(400+files*90)} ms in the browser.`;
+    fnBusy=false;$('#fn-run').disabled=false;
+  },400+files*90);
+}
+
+/* ---------- diagram ---------- */
+const ST=[
+  {id:'sdk',n:'Web SDK',x:75,y:70},{id:'col',n:'Collector',x:245,y:70},{id:'r2',n:'R2 incoming/',x:415,y:70,click:'f-r2'},
+  {id:'do',n:'Live DO',x:585,y:70,click:'f-do'},{id:'ae',n:'Analytics Engine',x:755,y:70},{id:'arc',n:'R2 archive/',x:585,y:200},{id:'dash',n:'Dashboard',x:925,y:140}];
+$('#stations').innerHTML=ST.map(s=>`<g class="st${s.click?' click':''}" id="st-${s.id}" ${s.click?`data-t="${s.click}" tabindex="0" role="button" aria-label="Toggle ${s.n} outage"`:''}><rect x="${s.x-60}" y="${s.y-28}" width="120" height="56" rx="9"/><text class="n" x="${s.x}" y="${s.y-4}" text-anchor="middle">${s.n}</text><text class="s" id="ss-${s.id}" x="${s.x}" y="${s.y+15}" text-anchor="middle"></text></g>`).join('');
+for(const g of document.querySelectorAll('.st.click')){
+  const go=()=>{const c=$('#'+g.dataset.t);c.checked=!c.checked;c.dispatchEvent(new Event('change'))};
+  g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+}
+const X={sdk:75,col:245,r2:415,do:585,ae:755};
+const toks=[];
+function anim(kind,status){
+  if(reduce)return;
+  let pts,col='var(--blue)';
+  if(kind==='push')pts=[[645,86],[675,86],[675,140],[860,140]];
+  else if(kind==='alarm'){pts=[[585,98],[585,172]];col='var(--or)'}
+  else if(kind==='query')pts=[[755,70],[925,70],[925,112]];
+  else if(kind==='duck')pts=[[645,200],[925,200],[925,168]];
+  else{
+    const end=kind==='net'?160:X[kind==='dup'?'do':kind];
+    pts=[[75,70],[end,70]];
+    col=status===200?(kind==='dup'?'var(--grey)':'var(--good)'):status===429?'var(--warn)':'var(--bad)';
+  }
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('r',7);c.setAttribute('fill',col);c.setAttribute('stroke','var(--sf)');c.setAttribute('stroke-width',2);
+  $('#tok').appendChild(c);
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);L+=d}
+  toks.push({c,pts,seg,L,t0:performance.now(),dur:Math.max(350,L*1.6)});
+}
+function frame(now){
+  for(let i=toks.length-1;i>=0;i--){
+    const k=toks[i],p=Math.min(1,(now-k.t0)/k.dur);let d=p*k.L,j=0;
+    while(j<k.seg.length-1&&d>k.seg[j]){d-=k.seg[j];j++}
+    const f=k.seg[j]?d/k.seg[j]:1,a=k.pts[j],b=k.pts[j+1];
+    k.c.setAttribute('cx',a[0]+(b[0]-a[0])*f);k.c.setAttribute('cy',a[1]+(b[1]-a[1])*f);
+    if(now-k.t0>k.dur+450){k.c.remove();toks.splice(i,1)}else if(p>=1)k.c.setAttribute('opacity',1-(now-k.t0-k.dur)/450);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- render ---------- */
+function render(){
+  const t=Date.now();
+  const buf=S.queue.length+S.outbox.reduce((a,b)=>a+b.ev.length,0);
+  let lost=0;for(const id of S.acked)if(!S.stored.has(id))lost++;
+  $('#k-ack').textContent=nf(S.acked.size);$('#k-lost').textContent=nf(lost);$('#k-dup').textContent=nf(S.c.dupEv);$('#k-buf').textContent=nf(buf);
+  $('#k-lost-box').className='kpi '+(lost?'no':'ok');
+  $('#q-n').textContent=S.queue.length;$('#q-bar').style.width=Math.min(100,S.queue.length/20*100)+'%';
+  $('#q-why').textContent=S.queue.length?`Flushes at 20 events or in ${Math.max(0,Math.ceil((10000-(t-S.lastFlush))/1000))} s`:'Queue empty. The next event starts the 10 s timer.';
+  $('#outbox').innerHTML=S.outbox.length?S.outbox.slice(0,6).map(b=>{const w=b.nextAt>t?` in ${Math.ceil((b.nextAt-t)/1000)} s`:'';const cls=b.state==='sending'||b.state==='waiting'?'pdup':b.state.startsWith('Retry')?'p429':'perr';return `<div class="li"><span class="pill ${cls}">${b.ev.length} ev</span><span class="k">${esc(b.state)}${w}</span><span class="muted num">try ${b.attempt}</span></div>`}).join('')+(S.outbox.length>6?`<div class="empty">+${S.outbox.length-6} more batches</div>`:''):'<div class="empty">Nothing waiting. Every sent batch was acknowledged or dropped.</div>';
+  $('#log').innerHTML=S.log.length?S.log.map(l=>`<div class="li"><span class="pill ${l.cls}">${esc(l.status)}</span><span class="k" title="${esc(l.note)}">${esc(l.note)}</span><span class="muted mono">${esc(clock(l.t))}</span></div>`).join(''):'<div class="empty">No requests yet.</div>';
+  const objs=[...S.r2.values()].sort((a,b)=>b.t-a.t);
+  $('#r2-sum').textContent=`${nf(objs.length)} objects · ${kb(objs.reduce((a,o)=>a+o.bytes,0))}`;
+  $('#r2').innerHTML=objs.slice(0,5).map(o=>`<div class="li"><span class="pill ${o.puts>1?'p429':'pdup'}">${o.puts>1?'put ×'+o.puts:o.n+' ev'}</span><code class="k">${esc(o.path.replace(/\/([0-9a-f]{6})[0-9a-f]+/,'/$1…'))}</code><span class="muted num">${kb(o.bytes)}</span></div>`).join('')||'<div class="empty">Empty.</div>';
+  const awake=t-S.lastIngest<10000,doBytes=[...S.doRows.values()].reduce((a,r)=>a+r.bytes,0);
+  const rows=[['State',S.dodown?'<span class="bind">unavailable</span>':awake?'awake (ingesting)':'hibernating, WebSocket kept'],['Batch rows today',nf([...S.doRows.values()].filter(r=>r.day===S.day).length)],['SQLite size',`${kb(doBytes)} of 1 GB (guard at 500 MB)`],['Retries ignored',`${nf(S.c.dupB)} batches`],['Pushes sent',`${nf(S.c.pushes)}, max 1/s, only inside ingest()`],['Current day (UTC)',S.day]];
+  $('#do').innerHTML=rows.map(r=>`<tr><th>${r[0]}</th><td class="num">${r[1]}</td></tr>`).join('');
+  $('#arc').innerHTML=S.archive.slice().reverse().map(a=>`<div class="li"><span class="pill p200">${nf(a.evs.length)} ev</span><code class="k">${esc(a.path)}</code><span class="muted num">${kb(a.bytes)}</span></div>`).join('')||'<div class="empty">No archive files yet.</div>';
+  // live chart
+  const ns=Math.floor(t/1000),vals=[];for(let s=ns-59;s<=ns;s++)vals.push(S.dashLive.get(s)||0);
+  const mx=Math.max(1,...vals);
+  $('#live').innerHTML=vals.map(v=>`<div style="height:${v/mx*100}%" title="${v}"></div>`).join('');
+  $('#live-max').textContent=`peak ${mx}/s`;
+  $('#push-age').textContent=S.lastPush?`last push ${Math.round((t-S.lastPush)/1000)} s ago`:'no push yet';
+  $('#stream').innerHTML=S.stream.length?S.stream.slice(0,8).map(e=>`<div class="li"><code class="${e.you?'you':''}">${esc(e.event)}</code><span class="k muted">${esc(e.userId||e.anonymousId)} · ${esc(e.country)} · ${esc(e.os)}</span><span class="muted mono">${esc(clock(e.receivedAt))}</span></div>`).join(''):'<div class="empty">Waiting for the first push.</div>';
+  // diagram counters
+  const set=(id,txt,down)=>{$('#ss-'+id).textContent=txt;$('#st-'+id).classList.toggle('down',!!down)};
+  set('sdk',S.off?'offline':`${buf} buffered`,S.off);
+  set('col',S.keyBad?'key revoked':`${cf(S.u.req.length)} req/min`,S.keyBad);
+  set('r2',S.r2down?'outage':`${cf(objs.length)} objects`,S.r2down);
+  set('do',S.dodown?'outage':awake?'awake':'hibernating',S.dodown);
+  set('ae',`${cf(S.ae.length)} points`);
+  set('arc',`${S.archive.length} file${S.archive.length===1?'':'s'}`);
+  set('dash','1 WebSocket');
+  // budget
+  const win=Math.min(60,(t-S.t0)/1000)||1,per=k=>S.u[k].length/win;
+  const evDay=per('ev')*86400;
+  $('#b-rate').textContent=`measured over the last ${Math.round(win)} s: ${per('ev').toFixed(1)} stored events/s ≈ ${cf(evDay*30)} events/month`;
+  const B=[
+    ['Analytics Engine writes',per('ae')*86400,LIM.ae,'/day','One data point per new event. This is what caps the plan at about 3M events a month.'],
+    ['Worker requests',per('req')*86400+1000,LIM.req,'/day','SDK batches plus about 1K dashboard queries. Batching keeps this low.'],
+    ['Durable Object requests',per('doReq')*86400,LIM.doReq,'/day','One ingest per batch that reaches the DO.'],
+    ['R2 Class A operations',per('r2A')*86400*30,LIM.r2A,'/month','One put per batch; a retry overwrites the same key.']];
+  const worst=Math.max(...B.map(b=>b[1]/b[2]));
+  $('#budget').innerHTML=B.map(([n,v,l,u,why])=>{const p=v/l,c=p>1?'var(--bad)':p>.75?'var(--warn)':'var(--blue)';return `<div class="bud"><div class="h"><span>${n}</span>${p===worst&&p>0?'<span class="bind">binding</span>':''}</div><div class="meter"><div style="width:${Math.min(100,p*100)}%;background:${c}"></div></div><div class="v">${cf(v)} of ${cf(l)} ${u} · ${Math.round(p*100)}%</div><div class="small muted">${why}</div></div>`}).join('');
+  if(S.qCache&&S.qCache.hit){S.qCache.age=t-S.qCache.t;renderTrends()}
+}
+
+/* ---------- loop ---------- */
+setInterval(()=>{
+  const t=Date.now();
+  S.acc+=S.rate*0.1;while(S.acc>=1){S.acc--;track(simEvent(t))}
+  sdkTick(t);doTick(t);
+  for(const k in S.u){const a=S.u[k];while(a.length&&a[0]<t-60000)a.shift()}
+},100);
+setInterval(render,250);
+
+/* ---------- controls ---------- */
+for(const b of document.querySelectorAll('[data-ev]'))b.addEventListener('click',()=>track(makeEvent(you,b.dataset.ev,Date.now())));
+$('#rate').addEventListener('input',e=>{S.rate=+e.target.value;$('#rate-v').textContent=`${S.rate} event${S.rate===1?'':'s'}/s`});
+$('#spike').addEventListener('click',()=>{const t=Date.now();for(let i=0;i<300;i++)track(simEvent(t))});
+$('#flush').addEventListener('click',()=>{if(S.queue.length)formBatch();for(const b of S.outbox)b.nextAt=0});
+const tg=(id,k)=>$(id).addEventListener('change',e=>{S[k]=e.target.checked;render()});
+tg('#f-off','off');tg('#f-key','keyBad');tg('#f-r2','r2down');tg('#f-do','dodown');
+$('#f-ack').addEventListener('click',e=>{S.dropAck=!S.dropAck;e.currentTarget.setAttribute('aria-pressed',String(S.dropAck))});
+$('#alarm').addEventListener('click',()=>{runAlarm(false);render()});
+$('#q-run').addEventListener('click',()=>runTrends(false));
+$('#q-bypass').addEventListener('click',()=>runTrends(true));
+$('#fn-run').addEventListener('click',runFunnel);
+
+/* ---------- prefill: yesterday, already archived ---------- */
+{
+  const today=S.day;S.day=addDay(today,-1);
+  const [y,m,d]=S.day.split('-').map(Number);const start=new Date(y,m-1,d).getTime();
+  for(let b=0;b<60;b++){
+    const evs=[];for(let i=0;i<20;i++){const ts=start+(b*20+i)/1200*864e5;const e=simEvent(ts);e.receivedAt=ts+300;evs.push(e)}
+    const {key,bytes}=r2Put(evs,start+b*1440e3);doIngest(key,evs,bytes,start,true);for(const e of evs)aeWrite(e,e.timestamp);
+  }
+  runAlarm(true);S.day=today;S.aeSec=0;S.aeN=0;S.u.ae=[];
+  for(const u of S.users)if(rnd()<.5)u.stage=Math.min(u.stage,1);
+}
+runTrends(true);runFunnel();render();
+}
+</script>
+</body>
+</html>

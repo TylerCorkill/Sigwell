@@ -1,0 +1,27 @@
+{
+  "$comment": "writeDataPoint for stored/02 (signed_up), AE layout v1. Positions are fixed for a layout version: blob1-12 are global, blob13-20 are this project's promoted properties (slot 13 = method, 14 = plan, 15 = template, rest unassigned). Slots are append-only: a retired property's slot is not reused until its data has aged out (90 days). double4 is the count weight 1/sampleRate, so queries use SUM(_sample_interval * double4). double5 = layout version.",
+  "indexes": ["prj_01JEXW3K8P5Q2R7T9V4M6N8B1C"],
+  "blobs": [
+    "signed_up",
+    "h1:6f1d0b9c4e2a7d35",
+    "sess_8kq2m4x7",
+    "/signup",
+    "(direct)",
+    "US",
+    "IL",
+    "macOS",
+    "Chrome",
+    "desktop",
+    null,
+    null,
+    "github",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "doubles": [1796742242497, 0, 0, 1, 1, 1796742244250]
+}

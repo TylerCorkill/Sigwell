@@ -1,0 +1,15 @@
+{
+  "$comment": "D1 deletion_requests row for a GDPR erasure of usr_8812. The DuckDB script finds every archive file containing these ids (by userId, by anonymousId, and by anonymousIds linked through $identify/$alias rows), rewrites them, and purges matching incoming/ objects. While suppressNewEvents is true the collector quarantines new events for these ids with code subject_suppressed. Analytics Engine holds only HMAC hashes and ages out in ~90 days.",
+  "id": "del_01JF0Q2B7Z9N4P6R8T0V2X4Z6A",
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "subject": {
+    "userIds": ["usr_8812", "legacy_u_19922"],
+    "anonymousIds": ["a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13", "7d0e5f61-2a4b-4c8d-b9e1-0f3a6c5d2b84"]
+  },
+  "suppressNewEvents": true,
+  "requestedBy": "user_01JDZ0OWNER0000000000000000",
+  "requestedAt": "2026-12-20T10:00:00.000Z",
+  "status": "pending",
+  "completedAt": null,
+  "filesRewritten": []
+}

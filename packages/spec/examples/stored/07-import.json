@@ -1,0 +1,35 @@
+{
+  "$comment": "wire/04 event 0 as archived under archive/_import/project_id=…/dt=2026-12-08/*.parquet. No skew correction on import (skewMs 0). Geo unknown: the importer's IP says nothing about the 2025 user.",
+  "schemaVersion": 1,
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "environment": "production",
+  "messageId": "d774ec8d-98d2-46f1-ba94-1abd52a0f289",
+  "type": "track",
+  "event": "signed_up",
+  "anonymousId": null,
+  "userId": "usr_1041",
+  "properties": { "method": "email" },
+  "context": { "library": { "name": "importer-mixpanel", "version": "0.1.0" } },
+  "timestamp": "2025-03-14T09:26:53.000Z",
+  "originalTimestamp": "2025-03-14T09:26:53.000Z",
+  "sentAt": "2026-12-08T16:00:00.000Z",
+  "receivedAt": "2026-12-08T16:00:01.731Z",
+  "ingest": {
+    "endpoint": "import",
+    "batchKey": "sha256:9ed2314cebab09db5637c0c3ea99a2965086dc84ce9c2adabd6a153e5eb900bf",
+    "writeKeyId": "key_01JEXW9S3RV3RK3YB1LL1NG0AA",
+    "collectorVersion": "2026.12.1",
+    "skewMs": 0,
+    "ip": null,
+    "geo": { "country": "XX" },
+    "flags": ["batch_context_merged", "geo_unavailable", "late_arrival"]
+  },
+  "enriched": {
+    "version": 1,
+    "ua": { "deviceType": "unknown", "isBot": false },
+    "sessionId": null,
+    "groups": {},
+    "sampleRate": 1,
+    "plan": { "planVersion": 3, "status": "valid", "violations": [] }
+  }
+}

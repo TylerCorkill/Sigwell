@@ -1,0 +1,25 @@
+{
+  "$comment": "POST https://ingest.example.com/v1/import  |  server key only (sk_live_…), up to 20 MB / 10,000 events. Backfill from a previous tool. Timestamps may be any age; no skew correction is applied (sentAt is the import time, not a device clock). Rows go to archive/_import/ and to Analytics Engine only if within its 90-day window. messageIds here are the old tool's ids (UUIDv4): accepted as-is.",
+  "sentAt": "2026-12-08T16:00:00.000Z",
+  "context": {
+    "library": { "name": "importer-mixpanel", "version": "0.1.0" }
+  },
+  "batch": [
+    {
+      "type": "track",
+      "messageId": "d774ec8d-98d2-46f1-ba94-1abd52a0f289",
+      "timestamp": "2025-03-14T09:26:53.000Z",
+      "userId": "usr_1041",
+      "event": "signed_up",
+      "properties": { "method": "email" }
+    },
+    {
+      "type": "track",
+      "messageId": "1764b7de-a42c-4a87-8ea3-907dc8aa232e",
+      "timestamp": "2025-03-14T09:31:02.000Z",
+      "userId": "usr_1041",
+      "event": "project_created",
+      "properties": { "template": "blank" }
+    }
+  ]
+}

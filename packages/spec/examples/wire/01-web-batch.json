@@ -1,0 +1,96 @@
+{
+  "$comment": "POST https://ingest.example.com/v1/batch  |  Authorization: Basic base64(wk_live_3fT9qLm2Xc8RvB1nK7pY4dZw:)  |  Content-Type: application/json. A visitor lands on /pricing from a Google ad, signs up with GitHub, joins an account and creates a project. The device clock runs 2.76 s fast. Event 5 is malformed (no event name) and is rejected on its own without failing the batch.",
+  "sentAt": "2026-12-08T15:04:07.010Z",
+  "attempt": 1,
+  "context": {
+    "library": { "name": "analytics-web", "version": "0.4.2" },
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    "locale": "en-US",
+    "timezone": "America/Chicago",
+    "screen": { "width": 1728, "height": 1117, "density": 2 }
+  },
+  "batch": [
+    {
+      "type": "page",
+      "messageId": "01a2562e-eb00-7c7f-97b4-1233624e7bd5",
+      "timestamp": "2026-12-08T15:04:05.120Z",
+      "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+      "name": "Pricing",
+      "properties": {
+        "path": "/pricing",
+        "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+        "title": "Pricing | Acme",
+        "referrer": "https://www.google.com/"
+      },
+      "context": {
+        "page": {
+          "path": "/pricing",
+          "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+          "title": "Pricing | Acme",
+          "referrer": "https://www.google.com/",
+          "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+        },
+        "campaign": { "source": "google", "medium": "cpc", "name": "winter_launch" },
+        "session": { "id": "sess_8kq2m4x7", "start": true },
+        "seq": 41
+      }
+    },
+    {
+      "type": "track",
+      "messageId": "01a2562e-eb89-7632-a2ca-6399525dbbae",
+      "timestamp": "2026-12-08T15:04:05.257Z",
+      "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+      "event": "signed_up",
+      "properties": { "method": "github" },
+      "context": {
+        "page": { "path": "/signup", "url": "https://acme.example/signup", "title": "Sign up | Acme" },
+        "session": { "id": "sess_8kq2m4x7" },
+        "seq": 42
+      }
+    },
+    {
+      "type": "identify",
+      "messageId": "01a2562e-ec12-71df-b717-3d46aee425b2",
+      "timestamp": "2026-12-08T15:04:05.394Z",
+      "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+      "userId": "usr_8812",
+      "traits": { "plan": "free", "signup_method": "github", "created_at": "2026-12-08T15:04:02Z" },
+      "context": { "session": { "id": "sess_8kq2m4x7" }, "seq": 43 }
+    },
+    {
+      "type": "group",
+      "messageId": "01a2562e-ec9b-7551-94cb-719c24893d8e",
+      "timestamp": "2026-12-08T15:04:05.531Z",
+      "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+      "userId": "usr_8812",
+      "groupId": "acct_4471",
+      "groupType": "company",
+      "traits": { "name": "Acme Robotics", "plan": "free", "employees": 40 },
+      "context": { "session": { "id": "sess_8kq2m4x7" }, "seq": 44 }
+    },
+    {
+      "type": "track",
+      "messageId": "01a2562e-ed24-7ae7-803e-f017eee2fecb",
+      "timestamp": "2026-12-08T15:04:05.668Z",
+      "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+      "userId": "usr_8812",
+      "event": "project_created",
+      "properties": { "template": "web", "project_count": 1 },
+      "context": {
+        "page": { "path": "/app/projects/new", "url": "https://acme.example/app/projects/new" },
+        "groups": { "company": "acct_4471" },
+        "session": { "id": "sess_8kq2m4x7" },
+        "seq": 45
+      }
+    },
+    {
+      "type": "track",
+      "messageId": "01a2562e-edad-71d6-9aaa-1897024dcb1e",
+      "timestamp": "2026-12-08T15:04:05.805Z",
+      "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+      "userId": "usr_8812",
+      "properties": { "format": "csv" },
+      "context": { "session": { "id": "sess_8kq2m4x7" }, "seq": 46 }
+    }
+  ]
+}

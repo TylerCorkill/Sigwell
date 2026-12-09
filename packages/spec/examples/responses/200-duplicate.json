@@ -1,0 +1,14 @@
+{
+  "$comment": "The ack for wire/01 was lost and the SDK resent the same events. Same batchKey, so R2 is overwritten with identical bytes and the Durable Object's INSERT OR IGNORE changes nothing. No Analytics Engine writes happen.",
+  "status": 200,
+  "headers": {},
+  "body": {
+    "ok": true,
+    "batchKey": "sha256:a52688aeb24a817f29b08c5c7fb3acc359102b40de793d71ac2eea3f11aae957",
+    "duplicate": true,
+    "accepted": 5,
+    "rejected": [
+      { "index": 5, "messageId": "01a2562e-edad-71d6-9aaa-1897024dcb1e", "code": "invalid_event", "message": "track requires a non-empty `event`", "path": "/batch/5/event" }
+    ]
+  }
+}

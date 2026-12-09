@@ -1,0 +1,21 @@
+{
+  "name": "@analytics/spec",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Event schemas (JSON Schema source of truth), TypeScript types and worked examples. See docs/07-event-schema.md.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema/*": "./schema/*"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "test": "node scripts/validate.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

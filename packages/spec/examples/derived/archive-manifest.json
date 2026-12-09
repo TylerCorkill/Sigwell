@@ -1,0 +1,15 @@
+{
+  "$comment": "archive/project_id=prj_01JEXW3K8P5Q2R7T9V4M6N8B1C/dt=2026-12-08/_manifest.json, written by the Durable Object's 00:05 UTC alarm on Dec 9. A funnel over event-time Dec 5 reads every manifest from Dec 5 onward (cheap, tiny files) and fetches only the daily files whose eventTimeDays include Dec 5, so late mobile events are never missed and no fixed slack window is guessed.",
+  "schemaVersion": 1,
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "dt": "2026-12-08",
+  "files": [
+    { "path": "archive/project_id=prj_01JEXW3K8P5Q2R7T9V4M6N8B1C/dt=2026-12-08/events.parquet", "bytes": 8127059, "events": 97412, "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881" }
+  ],
+  "minTimestamp": "2026-12-05T21:10:00.388Z",
+  "maxTimestamp": "2026-12-08T23:59:59.811Z",
+  "eventTimeDays": { "2026-12-05": 2, "2026-12-07": 318, "2026-12-08": 97092 },
+  "rowSchemaVersions": [1],
+  "enrichmentVersions": [1],
+  "writtenAt": "2026-12-09T00:05:03.114Z"
+}

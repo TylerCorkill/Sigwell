@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.analytics.local/batch-request.schema.json",
+  "title": "BatchRequest",
+  "description": "Body of POST https://ingest.example.com/v1/batch (and /v1/import). Auth is the write key in `Authorization: Basic base64(writeKey:)`, or in the body's writeKey field when the client cannot set headers (navigator.sendBeacon on page hide). Content-Type may be application/json or text/plain (beacons avoid a CORS preflight that way); Content-Encoding: gzip is accepted. Limits: 1 MB decoded, 100 events, 32 KB per event (import: 20 MB, 10,000 events, server key only).",
+  "type": "object",
+  "properties": {
+    "batch": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "description": "Each item is validated against wire-event.schema.json individually by the collector, so it is typed loosely here.",
+      "items": { "type": "object" }
+    },
+    "sentAt": {
+      "$ref": "common.schema.json#/$defs/isoTimestamp",
+      "description": "Device clock at flush time. Used with receivedAt to correct per-event timestamps."
+    },
+    "writeKey": {
+      "description": "Only for clients that can't set an Authorization header. Ignored if the header is present.",
+      "type": "string",
+      "pattern": "^wk_(live|test)_[A-Za-z0-9]{16,64}$"
+    },
+    "context": {
+      "$ref": "common.schema.json#/$defs/context",
+      "description": "Batch-level defaults shallow-merged under each event's own context (event wins). Saves bytes for library/app/device. Stored rows always carry the merged result."
+    },
+    "attempt": {
+      "description": "1 on first send, incremented per retry. Diagnostic only; not part of the batch key.",
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": ["batch", "sentAt"]
+}

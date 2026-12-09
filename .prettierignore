@@ -1,0 +1,11 @@
+node_modules
+dist
+generated
+pnpm-lock.yaml
+app
+docs
+prototypes
+tickets
+packages/spec/schema
+packages/spec/examples
+.turbo

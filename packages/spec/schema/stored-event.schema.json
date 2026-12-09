@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.analytics.local/stored-event.schema.json",
+  "title": "StoredEvent",
+  "description": "One stored event: an NDJSON line in R2 incoming/ (gzip), a row in archive/…/events.parquet (zstd; properties, traits, context and integrations as JSON string columns, ingest and enriched as structs; see docs/07 §3). This is the source of truth every other store is derived from, so it is designed to be replayed. Three layers: (1) the client's event, verbatim except context.ip; (2) `ingest`: facts only knowable at receipt (receive time, geo from the connecting IP, which key) that can never be recomputed; (3) `enriched`: anything recomputable from (1)+(2), versioned so a replay can regenerate it with a newer parser.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of THIS row shape. Bump on any breaking change; readers upcast old versions on read. Never rewrite archived files to migrate.",
+      "const": 1
+    },
+    "projectId": {
+      "description": "Opaque, prefixed string (never an integer), stamped from the write key. Also in the R2 path, but rows must be self-describing when files are merged or moved.",
+      "type": "string",
+      "pattern": "^prj_[0-9A-Za-z]{10,40}$"
+    },
+    "environment": {
+      "description": "Stamped from the write key (each environment has its own key), never trusted from the client.",
+      "enum": ["production", "staging", "development"]
+    },
+
+    "messageId": { "$ref": "common.schema.json#/$defs/messageId" },
+    "type": {
+      "description": "Open enum on read: readers must skip types they don't know rather than fail.",
+      "type": "string",
+      "examples": ["track", "page", "screen", "identify", "group", "alias"]
+    },
+    "event": {
+      "description": "Always set, so every query can GROUP BY event. track: the client's name. Other types: $page, $screen, $identify, $group, $alias.",
+      "$ref": "common.schema.json#/$defs/eventName"
+    },
+    "name": { "description": "page/screen name.", "type": "string" },
+    "category": { "description": "page/screen category.", "type": "string" },
+    "anonymousId": { "type": ["string", "null"] },
+    "userId": { "type": ["string", "null"] },
+    "groupId": { "description": "group calls only.", "type": "string" },
+    "groupType": { "description": "group calls only; defaulted to company.", "type": "string" },
+    "previousId": { "description": "alias calls only.", "type": "string" },
+    "properties": { "$ref": "common.schema.json#/$defs/properties" },
+    "traits": { "$ref": "common.schema.json#/$defs/traits" },
+    "context": { "$ref": "common.schema.json#/$defs/context" },
+    "integrations": { "type": "object" },
+
+    "timestamp": {
+      "description": "Best estimate of when it happened, UTC: originalTimestamp corrected for device clock skew (receivedAt - (sentAt - originalTimestamp)), then clamped. All event-time queries use this.",
+      "$ref": "common.schema.json#/$defs/isoTimestamp"
+    },
+    "originalTimestamp": {
+      "description": "The client's timestamp exactly as sent, so the correction can be redone.",
+      "$ref": "common.schema.json#/$defs/isoTimestamp"
+    },
+    "sentAt": { "$ref": "common.schema.json#/$defs/isoTimestamp" },
+    "receivedAt": {
+      "description": "Collector clock. Decides the archive partition (dt=), so late events never rewrite closed days.",
+      "$ref": "common.schema.json#/$defs/isoTimestamp"
+    },
+
+    "ingest": {
+      "description": "Facts captured at receipt. Cannot be recomputed later; never edited after write.",
+      "type": "object",
+      "properties": {
+        "endpoint": { "enum": ["batch", "import"] },
+        "batchKey": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "writeKeyId": {
+          "description": "The key's id (not the secret), so a leaked/revoked key's events can be found and purged.",
+          "type": "string",
+          "pattern": "^key_[0-9A-Za-z]{10,40}$"
+        },
+        "collectorVersion": { "type": "string" },
+        "skewMs": {
+          "description": "timestamp minus originalTimestamp. 0 if no correction.",
+          "type": "integer"
+        },
+        "ip": {
+          "description": "null by default. If the project opts in: truncated (/24 IPv4, /48 IPv6). Raw IPs are never stored.",
+          "type": ["string", "null"]
+        },
+        "geo": {
+          "description": "From Cloudflare request.cf at receipt. Must be captured now because the IP is not kept.",
+          "type": "object",
+          "properties": {
+            "country": { "description": "ISO 3166-1 alpha-2, or XX if unknown.", "type": "string" },
+            "region": { "type": "string" },
+            "regionCode": { "type": "string" },
+            "city": { "type": "string" },
+            "continent": { "type": "string" },
+            "timezone": { "type": "string" },
+            "asn": { "type": "integer" },
+            "isEU": { "type": "boolean" }
+          },
+          "required": ["country"]
+        },
+        "flags": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/flag" },
+          "uniqueItems": true
+        }
+      },
+      "required": ["endpoint", "batchKey", "writeKeyId", "collectorVersion", "skewMs", "ip", "geo", "flags"]
+    },
+
+    "enriched": {
+      "description": "Recomputable. A replay may regenerate this block with a newer `version` without touching the rest of the row.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "ua": {
+          "type": "object",
+          "properties": {
+            "browser": { "type": "string" },
+            "browserVersion": { "type": "string" },
+            "os": { "type": "string" },
+            "osVersion": { "type": "string" },
+            "deviceType": { "enum": ["desktop", "mobile", "tablet", "tv", "console", "bot", "server", "unknown"] },
+            "isBot": { "type": "boolean" }
+          }
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "host": { "type": "string" },
+            "path": { "type": "string" },
+            "referrerDomain": { "description": "(direct) when there is none.", "type": "string" }
+          }
+        },
+        "campaign": {
+          "type": "object",
+          "properties": {
+            "source": { "type": "string" },
+            "medium": { "type": "string" },
+            "name": { "type": "string" },
+            "term": { "type": "string" },
+            "content": { "type": "string" }
+          }
+        },
+        "sessionId": { "description": "context.session.id, lifted for convenience.", "type": ["string", "null"] },
+        "groups": {
+          "description": "context.groups merged with context.groupId (as company). Group calls include their own group.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "sampleRate": { "description": "From context.sampling.rate, default 1.", "type": "number" },
+        "plan": {
+          "description": "Tracking-plan check result. Violations are recorded, never a reason to drop.",
+          "type": "object",
+          "properties": {
+            "planVersion": { "type": ["integer", "null"] },
+            "status": { "enum": ["valid", "violations", "unplanned", "no_plan"] },
+            "violations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": { "type": "string" },
+                  "path": { "type": "string" },
+                  "message": { "type": "string" }
+                },
+                "required": ["code"]
+              }
+            }
+          },
+          "required": ["status"]
+        }
+      },
+      "required": ["version"]
+    }
+  },
+  "required": [
+    "schemaVersion", "projectId", "environment", "messageId", "type", "event",
+    "anonymousId", "userId", "context", "timestamp", "originalTimestamp", "sentAt", "receivedAt",
+    "ingest", "enriched"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "$comment": "POST https://ingest.example.com/v1/batch from the iOS SDK after the phone was offline for ~3 days. The first two events happened on Dec 5 but arrive Dec 8: they are archived under dt=2026-12-08 (receive day) with the late_arrival flag, and the manifest records that the file contains Dec 5 event-time rows. The alias merges a pre-migration id into usr_8812.",
+  "sentAt": "2026-12-08T15:05:00.012Z",
+  "context": {
+    "library": { "name": "analytics-ios", "version": "0.1.7" },
+    "app": { "name": "Acme", "version": "3.2.0", "build": "3200", "namespace": "com.acme.app" },
+    "device": { "id": "B1C9E0A4-1F2D-4C55-9E3B-7A6F0D2C8E91", "manufacturer": "Apple", "model": "iPhone16,2", "type": "ios" },
+    "os": { "name": "iOS", "version": "19.2" },
+    "locale": "de-DE",
+    "timezone": "Europe/Berlin",
+    "network": { "wifi": true }
+  },
+  "batch": [
+    {
+      "type": "screen",
+      "messageId": "01a2480a-d840-7fbb-9920-c8fcb363d9aa",
+      "timestamp": "2026-12-05T21:10:00.000Z",
+      "anonymousId": "7d0e5f61-2a4b-4c8d-b9e1-0f3a6c5d2b84",
+      "userId": "usr_8812",
+      "name": "Project List",
+      "properties": { "project_count": 3 },
+      "context": { "session": { "id": "sess_m3n9p2q1", "start": true }, "groups": { "company": "acct_4471" }, "seq": 7 }
+    },
+    {
+      "type": "track",
+      "messageId": "01a2480d-2230-7608-9392-3c6cd57fe413",
+      "timestamp": "2026-12-05T21:12:30.000Z",
+      "anonymousId": "7d0e5f61-2a4b-4c8d-b9e1-0f3a6c5d2b84",
+      "userId": "usr_8812",
+      "event": "dashboard_viewed",
+      "properties": { "tiles": 6, "dashboard_id": "dsh_204" },
+      "context": { "session": { "id": "sess_m3n9p2q1" }, "groups": { "company": "acct_4471" }, "seq": 8 }
+    },
+    {
+      "type": "alias",
+      "messageId": "01a2562e-f16c-7a1b-a430-7f1447032576",
+      "timestamp": "2026-12-08T15:04:59.990Z",
+      "anonymousId": "7d0e5f61-2a4b-4c8d-b9e1-0f3a6c5d2b84",
+      "previousId": "legacy_u_19922",
+      "userId": "usr_8812",
+      "context": { "seq": 9 }
+    }
+  ]
+}

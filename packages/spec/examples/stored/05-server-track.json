@@ -1,0 +1,45 @@
+{
+  "$comment": "wire/02 as archived. No anonymousId, no userAgent. The connecting IP is the billing server's, so geo is recorded as unknown (XX) with geo_unavailable rather than attributing the sale to a datacenter city. Revenue stays a number in properties exactly as sent; Analytics Engine gets it in double2.",
+  "schemaVersion": 1,
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "environment": "production",
+  "messageId": "01a2562e-ee36-716e-9be0-17153c50382d",
+  "type": "track",
+  "event": "plan_upgraded",
+  "anonymousId": null,
+  "userId": "usr_8812",
+  "properties": {
+    "plan": "pro",
+    "billing_interval": "month",
+    "revenue": 29.0,
+    "currency": "USD",
+    "mrr": 29.0,
+    "invoice_id": "in_1QZ7x2"
+  },
+  "context": {
+    "library": { "name": "analytics-node", "version": "0.2.0" },
+    "groups": { "company": "acct_4471" }
+  },
+  "timestamp": "2026-12-08T15:06:11.502Z",
+  "originalTimestamp": "2026-12-08T15:06:11.480Z",
+  "sentAt": "2026-12-08T15:06:11.502Z",
+  "receivedAt": "2026-12-08T15:06:11.524Z",
+  "ingest": {
+    "endpoint": "batch",
+    "batchKey": "sha256:e1d4d9f02ea26b46467ec922cb3e37fc1fbf0718b588cccce5c4d167a75b787c",
+    "writeKeyId": "key_01JEXW9S3RV3RK3YB1LL1NG0AA",
+    "collectorVersion": "2026.12.1",
+    "skewMs": 22,
+    "ip": null,
+    "geo": { "country": "XX" },
+    "flags": ["batch_context_merged", "geo_unavailable"]
+  },
+  "enriched": {
+    "version": 1,
+    "ua": { "deviceType": "server", "isBot": false },
+    "sessionId": null,
+    "groups": { "company": "acct_4471" },
+    "sampleRate": 1,
+    "plan": { "planVersion": 3, "status": "valid", "violations": [] }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "$comment": "R2 or the Durable Object write failed (or the DO is past its 500 MB size guard: code storage_full). Nothing is acknowledged; the SDK keeps the batch and retries with backoff + jitter. Retrying is safe because of the content-hash batch key.",
+  "status": 503,
+  "headers": { "Retry-After": "5" },
+  "body": { "ok": false, "error": { "code": "unavailable", "message": "durable write failed; retry", "retryable": true, "retryAfterSec": 5 } }
+}

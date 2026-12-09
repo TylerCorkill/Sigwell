@@ -1,0 +1,46 @@
+{
+  "$comment": "wire/01 event 1. The anonymous visitor signs up; userId is still null on this row because identify comes next. Identity is stitched at query time from the $identify row, never by rewriting this one.",
+  "schemaVersion": 1,
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "environment": "production",
+  "messageId": "01a2562e-eb89-7632-a2ca-6399525dbbae",
+  "type": "track",
+  "event": "signed_up",
+  "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+  "userId": null,
+  "properties": { "method": "github" },
+  "context": {
+    "library": { "name": "analytics-web", "version": "0.4.2" },
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    "locale": "en-US",
+    "timezone": "America/Chicago",
+    "screen": { "width": 1728, "height": 1117, "density": 2 },
+    "page": { "path": "/signup", "url": "https://acme.example/signup", "title": "Sign up | Acme" },
+    "session": { "id": "sess_8kq2m4x7" },
+    "seq": 42
+  },
+  "timestamp": "2026-12-08T15:04:02.497Z",
+  "originalTimestamp": "2026-12-08T15:04:05.257Z",
+  "sentAt": "2026-12-08T15:04:07.010Z",
+  "receivedAt": "2026-12-08T15:04:04.250Z",
+  "ingest": {
+    "endpoint": "batch",
+    "batchKey": "sha256:a52688aeb24a817f29b08c5c7fb3acc359102b40de793d71ac2eea3f11aae957",
+    "writeKeyId": "key_01JEXW4A2B3C4D5E6F7G8H9J0K",
+    "collectorVersion": "2026.12.1",
+    "skewMs": -2760,
+    "ip": null,
+    "geo": { "country": "US", "region": "Illinois", "regionCode": "IL", "city": "Chicago", "continent": "NA", "timezone": "America/Chicago", "asn": 7922, "isEU": false },
+    "flags": ["clock_skew_corrected", "batch_context_merged", "ip_dropped"]
+  },
+  "enriched": {
+    "version": 1,
+    "ua": { "browser": "Chrome", "browserVersion": "142.0", "os": "macOS", "osVersion": "14.6", "deviceType": "desktop", "isBot": false },
+    "page": { "host": "acme.example", "path": "/signup", "referrerDomain": "(direct)" },
+    "campaign": {},
+    "sessionId": "sess_8kq2m4x7",
+    "groups": {},
+    "sampleRate": 1,
+    "plan": { "planVersion": 3, "status": "valid", "violations": [] }
+  }
+}

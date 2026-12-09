@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics Platform Architecture</title>
+<meta name="claude:search" content="Architecture diagram and build plan for a self-built product analytics and event tracking platform that runs on Cloudflare's free plan. Shows the event path from SDKs through a Worker collector into R2 and a Durable Object, then out to Analytics Engine, a daily Parquet archive and a live dashboard with DuckDB in the browser, with sign-in through Clerk. Includes a table mapping each part to the larger ClickHouse and Kafka design, a free-tier budget and the upgrade path.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: engineering design review, calm and exact, a bulletin not a brochure
+   IDEA: a central-bank-style bulletin whose main exhibit is the event pipeline
+   PICTURE: one wide hand-drawn SVG of the data path, durable path in teal
+   COLOUR and TYPE: white / ink #14161a / deep teal #0b5d63, Libre Caslon titles, Inter text
+   LAYOUT: finding as title, full-width diagram, then tiers, cost, decisions in ruled tables */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7ecec);
+  --mute:light-dark(#5b6168,#9aa6a8);--rule:light-dark(#d9dcdf,#26343a);
+  --card:light-dark(#f6f7f8,#132024);--teal:light-dark(#0b5d63,#4fb8bf);
+  --tealbg:light-dark(#e3f0f1,#0f3337)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.2vw,48px);max-width:30ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px}
+.lede{max-width:68ch;color:var(--mute);margin:14px 0 0}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 40px;margin:26px 0 0;padding:16px 0;border-block:1px solid var(--rule)}
+.kpis div{display:flex;flex-direction:column}
+.kpis b{font:400 clamp(24px,3vw,32px)/1.1 "Libre Caslon Text",Georgia,serif;white-space:nowrap}
+.kpis span{font-size:13px;color:var(--mute)}
+figure{margin:28px 0 0}
+.dia{display:block;width:100%;height:auto;color:var(--ink)}
+.dia .b{fill:var(--card);stroke:var(--rule);stroke-width:1.2}
+.dia .d{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.6}
+.dia .t{font:600 13px Inter,sans-serif;fill:currentColor}
+.dia .s{font:400 11.5px Inter,sans-serif;fill:var(--mute)}
+.dia .h{font:600 12px Inter,sans-serif;fill:var(--mute)}
+.dia .l{font:500 11px Inter,sans-serif;fill:var(--mute)}
+.dia .lt{font:600 11px Inter,sans-serif;fill:var(--teal)}
+.dia .a{stroke:currentColor;stroke-width:1.3;fill:none;opacity:.7}
+.dia .at{stroke:var(--teal);stroke-width:2;fill:none}
+.dia .da{stroke-dasharray:5 4}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:80ch}
+figcaption i{color:var(--teal);font-style:normal;font-weight:600}
+.diascroll{overflow-x:auto}
+@media(max-width:600px){.dia{min-width:760px}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.hl td{background:var(--tealbg)}
+tr.hl td:first-child{padding-left:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:40px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+ul.dec{padding-left:18px;margin:0}ul.dec li{margin:0 0 8px}
+.alt{background:var(--card)}
+a{color:var(--teal)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>$0 a month on Cloudflare, same shape: one durable write, then live, interactive and archive reads</h1>
+  <p class="lede">The build plan for our analytics and tracking platform. Every batch is stored twice before the client gets a 200, in R2 and in a per-project Durable Object. From there it feeds live WebSocket charts, Analytics Engine queries, and a daily archive in an open format that DuckDB reads directly. The larger ClickHouse and Kafka design is still where this grows.</p>
+  <div class="kpis">
+    <div><b>$0</b><span>per month on the free plan</span></div>
+    <div><b>&lt; 2 s</b><span>event to live chart, pushed</span></div>
+    <div><b>~3M</b><span>events a month before the $5 tier</span></div>
+    <div><b>2</b><span>durable copies before the 200</span></div>
+  </div>
+
+  <figure>
+  <div class="diascroll">
+  <svg class="dia" viewBox="0 0 1210 520" role="img" aria-label="Cloudflare-only pipeline: SDKs send batches to a collector Worker, which puts each batch in R2 incoming and ingests it into a live Durable Object before acknowledging, then writes new events to Analytics Engine. The Durable Object writes a daily archive file to R2 and pushes live updates to the dashboard over WebSocket. A query Worker reads Analytics Engine, Durable Object rollups, D1 metadata and the archive, which the dashboard queries with DuckDB-WASM.">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+      <marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b8a92"/></marker>
+    </defs>
+    <text class="h" x="95" y="22" text-anchor="middle">Client</text>
+    <text class="h" x="275" y="22" text-anchor="middle">Edge</text>
+    <text class="h" x="510" y="22" text-anchor="middle">Durable store</text>
+    <text class="h" x="740" y="22" text-anchor="middle">Query</text>
+    <text class="h" x="1045" y="22" text-anchor="middle">Browser</text>
+
+    <!-- cloudflare boundary -->
+    <rect x="186" y="32" width="672" height="478" rx="10" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="6 5"/>
+    <text class="l" x="200" y="500">Cloudflare free plan</text>
+
+    <!-- client -->
+    <rect class="b" x="20" y="228" width="150" height="84" rx="6"/>
+    <text class="t" x="95" y="252" text-anchor="middle">SDKs</text>
+    <text class="s" x="95" y="270" text-anchor="middle">Segment Spec</text>
+    <text class="s" x="95" y="286" text-anchor="middle">batch 20 / 10 s</text>
+    <text class="s" x="95" y="302" text-anchor="middle">local retry queue</text>
+
+    <!-- collector -->
+    <rect class="b" x="200" y="214" width="150" height="112" rx="6"/>
+    <text class="t" x="275" y="238" text-anchor="middle">Collector Worker</text>
+    <text class="s" x="275" y="256" text-anchor="middle">write-key auth · validate</text>
+    <text class="s" x="275" y="272" text-anchor="middle">geo from request.cf · UA</text>
+    <text class="s" x="275" y="288" text-anchor="middle">content-hash batch key</text>
+    <text class="lt" x="275" y="312" text-anchor="middle">200 after 1 and 2</text>
+
+    <!-- durable column -->
+    <rect class="d" x="420" y="44" width="180" height="60" rx="6"/>
+    <text class="t" x="510" y="68" text-anchor="middle">R2 incoming/</text>
+    <text class="s" x="510" y="86" text-anchor="middle">1 object per batch · 30 days</text>
+    <rect class="d" x="420" y="124" width="180" height="60" rx="6"/>
+    <text class="t" x="510" y="148" text-anchor="middle">R2 archive/</text>
+    <text class="s" x="510" y="166" text-anchor="middle">daily Parquet · forever</text>
+    <rect class="d" x="420" y="250" width="180" height="112" rx="6"/>
+    <text class="t" x="510" y="274" text-anchor="middle">Live Durable Object</text>
+    <text class="s" x="510" y="292" text-anchor="middle">idempotent ingest · SQLite</text>
+    <text class="s" x="510" y="308" text-anchor="middle">1 s / 10 s live windows</text>
+    <text class="s" x="510" y="324" text-anchor="middle">5 min + daily rollups</text>
+    <text class="s" x="510" y="340" text-anchor="middle">one per project</text>
+    <rect class="b" x="420" y="430" width="180" height="62" rx="6"/>
+    <text class="t" x="510" y="455" text-anchor="middle">Analytics Engine</text>
+    <text class="s" x="510" y="473" text-anchor="middle">~3 months · may sample</text>
+
+    <!-- query column -->
+    <rect class="b" x="650" y="250" width="180" height="112" rx="6"/>
+    <text class="t" x="740" y="274" text-anchor="middle">Query Worker</text>
+    <text class="s" x="740" y="292" text-anchor="middle">typed query spec</text>
+    <text class="s" x="740" y="308" text-anchor="middle">AE SQL · Cache API 60 s</text>
+    <text class="s" x="740" y="324" text-anchor="middle">archive proxy</text>
+    <text class="lt" x="740" y="344" text-anchor="middle">Clerk JWT check · roles</text>
+    <rect class="b" x="650" y="430" width="180" height="62" rx="6"/>
+    <text class="t" x="740" y="455" text-anchor="middle">D1</text>
+    <text class="s" x="740" y="473" text-anchor="middle">members · keys · audit log</text>
+
+    <!-- browser -->
+    <rect class="b" x="900" y="208" width="290" height="186" rx="6"/>
+    <text class="t" x="1045" y="230" text-anchor="middle">Dashboard on Pages</text>
+    <rect class="b" x="916" y="242" width="258" height="44" rx="4"/>
+    <text class="t" x="1045" y="261" text-anchor="middle">Live tiles</text><text class="s" x="1045" y="277" text-anchor="middle">Rust/WASM · WebGPU · WebSocket</text>
+    <rect class="b" x="916" y="292" width="258" height="44" rx="4"/>
+    <text class="t" x="1045" y="311" text-anchor="middle">Trends and breakdowns</text><text class="s" x="1045" y="327" text-anchor="middle">Rust/WASM charts · AE SQL · rollups</text>
+    <rect class="b" x="916" y="342" width="258" height="44" rx="4"/>
+    <text class="t" x="1045" y="361" text-anchor="middle">Funnels · retention · SQL</text><text class="s" x="1045" y="377" text-anchor="middle">DuckDB-WASM over archive, exact</text>
+
+    <!-- oauth providers -->
+    <rect class="b" x="900" y="430" width="290" height="62" rx="6"/>
+    <text class="t" x="1045" y="455" text-anchor="middle">Clerk · GitHub · Google</text>
+    <text class="s" x="1045" y="473" text-anchor="middle">hosted sign-in · passkeys on Pro</text>
+    <path class="a" d="M900,450 L832,358" marker-end="url(#ar)"/><text class="l" x="872" y="420" text-anchor="end">webhooks</text>
+
+    <!-- write path -->
+    <path class="a" d="M170,270 H200" marker-end="url(#ar)"/>
+    <text class="l" x="185" y="208" text-anchor="middle">HTTPS</text>
+    <path class="at" d="M350,232 L420,86" marker-end="url(#art)"/><text class="lt" x="372" y="150" text-anchor="end">1 · put</text>
+    <path class="at" d="M350,288 H420" marker-end="url(#art)"/><text class="lt" x="385" y="280" text-anchor="middle">2 · ingest</text>
+    <path class="a da" d="M350,316 L420,448" marker-end="url(#ar)"/><text class="l" x="372" y="396" text-anchor="end">3 · if new</text>
+    <path class="at" d="M510,250 V186" marker-end="url(#art)"/><text class="lt" x="518" y="222">daily alarm</text>
+
+    <!-- live push -->
+    <path class="a" d="M600,266 H618 V200 H1045 V206" marker-end="url(#ar)"/>
+    <text class="l" x="860" y="193" text-anchor="middle">WebSocket push · &lt; 2 s</text>
+
+    <!-- query path -->
+    <path class="a" d="M900,296 H832" marker-end="url(#ar)"/><text class="l" x="866" y="288" text-anchor="middle">cookie</text>
+    <path class="a da" d="M832,336 H900" marker-end="url(#ar)"/><text class="l" x="866" y="352" text-anchor="middle">files</text>
+    <path class="a" d="M650,310 H602" marker-end="url(#ar)"/><text class="l" x="626" y="342" text-anchor="middle">rollups</text>
+    <path class="a" d="M676,362 L598,440" marker-end="url(#ar)"/><text class="l" x="652" y="414" text-anchor="end">SQL</text>
+    <path class="a" d="M760,362 V428" marker-end="url(#ar)"/>
+    <path class="a da" d="M690,250 L602,172" marker-end="url(#ar)"/><text class="l" x="664" y="232" text-anchor="start">read</text>
+  </svg>
+  </div>
+  <figcaption>The <i>teal path</i> is the durability boundary. The collector returns 200 only after the batch is in R2 and in the Durable Object's SQLite, and the archive keeps every event forever. Analytics Engine and the live windows are derived from those copies, so losing them loses no data. People sign in through Clerk with GitHub or Google, and the query Worker checks their session token and project role before any query, archive file or live socket. SDKs only hold write-only project keys.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Every part of the full design has a free counterpart</h2>
+  <table class="stack">
+    <thead><tr><th>Principle</th><th>Scale-out design (doc 02)</th><th>Cloudflare v0 (doc 00)</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td>Durable before ack</td><td>Kafka with acks=all</td><td>R2 object and Durable Object SQLite</td></tr>
+      <tr><td>Idempotency</td><td>messageId dedupe, ReplacingMergeTree</td><td>Content-hash batch key, INSERT OR IGNORE</td></tr>
+      <tr><td>Live push, under 2 s</td><td>Redis aggregator and WebSocket gateway</td><td>Durable Object with hibernating WebSockets</td></tr>
+      <tr><td>Interactive queries</td><td>ClickHouse, 13 months</td><td>Analytics Engine about 3 months, rollups forever</td></tr>
+      <tr><td>Funnels and retention</td><td>ClickHouse SQL</td><td>DuckDB-WASM over the archive</td></tr>
+      <tr class="hl"><td>Archive forever</td><td>Parquet and Iceberg on S3</td><td>Daily Parquet on R2</td></tr>
+      <tr><td>Metadata</td><td>Postgres</td><td>D1</td></tr>
+      <tr class="hl"><td>Sign-in and access</td><td>OAuth and passkeys, roles in Postgres</td><td>Clerk (free Hobby plan) for GitHub and Google sign-in, JWTs checked in the Worker, roles and keys in D1. Passkeys on Clerk Pro</td></tr>
+      <tr><td>Event schema</td><td>Segment Spec</td><td>Unchanged</td></tr>
+      <tr><td>Frontend</td><td>React with uPlot and ECharts</td><td>React and Vite with our own Rust/WASM chart renderer, Tailwind and React Aria</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>Analytics Engine sets the free ceiling</h2>
+    <table class="stack">
+      <thead><tr><th>Resource</th><th class="n">Free limit</th><th class="n">At 3M events/mo</th></tr></thead>
+      <tbody>
+        <tr><td>Worker requests</td><td class="n">100K/day</td><td class="n">~6K/day</td></tr>
+        <tr><td>R2 writes (Class A)</td><td class="n">1M/month</td><td class="n">~150K</td></tr>
+        <tr><td>R2 storage</td><td class="n">10 GB</td><td class="n">+750 MB/month</td></tr>
+        <tr><td>Durable Object requests</td><td class="n">100K/day</td><td class="n">~5K/day</td></tr>
+        <tr><td>Durable Object rows written</td><td class="n">100K/day</td><td class="n">~35K/day</td></tr>
+        <tr><td>Durable Object awake time</td><td class="n">13K GB-s/day?</td><td class="n">up to ~11K</td></tr>
+        <tr class="hl"><td><b>Analytics Engine writes</b></td><td class="n"><b>100K/day</b></td><td class="n"><b>~100K/day</b></td></tr>
+        <tr><td>Analytics Engine queries</td><td class="n">10K/day</td><td class="n">1–3K, cached</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Assumes 20 events per batch and about 250 bytes per event gzip-compressed. Analytics Engine's 3-month retention is confirmed. The 10 ms CPU limit per Worker request and the Durable Object awake-time allowance still need checking. The object must sleep between batches, or one busy project uses nearly the whole day's allowance.</p>
+  </div>
+  <div>
+    <h2>The upgrade path keeps the data where it is</h2>
+    <ul class="dec">
+      <li><b>$0, up to ~3M events a month.</b> This plan. Use bigger SDK batches and skip Analytics Engine writes for low-value events to stretch it further.</li>
+      <li><b>$5 a month, Workers Paid.</b> Raises the Analytics Engine, Durable Object and CPU allowances, and makes Pipelines and Iceberg on R2 available.</li>
+      <li><b>Add ClickHouse at ~15M+ events a month.</b> It loads the same R2 files. The SDK, collector contract and dashboard stay the same.</li>
+      <li><b>Scale out past ~500M events a month.</b> The Kafka, ClickHouse and Iceberg design in doc 02, rebuilt by replaying the archive.</li>
+    </ul>
+    <p class="note">What we give up at $0: Analytics Engine can sample at high volume and keeps about 3 months; funnels run in the browser and take seconds; everything runs on one vendor. Full write-up in the repo: <code>docs/00-build-plan-cloudflare.md</code>, with docs 01–05 for background.</p>
+  </div>
+</div></section>
+</body>
+</html>

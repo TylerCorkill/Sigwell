@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.analytics.local/wire-event.schema.json",
+  "title": "WireEvent",
+  "description": "One event as an SDK sends it inside POST /v1/batch or /v1/import. Segment Spec, six call types. The collector validates each event on its own: one bad event never fails the batch.",
+  "type": "object",
+  "properties": {
+    "type": { "enum": ["track", "page", "screen", "identify", "group", "alias"] },
+    "messageId": { "$ref": "common.schema.json#/$defs/messageId" },
+    "timestamp": {
+      "$ref": "common.schema.json#/$defs/isoTimestamp",
+      "description": "When it happened, on the device clock. The collector corrects skew using sentAt."
+    },
+    "sentAt": {
+      "$ref": "common.schema.json#/$defs/isoTimestamp",
+      "description": "Optional per-event override of the batch's sentAt."
+    },
+    "anonymousId": { "$ref": "common.schema.json#/$defs/anonymousId" },
+    "userId": { "$ref": "common.schema.json#/$defs/userId" },
+    "context": { "$ref": "common.schema.json#/$defs/context" },
+    "integrations": {
+      "description": "Segment field, accepted and stored, ignored by us.",
+      "type": "object"
+    }
+  },
+  "required": ["type", "messageId", "timestamp"],
+  "anyOf": [
+    { "required": ["anonymousId"] },
+    { "required": ["userId"] }
+  ],
+  "oneOf": [
+    { "$ref": "#/$defs/track" },
+    { "$ref": "#/$defs/page" },
+    { "$ref": "#/$defs/screen" },
+    { "$ref": "#/$defs/identify" },
+    { "$ref": "#/$defs/group" },
+    { "$ref": "#/$defs/alias" }
+  ],
+  "$defs": {
+    "track": {
+      "properties": {
+        "type": { "const": "track" },
+        "event": { "$ref": "common.schema.json#/$defs/eventName" },
+        "properties": { "$ref": "common.schema.json#/$defs/properties" }
+      },
+      "required": ["event"]
+    },
+    "page": {
+      "description": "Web page view. Stored with event = \"$page\".",
+      "properties": {
+        "type": { "const": "page" },
+        "name": { "type": "string", "maxLength": 255 },
+        "category": { "type": "string", "maxLength": 255 },
+        "properties": { "$ref": "common.schema.json#/$defs/properties" }
+      }
+    },
+    "screen": {
+      "description": "Mobile screen view. Stored with event = \"$screen\".",
+      "properties": {
+        "type": { "const": "screen" },
+        "name": { "type": "string", "maxLength": 255 },
+        "category": { "type": "string", "maxLength": 255 },
+        "properties": { "$ref": "common.schema.json#/$defs/properties" }
+      }
+    },
+    "identify": {
+      "description": "Ties anonymousId to userId and/or sets user traits. Stored with event = \"$identify\". Identity is resolved at query time from these rows, never rewritten into past events.",
+      "properties": {
+        "type": { "const": "identify" },
+        "traits": { "$ref": "common.schema.json#/$defs/traits" }
+      }
+    },
+    "group": {
+      "description": "Associates the user with an account/workspace and sets its traits. Stored with event = \"$group\".",
+      "properties": {
+        "type": { "const": "group" },
+        "groupId": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "groupType": {
+          "description": "Our extension; Segment has only one implicit type. Defaults to \"company\".",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "default": "company"
+        },
+        "traits": { "$ref": "common.schema.json#/$defs/traits" }
+      },
+      "required": ["groupId"]
+    },
+    "alias": {
+      "description": "Merges two user ids (previousId -> userId). Stored with event = \"$alias\".",
+      "properties": {
+        "type": { "const": "alias" },
+        "previousId": { "type": "string", "minLength": 1, "maxLength": 255 }
+      },
+      "required": ["previousId", "userId"]
+    }
+  }
+}

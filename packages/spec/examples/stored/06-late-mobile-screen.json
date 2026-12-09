@@ -1,0 +1,47 @@
+{
+  "$comment": "wire/03 event 0. Happened Dec 5, received Dec 8: archived under dt=2026-12-08 (receive day) so closed archive days are never rewritten; flagged late_arrival; counted in the Dec 8 manifest's eventTimeDays[\"2026-12-05\"]. The live view does not show it (it's outside the 15-min window), but the DO's rollup_day for Dec 5 is incremented.",
+  "schemaVersion": 1,
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "environment": "production",
+  "messageId": "01a2480a-d840-7fbb-9920-c8fcb363d9aa",
+  "type": "screen",
+  "event": "$screen",
+  "name": "Project List",
+  "anonymousId": "7d0e5f61-2a4b-4c8d-b9e1-0f3a6c5d2b84",
+  "userId": "usr_8812",
+  "properties": { "project_count": 3 },
+  "context": {
+    "library": { "name": "analytics-ios", "version": "0.1.7" },
+    "app": { "name": "Acme", "version": "3.2.0", "build": "3200", "namespace": "com.acme.app" },
+    "device": { "id": "B1C9E0A4-1F2D-4C55-9E3B-7A6F0D2C8E91", "manufacturer": "Apple", "model": "iPhone16,2", "type": "ios" },
+    "os": { "name": "iOS", "version": "19.2" },
+    "locale": "de-DE",
+    "timezone": "Europe/Berlin",
+    "network": { "wifi": true },
+    "session": { "id": "sess_m3n9p2q1", "start": true },
+    "groups": { "company": "acct_4471" },
+    "seq": 7
+  },
+  "timestamp": "2026-12-05T21:10:00.388Z",
+  "originalTimestamp": "2026-12-05T21:10:00.000Z",
+  "sentAt": "2026-12-08T15:05:00.012Z",
+  "receivedAt": "2026-12-08T15:05:00.400Z",
+  "ingest": {
+    "endpoint": "batch",
+    "batchKey": "sha256:a14bb8e51776419690652386fd09e82608c230ea65824f12ccd9c225670f55a6",
+    "writeKeyId": "key_01JEXW5M0B1L3K3YI0S0K3Y0AA",
+    "collectorVersion": "2026.12.1",
+    "skewMs": 388,
+    "ip": null,
+    "geo": { "country": "DE", "region": "Berlin", "regionCode": "BE", "city": "Berlin", "continent": "EU", "timezone": "Europe/Berlin", "asn": 3320, "isEU": true },
+    "flags": ["clock_skew_corrected", "batch_context_merged", "ip_dropped", "late_arrival"]
+  },
+  "enriched": {
+    "version": 1,
+    "ua": { "os": "iOS", "osVersion": "19.2", "deviceType": "mobile", "isBot": false },
+    "sessionId": "sess_m3n9p2q1",
+    "groups": { "company": "acct_4471" },
+    "sampleRate": 1,
+    "plan": { "planVersion": 3, "status": "unplanned", "violations": [{ "code": "unplanned_event", "message": "$screen \"Project List\" is not in tracking plan v3" }] }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "$comment": "Unknown or revoked key. Not retryable: the SDK drops the batch and stops sending until reconfigured.",
+  "status": 401,
+  "headers": {},
+  "body": { "ok": false, "error": { "code": "unauthorized", "message": "write key is invalid or revoked", "retryable": false } }
+}

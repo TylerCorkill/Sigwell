@@ -1,0 +1,39 @@
+{
+  "$comment": "WebSocket frames on wss://app.example.com/api/live?project=prj_… (session cookie checked on upgrade). Frames are JSON text. Each has protocol version v; unknown types are ignored by the client. Pushes only happen inside ingest(), at most once per second per channel.",
+  "client": [
+    { "v": 1, "type": "subscribe", "channels": ["all:1s", "event:signed_up:1s", "stream"] },
+    { "v": 1, "type": "ping" }
+  ],
+  "server": [
+    {
+      "v": 1,
+      "type": "hello",
+      "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+      "serverTime": "2026-12-08T15:04:03.002Z",
+      "backfill": { "channel": "all:10s", "buckets": [[1796742180, 412], [1796742190, 397], [1796742200, 455]] }
+    },
+    {
+      "v": 1,
+      "type": "tick",
+      "channel": "all:1s",
+      "t": 1796742244,
+      "counts": { "$page": 1, "signed_up": 1, "$identify": 1, "$group": 1, "project_created": 1 }
+    },
+    {
+      "v": 1,
+      "type": "events",
+      "channel": "stream",
+      "events": [
+        { "messageId": "01a2562e-eb89-7632-a2ca-6399525dbbae", "event": "signed_up", "timestamp": "2026-12-08T15:04:02.497Z", "receivedAt": "2026-12-08T15:04:04.250Z", "who": "anon:a3f1c9e2", "country": "US", "os": "macOS", "path": "/signup" }
+      ],
+      "dropped": 0
+    },
+    {
+      "v": 1,
+      "type": "rollup_delta",
+      "day": "2026-12-05",
+      "counts": { "$screen": 1, "dashboard_viewed": 1 }
+    },
+    { "v": 1, "type": "error", "code": "forbidden", "message": "not a member of this project", "close": true }
+  ]
+}

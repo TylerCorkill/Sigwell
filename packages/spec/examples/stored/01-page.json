@@ -1,0 +1,59 @@
+{
+  "$comment": "wire/01 event 0 as archived. One NDJSON line in incoming/project_id=prj_01JEXW3K8P5Q2R7T9V4M6N8B1C/dt=2026-12-08/<batchKey>.ndjson.gz, later a row in archive/…/dt=2026-12-08/events.parquet (shown here as JSON; see docs/07 §3 for the column mapping). Batch context was merged in. timestamp = originalTimestamp - 2760 ms (device clock was fast).",
+  "schemaVersion": 1,
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "environment": "production",
+  "messageId": "01a2562e-eb00-7c7f-97b4-1233624e7bd5",
+  "type": "page",
+  "event": "$page",
+  "name": "Pricing",
+  "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+  "userId": null,
+  "properties": {
+    "path": "/pricing",
+    "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+    "title": "Pricing | Acme",
+    "referrer": "https://www.google.com/"
+  },
+  "context": {
+    "library": { "name": "analytics-web", "version": "0.4.2" },
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    "locale": "en-US",
+    "timezone": "America/Chicago",
+    "screen": { "width": 1728, "height": 1117, "density": 2 },
+    "page": {
+      "path": "/pricing",
+      "url": "https://acme.example/pricing?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch",
+      "title": "Pricing | Acme",
+      "referrer": "https://www.google.com/",
+      "search": "?utm_source=google&utm_medium=cpc&utm_campaign=winter_launch"
+    },
+    "campaign": { "source": "google", "medium": "cpc", "name": "winter_launch" },
+    "session": { "id": "sess_8kq2m4x7", "start": true },
+    "seq": 41
+  },
+  "timestamp": "2026-12-08T15:04:02.360Z",
+  "originalTimestamp": "2026-12-08T15:04:05.120Z",
+  "sentAt": "2026-12-08T15:04:07.010Z",
+  "receivedAt": "2026-12-08T15:04:04.250Z",
+  "ingest": {
+    "endpoint": "batch",
+    "batchKey": "sha256:a52688aeb24a817f29b08c5c7fb3acc359102b40de793d71ac2eea3f11aae957",
+    "writeKeyId": "key_01JEXW4A2B3C4D5E6F7G8H9J0K",
+    "collectorVersion": "2026.12.1",
+    "skewMs": -2760,
+    "ip": null,
+    "geo": { "country": "US", "region": "Illinois", "regionCode": "IL", "city": "Chicago", "continent": "NA", "timezone": "America/Chicago", "asn": 7922, "isEU": false },
+    "flags": ["clock_skew_corrected", "batch_context_merged", "ip_dropped"]
+  },
+  "enriched": {
+    "version": 1,
+    "ua": { "browser": "Chrome", "browserVersion": "142.0", "os": "macOS", "osVersion": "14.6", "deviceType": "desktop", "isBot": false },
+    "page": { "host": "acme.example", "path": "/pricing", "referrerDomain": "google.com" },
+    "campaign": { "source": "google", "medium": "cpc", "name": "winter_launch" },
+    "sessionId": "sess_8kq2m4x7",
+    "groups": {},
+    "sampleRate": 1,
+    "plan": { "planVersion": 3, "status": "valid", "violations": [] }
+  }
+}

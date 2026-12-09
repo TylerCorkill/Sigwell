@@ -1,0 +1,6 @@
+{
+  "$comment": "Body over 1 MB. The SDK splits the batch in half and sends both halves; a single event over 32 KB is instead rejected per-event with event_too_large inside a 200.",
+  "status": 413,
+  "headers": {},
+  "body": { "ok": false, "error": { "code": "batch_too_large", "message": "decoded body is 1.4 MB; limit is 1 MB", "retryable": true, "split": true } }
+}

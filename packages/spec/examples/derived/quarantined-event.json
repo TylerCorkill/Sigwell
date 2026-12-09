@@ -1,0 +1,20 @@
+{
+  "$comment": "wire/01 event 5, written to rejected/project_id=prj_01JEXW3K8P5Q2R7T9V4M6N8B1C/dt=2026-12-08/<batchKey>.ndjson.gz before the 200 is sent. The Setup page lists these by code so the bug can be fixed; scripts/replay-rejected can re-run them through the collector once the validator or the SDK is fixed.",
+  "schemaVersion": 1,
+  "projectId": "prj_01JEXW3K8P5Q2R7T9V4M6N8B1C",
+  "receivedAt": "2026-12-08T15:04:04.250Z",
+  "batchKey": "sha256:a52688aeb24a817f29b08c5c7fb3acc359102b40de793d71ac2eea3f11aae957",
+  "index": 5,
+  "code": "invalid_event",
+  "message": "track requires a non-empty `event`",
+  "path": "/batch/5/event",
+  "raw": {
+    "type": "track",
+    "messageId": "01a2562e-edad-71d6-9aaa-1897024dcb1e",
+    "timestamp": "2026-12-08T15:04:05.805Z",
+    "anonymousId": "a3f1c9e2-5b7d-4e8a-9c1f-2d6b8e4a7c13",
+    "userId": "usr_8812",
+    "properties": { "format": "csv" },
+    "context": { "session": { "id": "sess_8kq2m4x7" }, "seq": 46 }
+  }
+}
