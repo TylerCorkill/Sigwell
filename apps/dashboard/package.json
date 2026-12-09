@@ -20,6 +20,7 @@
     "@analytics/charts": "workspace:*",
     "@analytics/obs": "workspace:*",
     "@analytics/query-spec": "workspace:*",
+    "@analytics/sdk-web": "workspace:*",
     "@analytics/spec": "workspace:*",
     "@clerk/clerk-react": "^5.61.3",
     "@fontsource/inter": "^5.3.1",
@@ -35,6 +36,7 @@
     "tailwindcss-react-aria-components": "^2.2.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@clerk/testing": "^2.3.16",
     "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.2",

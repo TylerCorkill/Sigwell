@@ -12,17 +12,19 @@ pnpm --filter @analytics/dashboard dev                     # http://localhost:51
 
 `vite dev` proxies `/api` (including WebSockets, for `/api/live`) to `VITE_API_PROXY_TARGET` (default `http://localhost:8788`) with `changeOrigin: false`, so the browser's `Origin: http://localhost:5173` header reaches the Query Worker. **T17's dev `authorizedParties` must include `http://localhost:5173`** (the local `APP_ORIGIN` in `apps/query/wrangler.toml` already is). Without `VITE_CLERK_PUBLISHABLE_KEY` the app shows "Missing VITE_CLERK_PUBLISHABLE_KEY".
 
+**Build the SDK once before `pnpm dev`** (`pnpm --filter @analytics/sdk-web build`; Turbo does it before `build`/`test`/`typecheck`). The Members & keys page imports `@analytics/sdk-web/snippet` and serves `packages/sdk-web/dist/pulse.iife.js` itself (see below). Without the file, `vite dev` warns once and the script-tag URL answers 404; `vite build` fails.
+
 Scripts: `dev`, `build` (typecheck + `vite build` into `dist/`, hidden sourcemaps for Sentry), `preview`, `typecheck`, `lint`, `test` (Vitest, no network, Clerk mocked), `e2e` (Playwright), `deploy` (`wrangler pages deploy dist --project-name pulse-dashboard`, needs `wrangler login`).
 
 ## Environment variables (`.env.example`)
 
-| Var                          | Used for                                                  |
-| ---------------------------- | --------------------------------------------------------- |
-| `VITE_CLERK_PUBLISHABLE_KEY` | Clerk (`pk_test_...` dev / `pk_live_...` prod)            |
-| `VITE_INGEST_HOST`           | Shown in the SDK snippet (T31)                            |
-| `VITE_SENTRY_DSN`            | Sentry DSN of `pulse-dashboard` (T08). Empty = Sentry off |
-| `VITE_SENTRY_RELEASE`        | Commit SHA, set by CI                                     |
-| `VITE_API_PROXY_TARGET`      | Dev only: where `vite dev` proxies `/api`                 |
+| Var                          | Used for                                                             |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Clerk (`pk_test_...` dev / `pk_live_...` prod)                       |
+| `VITE_INGEST_HOST`           | Shown in the SDK snippet (T31); empty = "Ingest host not configured" |
+| `VITE_SENTRY_DSN`            | Sentry DSN of `pulse-dashboard` (T08). Empty = Sentry off            |
+| `VITE_SENTRY_RELEASE`        | Commit SHA, set by CI                                                |
+| `VITE_API_PROXY_TARGET`      | Dev only: where `vite dev` proxies `/api`                            |
 
 ## Routes (`src/router.tsx`)
 
@@ -35,7 +37,7 @@ Scripts: `dev`, `build` (typecheck + `vite build` into `dist/`, hidden sourcemap
 | `/p/$projectId/overview` | placeholder (T28)                                            |                    |
 | `/p/$projectId/live`     | placeholder (T29); dev `?debugLive=1` prints `all:1s` frames |                    |
 | `/p/$projectId/insights` | placeholder (T30)                                            |                    |
-| `/p/$projectId/settings` | placeholder "Members & keys" (T31)                           |                    |
+| `/p/$projectId/settings` | `SettingsPage`: Members & keys + SDK snippet (T31)           |                    |
 | `*`                      | `NotFoundPage`                                               |                    |
 
 Shared search params live in `src/search.ts` (`range`: `today | 7d | 30d | 90d`, default `30d`; unknown values fall back, never throw). Sidebar links keep `range`.
@@ -61,6 +63,10 @@ Shared search params live in `src/search.ts` (`range`: `today | 7d | 30d | 90d`,
 ## Deploy
 
 Cloudflare Pages project `pulse-dashboard`, output `dist/`, custom domain `app.example.com` (replace with the real one; the Query Worker owns `app.example.com/api/*`). No `404.html`, so Pages serves `index.html` for deep links. `public/_headers` sets `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY` and immutable caching for `/assets/*`. Checks after deploy: `curl -sI https://app.example.com/api/projects` is a `401` JSON from the Worker; `curl -sI https://app.example.com/p/x/overview` is `200 text/html`.
+
+## Hosted SDK script (T31)
+
+`vite.config.ts` copies `packages/sdk-web/dist/pulse.iife.js` to `dist/sdk/analytics-web-<version>-<sha256 first 8 hex>.iife.js` (any SDK change gets a new name), injects the name as the `SDK_SCRIPT_FILE` global, and serves the same path in `vite dev`. `public/_headers` gives `/sdk/*` an immutable cache and `Access-Control-Allow-Origin: *` (customer sites load it cross-origin). The page's script-tag snippet uses `location.origin + '/sdk/' + SDK_SCRIPT_FILE`. E2E builds need `VITE_INGEST_HOST` set (e.g. in `.env.local`).
 
 ## Observability (T08)
 
