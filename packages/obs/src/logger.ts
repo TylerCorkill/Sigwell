@@ -24,6 +24,10 @@ export interface LogFields {
   op?: string
   dbSizeBytes?: number
   attempt?: number
+  /** T20 `live_upgrade`: result of one /api/live attempt. */
+  outcome?: string
+  /** T20 `live_upgrade`: handler duration in milliseconds. */
+  ms?: number
 }
 
 export interface Logger {
@@ -54,6 +58,8 @@ const ALLOWED = new Set<string>([
   'op',
   'dbSizeBytes',
   'attempt',
+  'outcome',
+  'ms',
 ])
 const TAG_KEYS = ['requestId', 'projectId', 'route', 'errorCode', 'status'] as const
 const MAX_STR = 200

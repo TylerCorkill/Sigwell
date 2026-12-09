@@ -22,6 +22,8 @@ import type { JsonValue } from './json-value'
 
 export * as schemas from './schema'
 export type { JsonValue } from './json-value'
+export { LIVE_CLOSE } from './live-protocol'
+export type { LiveCloseCode, LiveErrorFrame } from './live-protocol'
 
 // ---------------------------------------------------------------------------
 // Shared (hand-written: JSON Schema types these as plain `string`)

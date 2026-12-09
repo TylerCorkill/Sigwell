@@ -1,9 +1,11 @@
 // Live WebSocket protocol v1, DO side (T15): constants, types and client-frame parsing. Pure.
 import type { LiveEvent } from '@analytics/spec'
+// Subpath import: keeps the TypeBox validators of the spec index out of the DO bundle.
+import { LIVE_CLOSE } from '@analytics/spec/live-protocol'
 
-export const CLOSE_EXPIRED = 4000
-export const CLOSE_REVOKED = 4003
-export const CLOSE_INTERNAL = 1011
+export const CLOSE_EXPIRED = LIVE_CLOSE.sessionExpired
+export const CLOSE_REVOKED = LIVE_CLOSE.forbidden
+export const CLOSE_INTERNAL = LIVE_CLOSE.internal
 
 export const MAX_FRAME_BYTES = 4096
 export const MAX_CHANNELS = 50
