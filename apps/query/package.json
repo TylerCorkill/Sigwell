@@ -8,6 +8,10 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "dev": "wrangler dev --persist-to ../../.wrangler/state",
+    "cf-typegen": "wrangler types",
+    "deploy:preview": "wrangler deploy --env preview",
+    "deploy:production": "wrangler deploy --env production"
   }
 }

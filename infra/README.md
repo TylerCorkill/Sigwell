@@ -1,3 +1,96 @@
 # infra
 
-wrangler config, D1 migrations (`migrations/`) and `r2-lifecycle.json` go here; see T03 and T07.
+Cloudflare resources, wrangler config and runbook for Pulse (T03). D1 migrations live in `migrations/` (T07 adds the SQL).
+
+## Status: placeholders, nothing is provisioned yet
+
+This repo was built without access to a Cloudflare account. Every id in the wrangler files is a placeholder, and the `routes` entries are commented out (`# TODO(T03): enable once the real domain zone exists`). The domain is still the placeholder `example.com`. Config parses and `wrangler deploy --dry-run` passes for both Workers in `preview` and `production`; local dev works.
+
+### Needs account (checklist, in order)
+
+- [ ] Owner: Cloudflare account on the **Free** plan; you are a member (Super Administrator) or the owner runs `wrangler login`. No payment method, Workers plan stays Free. If enabling R2 asks for a card, stop and tell the owner.
+- [ ] Owner: the real domain added as a Free zone, nameservers pointed at Cloudflare.
+- [ ] `pnpm exec wrangler login`, then `bash scripts/cf-bootstrap.sh` (creates `pulse-events`, `pulse-events-preview`, `pulse-meta`, `pulse-meta-preview`, applies lifecycle, creates Pages project `pulse-dashboard`). Re-run it: exits 0, no changes.
+- [ ] Paste the printed D1 ids into `apps/collector/wrangler.toml` and `apps/query/wrangler.toml` (`[env.preview]`, `[env.production]`, all `database_id` lines marked `TODO(T03)`).
+- [ ] Put the real account id (`wrangler whoami`; not secret) in `CF_ACCOUNT_ID` in all three blocks of `apps/query/wrangler.toml`.
+- [ ] Replace `example.com` with the real domain in both `wrangler.toml` files (`APP_ORIGIN`, commented `routes`, `zone_name`) and in this README, then uncomment the `routes` lines. `grep -rn "example.com" apps/*/wrangler.toml infra/README.md` must return nothing.
+- [ ] Verify `wrangler r2 bucket lifecycle list pulse-events` (and `pulse-events-preview`) shows the three rules; `wrangler r2 bucket dev-url get <bucket>` reports disabled; no custom domain on the buckets.
+- [ ] Create the `CF_AE_API_TOKEN` token (below) and set all secrets (below).
+- [ ] Deploy in order (below), then deploy the Pages placeholder and add Pages custom domains.
+- [ ] Cloudflare Access on previews (owner does Zero Trust onboarding; skip if it requires a card).
+- [ ] Run the production and preview curl checks from the T03 ticket.
+
+## Resources
+
+| Resource                | Binding               | dev (local)                                               | preview                                                   | production                                            |
+| ----------------------- | --------------------- | --------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| Collector Worker        | -                     | `pulse-collector-dev` on `localhost:8787`                 | `pulse-collector-preview` on `ingest-preview.example.com` | `pulse-collector` on `ingest.example.com`             |
+| Query Worker            | -                     | `pulse-query-dev` on `localhost:8788`                     | `pulse-query-preview` on `app-preview.example.com/api/*`  | `pulse-query` on `app.example.com/api/*`              |
+| R2 bucket (private)     | `EVENTS_BUCKET`       | `pulse-events-dev` (local only)                           | `pulse-events-preview`                                    | `pulse-events`                                        |
+| Durable Object          | `LIVE_DO` -> `LiveDO` | collector `script_name = pulse-query-dev`                 | `pulse-query-preview`                                     | `pulse-query`                                         |
+| Analytics Engine        | `EVENTS_AE`           | `pulse_events_dev`                                        | `pulse_events_preview`                                    | `pulse_events`                                        |
+| D1 database             | `DB`                  | `pulse-meta-dev` (`00000000-0000-0000-0000-000000000000`) | `pulse-meta-preview`, id: **TODO (bootstrap)**            | `pulse-meta`, id: **TODO (bootstrap)**                |
+| Rate limiter, collector | `INGEST_RATE_LIMITER` | ns `9001`                                                 | ns `1101`                                                 | ns `1001` (600 / 60 s, placeholder, T13)              |
+| Rate limiter, query     | `API_RATE_LIMITER`    | ns `9002`                                                 | ns `1102`                                                 | ns `1002` (300 / 60 s, placeholder, T17/T19)          |
+| Pages project           | -                     | Vite on `localhost:5173`                                  | branch `preview` -> `app-preview.example.com`             | `pulse-dashboard`, branch `main` -> `app.example.com` |
+
+Rate-limit namespace ids are arbitrary and only need to be unique within the Cloudflare account. AE datasets are created on first `writeDataPoint`. Top-level wrangler config (no `--env`) is **dev**; never run `wrangler deploy` without `--env` (use `pnpm --filter @analytics/<app> deploy:preview` / `deploy:production`). Bindings are not inherited by `[env.*]`, so each env repeats them.
+
+Account id: **TODO (`wrangler whoami`)**. `app.` routing option in use: **Worker route `app.example.com/api/*` (not yet verified)**; fallback if it does not win over Pages: a Pages Function `apps/dashboard/functions/api/[[path]].ts` forwarding to a service binding `QUERY` -> `pulse-query`.
+
+## Local development
+
+Supported: macOS, Linux, Windows via WSL (scripts need `sh`). Ports **8787, 8788, 9229, 9230 must be free**; a Worker on any other port is a setup error (stop the other process and restart).
+
+```sh
+pnpm dev:workers     # query on 8788, collector on 8787, shared state in .wrangler/state
+curl localhost:8787/healthz
+curl localhost:8788/api/healthz
+curl localhost:8787/healthz/do   # {"ok":true,"do":"pong"} via the wrangler dev registry
+```
+
+`PULSE_PERSIST_DIR=.wrangler/e2e-state pnpm dev:workers` uses another state dir (relative to repo root, or absolute). Per-app `pnpm --filter @analytics/<app> dev` always uses `../../.wrangler/state`. Local D1 commands need the same flag, e.g. `wrangler d1 migrations apply pulse-meta-dev --local -c apps/query/wrangler.toml --persist-to .wrangler/state`.
+
+Note: `dev:workers` starts the collector 6 s after the query Worker. Starting both `wrangler dev` processes at the same instant against a fresh shared state dir makes miniflare's shared SQLite files collide (`SQLITE_BUSY`) and one process dies. The two processes are still separate (no multi-config `-c a -c b`).
+
+Secrets locally: copy `apps/<app>/.dev.vars.example` to `.dev.vars` (gitignored). Empty values are fine for the stubs.
+
+## Secrets
+
+Never put secret values in the repo. Set with `wrangler secret put <NAME> --env <preview|production> -c apps/<app>/wrangler.toml`.
+
+| Secret                                                      | Worker           | Value now                         | Real value set by  |
+| ----------------------------------------------------------- | ---------------- | --------------------------------- | ------------------ |
+| `CLERK_JWT_KEY`, `CLERK_SECRET_KEY`, `CLERK_WEBHOOK_SECRET` | query            | literal `unset`                   | T17                |
+| `SENTRY_DSN`                                                | collector, query | literal `unset`                   | T08                |
+| `CF_AE_API_TOKEN`                                           | query            | real token (name `pulse-ae-read`) | this runbook, once |
+
+Creating `CF_AE_API_TOKEN`: dashboard -> My Profile -> API Tokens -> Create Token -> Custom token, name `pulse-ae-read`, permission _Account -> Account Analytics -> Read_ only, resources _Include -> this account_, no IP filter, no TTL. Pipe the value straight into `wrangler secret put CF_AE_API_TOKEN` for both envs (same token is fine). If lost, roll it in the dashboard and put it again.
+
+## Deploy order
+
+Query before collector (the collector's `LIVE_DO` binding points at the query Worker's class):
+
+```sh
+pnpm exec wrangler deploy --env production -c apps/query/wrangler.toml
+pnpm exec wrangler deploy --env production -c apps/collector/wrangler.toml
+# same with --env preview
+pnpm exec wrangler pages deploy infra/pages-placeholder --project-name pulse-dashboard --branch main
+pnpm exec wrangler pages deploy infra/pages-placeholder --project-name pulse-dashboard --branch preview
+```
+
+## Domains
+
+- `ingest.example.com` / `ingest-preview.example.com`: Worker custom domains (wrangler creates DNS on deploy once `routes` is enabled).
+- `app.example.com`: Pages custom domain on `pulse-dashboard` (dashboard -> Workers & Pages -> Custom domains) plus the query Worker route `app.example.com/api/*`.
+- `app-preview.example.com`: add as a Pages custom domain, then edit its DNS CNAME target to `preview.pulse-dashboard.pages.dev`, proxied. Plus route `app-preview.example.com/api/*`.
+- `clerk.example.com` DNS is T17.
+- Buckets stay private: do not enable the `r2.dev` URL or attach a custom domain to a bucket.
+
+## Cloudflare Access (preview only)
+
+One Access application for `app-preview.example.com` and `*.pulse-dashboard.pages.dev`, policy Allow / Emails / owner's login email. The owner does Zero Trust onboarding. If it needs a payment method, skip it and note here: "previews protected only by Clerk sign-in". `ingest-preview` stays public. Production has no Access.
+
+## R2 lifecycle
+
+`r2-lifecycle.json`: `incoming/` deleted after 30 d, `rejected/` after 90 d, abort multipart after 7 d. `archive/` is kept forever. Applied by the bootstrap script with `wrangler r2 bucket lifecycle set` (available in the pinned wrangler 4.x).
