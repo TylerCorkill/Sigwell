@@ -52,6 +52,7 @@ function info(rateTier: RateTier): WriteKeyInfo {
     expiresAt: null,
     revokedAt: null,
     rateTier,
+    hmacSecret: 'a'.repeat(64),
   }
 }
 

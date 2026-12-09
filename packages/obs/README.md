@@ -21,7 +21,7 @@ export default Sentry.withSentry((env) => sentryOptions(env, 'collector'), handl
 
 Rules the logger enforces:
 
-- **Allowlist.** Only the keys of `LogFields` are logged: `requestId route method status durationMs projectId writeKeyId batchKey clerkUserId events accepted rejected bytes isNew errorCode engine op dbSizeBytes attempt outcome ms consentDropped rejectCodes r2Ms doMs gzBytes sink object error` (`outcome ms` added by T20, the last eight by T11). Any other key is dropped, and one `"dropped log fields"` warn per call lists the dropped key _names_ (never values).
+- **Allowlist.** Only the keys of `LogFields` are logged: `requestId route method status durationMs projectId writeKeyId batchKey clerkUserId events accepted rejected bytes isNew errorCode engine op dbSizeBytes attempt outcome ms consentDropped rejectCodes r2Ms doMs gzBytes sink object error reason failed total` (`outcome ms` added by T20, `consentDropped` through `error` by T11, `reason failed total` by T12). Any other key is dropped, and one `"dropped log fields"` warn per call lists the dropped key _names_ (never values).
 - Strings longer than 200 chars are cut to 200 plus `…`. Objects and arrays for an allowed key are `JSON.stringify`'d, then cut the same way. A non-string `msg` goes through `String(msg)`.
 - Every line carries `service`, `env` and `requestId` (if set).
 - **`msg` is a fixed string written by us** (`"batch accepted"`), never interpolated with request data. Put variable data in fields.

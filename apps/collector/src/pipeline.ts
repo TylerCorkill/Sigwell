@@ -84,6 +84,7 @@ export function createPipeline(sinks: EventSink[]): RunPipeline {
       rows: normalised.rows,
       quarantined: normalised.quarantined,
       gzRows,
+      hmacSecret: input.key.hmacSecret,
     }
 
     let isNew = false

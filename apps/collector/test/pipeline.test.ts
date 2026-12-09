@@ -34,6 +34,7 @@ const WKEY: WriteKeyInfo = {
   expiresAt: null,
   revokedAt: null,
   rateTier: 'standard',
+  hmacSecret: 'a'.repeat(64),
 }
 
 function input(batch: unknown[], extra: Json = {}): BatchInput {
