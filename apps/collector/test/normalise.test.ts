@@ -37,6 +37,7 @@ function keyFor(stored: Json, kind: 'write' | 'server' = 'write'): WriteKeyInfo 
     allowedOrigins: [],
     expiresAt: null,
     revokedAt: null,
+    rateTier: 'standard',
   }
 }
 
@@ -73,6 +74,7 @@ const BASE_KEY: WriteKeyInfo = {
   allowedOrigins: [],
   expiresAt: null,
   revokedAt: null,
+  rateTier: 'standard',
 }
 
 /** A small valid batch input; items can be overridden. */
