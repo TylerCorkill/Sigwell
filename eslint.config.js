@@ -15,6 +15,7 @@ export default tseslint.config(
       '**/.wrangler/**',
       '**/target/**',
       '**/pkg/**',
+      '**/pkg-debug/**',
       'app/**',
     ],
   },

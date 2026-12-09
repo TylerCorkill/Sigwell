@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Pulse charts demo (T23)</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 24px;
+        color: #1c1c1a;
+      }
+      #chart-wrap {
+        width: 480px;
+        max-width: 100%;
+        border: 1px solid #e2e2dc;
+      }
+      #chart-small {
+        width: 240px;
+        margin-top: 12px;
+        border: 1px solid #e2e2dc;
+      }
+      button {
+        margin: 8px 8px 0 0;
+      }
+      code {
+        background: #f0f0ea;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pulse charts: renderer shell</h1>
+    <p>
+      Test pattern: clear <code>#fafaf8</code>, one rect <code>#257de0</code> over the middle half
+      of the plot. Try <code>?renderer=webgpu</code>, <code>?renderer=webgl2</code>,
+      <code>?renderer=none</code>.
+    </p>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

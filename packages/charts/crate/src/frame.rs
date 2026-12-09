@@ -1,0 +1,331 @@
+//! Scene state, layout and the render-on-demand flags. No wasm types here, so it is `cargo test`able.
+
+use crate::scale::{LinearScale, LogScale};
+use crate::ticks::{ticks_linear, ticks_log, ticks_time};
+use serde::{Deserialize, Serialize};
+
+pub const MAX_BUFFER_PX: u32 = 4096;
+pub const MARGIN_TOP: f64 = 8.0;
+pub const MARGIN_RIGHT: f64 = 8.0;
+pub const MARGIN_BOTTOM: f64 = 24.0;
+pub const MARGIN_LEFT: f64 = 48.0;
+
+pub const CLEAR_RGBA: [f32; 4] = [250.0 / 255.0, 250.0 / 255.0, 248.0 / 255.0, 1.0]; // #fafaf8
+pub const TEST_RECT_RGBA: [f32; 4] = [37.0 / 255.0, 125.0 / 255.0, 224.0 / 255.0, 1.0]; // #257de0
+
+// ---- ChartSpec (mirrors src/types.ts) -----------------------------------------
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Line,
+    Area,
+    Bar,
+    StackedBar,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum XType {
+    Time,
+    Linear,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum YType {
+    Linear,
+    Log,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct XSpec {
+    #[serde(rename = "type")]
+    pub ty: XType,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct YSpec {
+    #[serde(rename = "type")]
+    pub ty: YType,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartSpec {
+    pub kind: Kind,
+    pub x: XSpec,
+    pub y: YSpec,
+    #[serde(default)]
+    pub y_format: Option<String>,
+    #[serde(default)]
+    pub aria_label: String,
+}
+
+// ---- Layout ----------------------------------------------------------------------
+
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct Tick {
+    pub value: f64,
+    /// CSS px relative to the canvas top-left, y growing downward.
+    pub px: f64,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct AxisLayout {
+    pub domain: [f64; 2],
+    pub ticks: Vec<Tick>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Layout {
+    pub plot: Rect,
+    pub x: AxisLayout,
+    pub y: AxisLayout,
+}
+
+pub fn plot_rect(css_w: f64, css_h: f64) -> Rect {
+    Rect {
+        x: MARGIN_LEFT,
+        y: MARGIN_TOP,
+        w: (css_w - MARGIN_LEFT - MARGIN_RIGHT).max(0.0),
+        h: (css_h - MARGIN_TOP - MARGIN_BOTTOM).max(0.0),
+    }
+}
+
+/// Domains are `(0, 1)` on both axes until T24/T25 provide data extents.
+pub fn compute_layout(css_w: f64, css_h: f64, spec: Option<&ChartSpec>) -> Layout {
+    let plot = plot_rect(css_w, css_h);
+    let x_target = ((plot.w / 90.0).floor() as u32).max(2);
+    let y_target = ((plot.h / 50.0).floor() as u32).max(2);
+    let (xd, yd) = ((0.0, 1.0), (0.0, 1.0));
+
+    let x_scale = LinearScale::new(xd.0, xd.1, plot.x, plot.x + plot.w);
+    let x_ticks = match spec.map(|s| s.x.ty) {
+        Some(XType::Time) => ticks_time(xd.0, xd.1, x_target),
+        _ => ticks_linear(xd.0, xd.1, x_target),
+    }
+    .into_iter()
+    .map(|v| Tick {
+        value: v,
+        px: x_scale.map(v),
+    })
+    .collect();
+
+    let y_ticks = if spec.map(|s| s.y.ty) == Some(YType::Log) {
+        let s = LogScale {
+            d0: yd.0,
+            d1: yd.1,
+            r0: plot.y + plot.h,
+            r1: plot.y,
+        };
+        ticks_log(yd.0, yd.1)
+            .into_iter()
+            .map(|v| Tick {
+                value: v,
+                px: s.map(v),
+            })
+            .collect()
+    } else {
+        let s = LinearScale::new(yd.0, yd.1, plot.y + plot.h, plot.y);
+        ticks_linear(yd.0, yd.1, y_target)
+            .into_iter()
+            .map(|v| Tick {
+                value: v,
+                px: s.map(v),
+            })
+            .collect()
+    };
+
+    Layout {
+        plot,
+        x: AxisLayout {
+            domain: [xd.0, xd.1],
+            ticks: x_ticks,
+        },
+        y: AxisLayout {
+            domain: [yd.0, yd.1],
+            ticks: y_ticks,
+        },
+    }
+}
+
+/// Drawing-buffer size in physical px for a CSS size, capped at `MAX_BUFFER_PX` per side.
+pub fn buffer_px(css_w: f64, css_h: f64, dpr: f64) -> (u32, u32) {
+    let f = |v: f64| ((v * dpr).round().max(1.0) as u32).min(MAX_BUFFER_PX);
+    (f(css_w), f(css_h))
+}
+
+/// Uniform block of the test-rect pipeline: `v[0]` = clip-space rect (x0, y0, x1, y1) covering the
+/// middle 50% of the plot rect, `v[1]` = premultiplied colour.
+pub fn test_rect_uniforms(css_w: f64, css_h: f64, plot: Rect) -> [f32; 16] {
+    let to_clip_x = |px: f64| (px / css_w * 2.0 - 1.0) as f32;
+    let to_clip_y = |py: f64| (1.0 - py / css_h * 2.0) as f32;
+    let (x0, x1) = (plot.x + 0.25 * plot.w, plot.x + 0.75 * plot.w);
+    let (y0, y1) = (plot.y + 0.25 * plot.h, plot.y + 0.75 * plot.h);
+    let mut u = [0.0f32; 16];
+    u[0] = to_clip_x(x0);
+    u[1] = to_clip_y(y0);
+    u[2] = to_clip_x(x1);
+    u[3] = to_clip_y(y1);
+    u[4..8].copy_from_slice(&TEST_RECT_RGBA);
+    u
+}
+
+// ---- dirty flag / frame scheduling ---------------------------------------------------
+
+/// Render-on-demand bookkeeping. At most one frame is pending; nothing re-arms itself.
+#[derive(Default, Debug)]
+pub struct FrameState {
+    pub dirty: bool,
+    pub frame_pending: bool,
+    pub frames_drawn: u32,
+}
+
+impl FrameState {
+    /// Anything that changes the picture. Returns true when the caller must schedule a RAF.
+    pub fn invalidate(&mut self) -> bool {
+        self.dirty = true;
+        self.want_frame()
+    }
+
+    /// True (and marks pending) when a RAF must be scheduled now.
+    pub fn want_frame(&mut self) -> bool {
+        if self.frame_pending {
+            return false;
+        }
+        self.frame_pending = true;
+        true
+    }
+
+    /// RAF fired. Returns true when the caller should draw. `hidden` pages skip the draw and stay dirty.
+    pub fn on_frame(&mut self, hidden: bool) -> bool {
+        self.frame_pending = false;
+        if !self.dirty || hidden {
+            return false;
+        }
+        self.dirty = false;
+        self.frames_drawn += 1;
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_frame_per_burst_and_idle_is_zero() {
+        let mut f = FrameState::default();
+        assert!(f.invalidate()); // first change schedules a RAF
+        assert!(!f.invalidate()); // second change in the same tick does not
+        assert!(!f.invalidate());
+        assert!(f.on_frame(false));
+        assert_eq!(f.frames_drawn, 1);
+        // idle: a stray RAF draws nothing
+        assert!(!f.on_frame(false));
+        assert_eq!(f.frames_drawn, 1);
+        // new change schedules again
+        assert!(f.invalidate());
+        assert!(f.on_frame(false));
+        assert_eq!(f.frames_drawn, 2);
+    }
+
+    #[test]
+    fn hidden_page_skips_draw_but_stays_dirty() {
+        let mut f = FrameState::default();
+        f.invalidate();
+        assert!(!f.on_frame(true));
+        assert!(f.dirty && !f.frame_pending);
+        assert_eq!(f.frames_drawn, 0);
+        // visible again: caller requests a frame because dirty
+        assert!(f.want_frame());
+        assert!(f.on_frame(false));
+        assert_eq!(f.frames_drawn, 1);
+    }
+
+    #[test]
+    fn buffer_is_capped_per_side() {
+        assert_eq!(buffer_px(300.0, 200.0, 2.0), (600, 400));
+        assert_eq!(buffer_px(300.4, 200.0, 1.5), (451, 300));
+        assert_eq!(buffer_px(3000.0, 200.0, 2.0), (4096, 400));
+        assert_eq!(buffer_px(0.0, 0.0, 1.0), (1, 1));
+    }
+
+    #[test]
+    fn layout_before_data() {
+        let l = compute_layout(400.0, 260.0, None);
+        assert_eq!(
+            l.plot,
+            Rect {
+                x: 48.0,
+                y: 8.0,
+                w: 344.0,
+                h: 228.0
+            }
+        );
+        assert_eq!(l.x.domain, [0.0, 1.0]);
+        assert_eq!(l.y.domain, [0.0, 1.0]);
+        // y: floor(228/50) = 4 -> step 0.25*... ticks_linear(0,1,4): 0.25 -> 0,.25,.5,.75,1
+        let ys: Vec<f64> = l.y.ticks.iter().map(|t| t.value).collect();
+        assert_eq!(ys, vec![0.0, 0.25, 0.5, 0.75, 1.0]);
+        // y px grows downward: value 0 at the bottom of the plot, 1 at the top
+        assert_eq!(l.y.ticks[0].px, 8.0 + 228.0);
+        assert_eq!(l.y.ticks[4].px, 8.0);
+        assert_eq!(l.x.ticks[0].px, 48.0);
+    }
+
+    #[test]
+    fn time_axis_has_single_tick_at_zero() {
+        let spec: ChartSpec = ChartSpec {
+            kind: Kind::Line,
+            x: XSpec { ty: XType::Time },
+            y: YSpec {
+                ty: YType::Linear,
+                min: None,
+                max: None,
+            },
+            y_format: None,
+            aria_label: String::new(),
+        };
+        let l = compute_layout(400.0, 260.0, Some(&spec));
+        assert_eq!(
+            l.x.ticks,
+            vec![Tick {
+                value: 0.0,
+                px: 48.0
+            }]
+        );
+    }
+
+    #[test]
+    fn tiny_canvas_does_not_go_negative() {
+        let l = compute_layout(10.0, 10.0, None);
+        assert_eq!((l.plot.w, l.plot.h), (0.0, 0.0));
+        assert!(l.y.ticks.len() >= 1);
+    }
+
+    #[test]
+    fn test_rect_is_middle_half_of_plot() {
+        let plot = plot_rect(400.0, 260.0); // x 48..392, y 8..236
+        let u = test_rect_uniforms(400.0, 260.0, plot);
+        let (x0, x1) = (48.0 + 86.0, 48.0 + 258.0); // 134 .. 306 px
+        assert!((u[0] as f64 - (x0 / 400.0 * 2.0 - 1.0)).abs() < 1e-6);
+        assert!((u[2] as f64 - (x1 / 400.0 * 2.0 - 1.0)).abs() < 1e-6);
+        let (y0, y1) = (8.0 + 57.0, 8.0 + 171.0);
+        assert!((u[1] as f64 - (1.0 - y0 / 260.0 * 2.0)).abs() < 1e-6);
+        assert!((u[3] as f64 - (1.0 - y1 / 260.0 * 2.0)).abs() < 1e-6);
+        assert!(u[1] > u[3]); // clip +1 is the top
+        assert_eq!(&u[4..8], &TEST_RECT_RGBA);
+    }
+}
