@@ -16,7 +16,9 @@
     "deploy:production": "wrangler deploy --env production --var SENTRY_RELEASE:${GITHUB_SHA:-local}"
   },
   "dependencies": {
+    "@analytics/auth": "workspace:*",
     "@analytics/db": "workspace:*",
+    "@analytics/http": "workspace:*",
     "@analytics/obs": "workspace:*",
     "@sentry/cloudflare": "^10"
   },

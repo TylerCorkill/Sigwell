@@ -1,5 +1,13 @@
 import * as Sentry from '@sentry/cloudflare'
 import { createLogger, sentryDebugAllowed, sentryOptions } from '@analytics/obs'
+import { json, jsonError, Router } from '@analytics/http'
+import {
+  handleClerkWebhook,
+  requireAuth,
+  requireOrigin,
+  WEBHOOK_PATH,
+  type AuthState,
+} from '@analytics/auth'
 
 import { LiveDO as LiveDOBase } from './live/live-do'
 
@@ -11,52 +19,46 @@ export const LiveDO = Sentry.instrumentDurableObjectWithSentry(
 )
 export type LiveDO = LiveDOBase
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  })
-}
+// T17: every /api/* route runs requireOrigin() (global, non-GET) -> requireAuth() (session +
+// per-user rate limit) -> requireRole(min, getProjectId) on project routes. The Clerk webhook is
+// public (Svix signature only). T19/T20/T21/T33 add their routes here with those middleware.
+const app = new Router<Env, AuthState>({
+  // The router turns throws into a 500; Sentry only sees what we hand it.
+  onError: (err) => void Sentry.captureException(err),
+})
 
-function route(request: Request, env: Env): Response {
-  const url = new URL(request.url)
-  if (request.method === 'GET' && url.pathname === '/api/__debug/sentry') {
-    if (!sentryDebugAllowed(request, env)) return json({ error: 'not_found' }, 404)
-    throw new Error('sentry debug')
+app.use(async (ctx, next) => {
+  const log = createLogger({
+    service: 'query',
+    env: ctx.env.ENVIRONMENT,
+    requestId: ctx.requestId,
+  })
+  const started = Date.now()
+  const res = await next()
+  log.info('request', {
+    route: ctx.url.pathname,
+    method: ctx.request.method,
+    status: res.status,
+    durationMs: Date.now() - started,
+  })
+  return res
+})
+app.use(requireOrigin())
+
+app.get('/api/__debug/sentry', (ctx) => {
+  if (!sentryDebugAllowed(ctx.request, ctx.env)) {
+    return jsonError({ status: 404, code: 'not_found', message: 'no route' })
   }
-  if (request.method === 'GET' && url.pathname === '/api/healthz') {
-    return json({ ok: true, service: 'query', env: env.ENVIRONMENT })
-  }
-  return json({ error: 'not_found' }, 404)
-}
+  throw new Error('sentry debug')
+})
+app.get('/api/healthz', (ctx) => json({ ok: true, service: 'query', env: ctx.env.ENVIRONMENT }))
+app.get('/api/me', requireAuth(), (ctx) => json({ ok: true, userId: ctx.state.auth?.userId }))
+app.post(WEBHOOK_PATH, (ctx) =>
+  handleClerkWebhook(ctx.request, ctx.env, ctx.exec as ExecutionContext),
+)
 
 const handler = {
-  async fetch(request, env): Promise<Response> {
-    // T06's router replaces this: it sets ctx.requestId from cf-ray / a UUID.
-    const requestId = request.headers.get('cf-ray') ?? crypto.randomUUID()
-    const log = createLogger({ service: 'query', env: env.ENVIRONMENT, requestId })
-    const started = Date.now()
-    const path = new URL(request.url).pathname
-    try {
-      const res = route(request, env)
-      log.info('request', {
-        route: path,
-        method: request.method,
-        status: res.status,
-        durationMs: Date.now() - started,
-      })
-      return res
-    } catch (err) {
-      // Not log.error(): withSentry captures the rethrown error, so this avoids a duplicate event.
-      log.warn('request threw', {
-        route: path,
-        method: request.method,
-        status: 500,
-        durationMs: Date.now() - started,
-      })
-      throw err
-    }
-  },
+  fetch: (request, env, ctx) => app.fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>
 
 export default Sentry.withSentry((env: Env) => sentryOptions(env, 'query'), handler)
