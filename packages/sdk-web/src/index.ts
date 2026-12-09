@@ -318,7 +318,7 @@ export class Analytics {
         this.retryTimer = null
         void this.pump()
       },
-      Math.max(0, ms),
+      Math.max(0, Math.ceil(ms)), // fractional jitter must not wake us a hair early
     )
   }
 
