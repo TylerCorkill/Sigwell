@@ -1,6 +1,14 @@
 // Emits schema/*.json and generated/validators/*.ts from the TypeBox sources in
 // src/schema/. Run: pnpm --filter @analytics/spec build
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { TSchema } from '@sinclair/typebox'
@@ -117,9 +125,17 @@ function buildSchemaFile(f: FileSpec): Json {
   return out
 }
 
+// Other packages typecheck against these files while `test` re-runs this build (turbo runs
+// tasks in parallel), so never leave a file missing or half-written: skip unchanged files and
+// replace changed ones atomically with a rename.
+const written = new Set<string>()
 const write = (path: string, content: string) => {
+  written.add(path)
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, content)
+  if (existsSync(path) && readFileSync(path, 'utf8') === content) return
+  const tmp = `${path}.${process.pid}.tmp`
+  writeFileSync(tmp, content)
+  renameSync(tmp, path)
 }
 
 for (const f of files) {
@@ -239,7 +255,6 @@ function validatorModule(file: string, source: string, schema: TSchema): string 
 
 const outDir = join(root, 'generated', 'validators')
 mkdirSync(outDir, { recursive: true })
-for (const f of readdirSync(outDir)) rmSync(join(outDir, f)) // drop stale files so renames don't linger
 
 for (const t of targets)
   write(join(outDir, `${t.file}.ts`), validatorModule(t.file, t.source, t.schema))
@@ -248,5 +263,8 @@ write(
   targets.map((t) => `export { check${pascal(t.file)} } from './${t.file}'`).join('\n') +
     "\nexport { checkStoredEvent as checkStoredEventV1 } from './stored-event'\n", // alias named in the T05 text
 )
+
+// drop stale files (after writing the new ones) so renames don't linger
+for (const f of readdirSync(outDir)) if (!written.has(join(outDir, f))) rmSync(join(outDir, f))
 
 console.log(`wrote ${files.length} schemas and ${targets.length} validators`)

@@ -1,5 +1,5 @@
 // Emits generated/validators/*.ts from src/schema.ts. Run: pnpm --filter @analytics/query-spec build
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TypeCompiler } from '@sinclair/typebox/compiler'
@@ -29,5 +29,11 @@ const out = [
 
 const dir = join(root, 'generated', 'validators')
 mkdirSync(dir, { recursive: true })
-writeFileSync(join(dir, 'insights-query.ts'), out)
+// Other packages typecheck against this file while `test` re-runs the build in parallel:
+// skip it when unchanged, else replace it atomically.
+const target = join(dir, 'insights-query.ts')
+if (!existsSync(target) || readFileSync(target, 'utf8') !== out) {
+  writeFileSync(`${target}.${process.pid}.tmp`, out)
+  renameSync(`${target}.${process.pid}.tmp`, target)
+}
 console.log('wrote 1 validator')
