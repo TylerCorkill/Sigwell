@@ -13,5 +13,8 @@
     "cf-typegen": "wrangler types -c wrangler.toml -c ../query/wrangler.toml",
     "deploy:preview": "wrangler deploy --env preview",
     "deploy:production": "wrangler deploy --env production"
+  },
+  "dependencies": {
+    "@analytics/db": "workspace:*"
   }
 }
