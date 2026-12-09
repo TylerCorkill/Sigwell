@@ -24,6 +24,18 @@ export interface LogFields {
   op?: string
   dbSizeBytes?: number
   attempt?: number
+  // T11 collector pipeline
+  consentDropped?: number
+  rejectCodes?: Record<string, number>
+  r2Ms?: number
+  doMs?: number
+  gzBytes?: number
+  /** failing sink: 'r2' | 'live-do' */
+  sink?: string
+  /** failing R2 object: 'incoming' | 'rejected' */
+  object?: string
+  /** String(error) of a swallowed failure; never a payload */
+  error?: string
 }
 
 export interface Logger {
@@ -54,6 +66,14 @@ const ALLOWED = new Set<string>([
   'op',
   'dbSizeBytes',
   'attempt',
+  'consentDropped',
+  'rejectCodes',
+  'r2Ms',
+  'doMs',
+  'gzBytes',
+  'sink',
+  'object',
+  'error',
 ])
 const TAG_KEYS = ['requestId', 'projectId', 'route', 'errorCode', 'status'] as const
 const MAX_STR = 200

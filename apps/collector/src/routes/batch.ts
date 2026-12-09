@@ -177,8 +177,9 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
       origin,
       body,
       oversized,
+      cf: request.cf as IncomingRequestCfProperties | undefined,
     }
-    return deps.runPipeline(input, env, ctx.exec as ExecutionContext)
+    return deps.runPipeline(input, env, ctx.exec as ExecutionContext, { log, logger })
   }
 }
 
