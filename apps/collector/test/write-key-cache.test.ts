@@ -90,7 +90,7 @@ describe('write key cache', () => {
     spy.mockClear()
     await lookupWriteKey(env, 'h1000', () => 1) // newest still cached
     expect(spy).toHaveBeenCalledTimes(0)
-  })
+  }, 30_000) // 1,001 real D1 lookups: slow on CI runners
 })
 
 describe('write key cache: project join', () => {

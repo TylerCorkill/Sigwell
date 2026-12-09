@@ -17,6 +17,7 @@ export default defineConfig(async () => {
     test: {
       include: ['test/**/*.test.ts'],
       setupFiles: ['./test/setup.ts'],
+      testTimeout: 20_000, // real Miniflare D1/R2/DO I/O; CI runners are slower than laptops
     },
   }
 })
