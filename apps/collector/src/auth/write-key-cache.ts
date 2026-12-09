@@ -11,6 +11,7 @@ export interface WriteKeyInfo {
   allowedOrigins: string[] // [] = any origin
   expiresAt: number | null // epoch ms
   revokedAt: number | null // epoch ms
+  hmacSecret: string // projects.hmac_secret (T12). Never log, return or store it.
 }
 
 /** A row that exists but violates the schema contract: fail closed (401) and log. */
@@ -59,8 +60,11 @@ async function queryKey(env: Pick<Env, 'DB'>, hash: string): Promise<CachedKey> 
       'k.expires_at',
       'k.revoked_at',
       'p.ingest_rate_tier',
+      'p.hmac_secret',
     ])
     .where('k.hash', '=', hash)
+    // Soft-deleted project -> not found (401). pat rows have no project (p.* NULL) and pass.
+    .where('p.deleted_at', 'is', null)
     .limit(1)
     .executeTakeFirst()
   if (!row) return null
@@ -77,6 +81,7 @@ async function queryKey(env: Pick<Env, 'DB'>, hash: string): Promise<CachedKey> 
     expiresAt: row.expires_at,
     revokedAt: row.revoked_at,
     rateTier: row.ingest_rate_tier ?? 'standard', // NULL only for pat rows (no project)
+    hmacSecret: row.hmac_secret ?? '', // NULL only for pat rows
   }
 }
 

@@ -40,6 +40,13 @@ export interface LogFields {
   object?: string
   /** String(error) of a swallowed failure; never a payload */
   error?: string
+  // T12 collector AE writer
+  /** why a sink wrote nothing, e.g. 'hmac_key_invalid' */
+  reason?: string
+  /** rows/points that failed */
+  failed?: number
+  /** rows attempted */
+  total?: number
 }
 
 export interface Logger {
@@ -80,6 +87,9 @@ const ALLOWED = new Set<string>([
   'sink',
   'object',
   'error',
+  'reason',
+  'failed',
+  'total',
 ])
 const TAG_KEYS = ['requestId', 'projectId', 'route', 'errorCode', 'status'] as const
 const MAX_STR = 200

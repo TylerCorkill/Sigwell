@@ -76,6 +76,7 @@ describe('write key cache', () => {
       expiresAt: 9_999_999_999_999,
       revokedAt: null,
       rateTier: 'standard',
+      hmacSecret: 'a'.repeat(64),
     })
   })
 
@@ -89,5 +90,21 @@ describe('write key cache', () => {
     spy.mockClear()
     await lookupWriteKey(env, 'h1000', () => 1) // newest still cached
     expect(spy).toHaveBeenCalledTimes(0)
+  })
+})
+
+describe('write key cache: project join', () => {
+  it('maps projects.hmac_secret', async () => {
+    const info = await lookupWriteKey(env, await sha256Hex(WRITE_KEY))
+    expect(info).toMatchObject({ hmacSecret: 'a'.repeat(64) })
+  })
+
+  it('soft-deleted project: key not found (401) once the cache TTL has passed', async () => {
+    let t = 1_000_000
+    const app = makeApp(fakePipeline().run, () => t)
+    expect((await app(req())).status).toBe(200)
+    await env.DB.prepare('UPDATE projects SET deleted_at = ?').bind(t).run()
+    t += 60_000
+    expect((await app(req())).status).toBe(401)
   })
 })

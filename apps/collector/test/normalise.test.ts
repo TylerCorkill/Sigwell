@@ -38,6 +38,7 @@ function keyFor(stored: Json, kind: 'write' | 'server' = 'write'): WriteKeyInfo 
     expiresAt: null,
     revokedAt: null,
     rateTier: 'standard',
+    hmacSecret: 'a'.repeat(64),
   }
 }
 
@@ -75,6 +76,7 @@ const BASE_KEY: WriteKeyInfo = {
   expiresAt: null,
   revokedAt: null,
   rateTier: 'standard',
+  hmacSecret: 'a'.repeat(64),
 }
 
 /** A small valid batch input; items can be overridden. */

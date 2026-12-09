@@ -13,6 +13,8 @@ export interface SinkBatch {
   quarantined: QuarantinedEvent[]
   /** gzip NDJSON of `rows` */
   gzRows: Uint8Array
+  /** projects.hmac_secret (64 hex chars) for the AE distinctIdHash. Never log it. */
+  hmacSecret: string
 }
 
 export type SinkResult =
