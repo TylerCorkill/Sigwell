@@ -1,4 +1,6 @@
-import { json, Router } from '@analytics/http'
+import * as Sentry from '@sentry/cloudflare'
+import { createLogger, sentryDebugAllowed, sentryOptions } from '@analytics/obs'
+import { json, jsonError, Router } from '@analytics/http'
 import {
   handleClerkWebhook,
   requireAuth,
@@ -7,20 +9,56 @@ import {
   type AuthState,
 } from '@analytics/auth'
 
-export { LiveDO } from './live-do'
+import { LiveDO as LiveDOBase } from './live/live-do'
 
-// Every /api/* route: requireOrigin() (global, non-GET) -> requireAuth() (session + per-user rate limit)
-// -> requireRole(min, getProjectId) on project routes. The webhook is public (Svix signature only).
-// T19/T20/T21/T33 add their routes here with those middleware.
-const app = new Router<Env, AuthState>()
+// T08: Sentry wrapper around the T14 LiveDO class. Keep the exported name `LiveDO`
+// (the DO migration in wrangler.toml references it).
+export const LiveDO = Sentry.instrumentDurableObjectWithSentry(
+  (env: Env) => sentryOptions(env, 'live-do'),
+  LiveDOBase,
+)
+export type LiveDO = LiveDOBase
+
+// T17: every /api/* route runs requireOrigin() (global, non-GET) -> requireAuth() (session +
+// per-user rate limit) -> requireRole(min, getProjectId) on project routes. The Clerk webhook is
+// public (Svix signature only). T19/T20/T21/T33 add their routes here with those middleware.
+const app = new Router<Env, AuthState>({
+  // The router turns throws into a 500; Sentry only sees what we hand it.
+  onError: (err) => void Sentry.captureException(err),
+})
+
+app.use(async (ctx, next) => {
+  const log = createLogger({
+    service: 'query',
+    env: ctx.env.ENVIRONMENT,
+    requestId: ctx.requestId,
+  })
+  const started = Date.now()
+  const res = await next()
+  log.info('request', {
+    route: ctx.url.pathname,
+    method: ctx.request.method,
+    status: res.status,
+    durationMs: Date.now() - started,
+  })
+  return res
+})
 app.use(requireOrigin())
 
-app.get('/api/healthz', () => json({ ok: true, service: 'query' }))
+app.get('/api/__debug/sentry', (ctx) => {
+  if (!sentryDebugAllowed(ctx.request, ctx.env)) {
+    return jsonError({ status: 404, code: 'not_found', message: 'no route' })
+  }
+  throw new Error('sentry debug')
+})
+app.get('/api/healthz', (ctx) => json({ ok: true, service: 'query', env: ctx.env.ENVIRONMENT }))
 app.get('/api/me', requireAuth(), (ctx) => json({ ok: true, userId: ctx.state.auth?.userId }))
 app.post(WEBHOOK_PATH, (ctx) =>
   handleClerkWebhook(ctx.request, ctx.env, ctx.exec as ExecutionContext),
 )
 
-export default {
+const handler = {
   fetch: (request, env, ctx) => app.fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>
+
+export default Sentry.withSentry((env: Env) => sentryOptions(env, 'query'), handler)

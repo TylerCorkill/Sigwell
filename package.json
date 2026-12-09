@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9",
+    "@sentry/cli": "^4",
     "concurrently": "^9.2.5",
     "eslint": "^9",
     "eslint-config-prettier": "^10",

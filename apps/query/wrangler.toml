@@ -10,6 +10,17 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Source maps: emitted into --outdir for sentry-cli (T08) and uploaded to Cloudflare (not public).
+upload_source_maps = true
+
+# Workers Logs (T08). Not inherited by [env.*]: repeated per env.
+# invocation_logs = false: the automatic per-request log can carry headers / the cf object (client IP). Our own structured line (packages/obs) replaces it.
+[observability]
+enabled = true
+head_sampling_rate = 1 # log every invocation; ~6K requests/day (doc 00 s8)
+[observability.logs]
+invocation_logs = false
+
 [dev]
 port = 8788
 inspector_port = 9230
@@ -58,6 +69,12 @@ CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with rea
 AE_DATASET = "pulse_events_preview"
 CLERK_PUBLISHABLE_KEY = "pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk" # TODO(T17): replace with the Clerk dev instance publishable key (not secret)
 
+[env.preview.observability]
+enabled = true
+head_sampling_rate = 1
+[env.preview.observability.logs]
+invocation_logs = false
+
 [[env.preview.r2_buckets]]
 binding = "EVENTS_BUCKET"
 bucket_name = "pulse-events-preview"
@@ -93,6 +110,12 @@ APP_ORIGIN = "https://app.example.com"
 CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
 AE_DATASET = "pulse_events"
 CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuZXhhbXBsZS5jb20k" # TODO(T17): replace with the Clerk production publishable key (not secret)
+
+[env.production.observability]
+enabled = true
+head_sampling_rate = 1
+[env.production.observability.logs]
+invocation_logs = false
 
 [[env.production.r2_buckets]]
 binding = "EVENTS_BUCKET"

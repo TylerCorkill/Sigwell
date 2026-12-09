@@ -12,3 +12,4 @@ packages/spec/examples
 .claude/worktrees
 worker-configuration.d.ts
 packages/spec/test/fixtures
+dist-deploy
