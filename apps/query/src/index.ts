@@ -1,4 +1,4 @@
-export { LiveDO } from './live-do'
+export { LiveDO } from './live/live-do'
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
