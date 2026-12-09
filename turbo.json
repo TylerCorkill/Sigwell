@@ -51,6 +51,19 @@
     },
     "@analytics/query-spec#lint": {
       "dependsOn": ["build"]
+    },
+    "@analytics/collector#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/query/src/**",
+        "$TURBO_ROOT$/apps/query/worker-configuration.d.ts",
+        "$TURBO_ROOT$/apps/query/package.json"
+      ],
+      "outputs": ["*.tsbuildinfo"]
+    },
+    "@analytics/sdk-web#test": {
+      "dependsOn": ["^build", "build"]
     }
   }
 }

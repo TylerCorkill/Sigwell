@@ -100,6 +100,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261207.1
         version: 5.20261207.1
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
