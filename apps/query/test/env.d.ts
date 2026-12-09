@@ -5,3 +5,9 @@ interface ImportMeta {
     options: { query: string; import: string; eager: true },
   ): Record<string, unknown>
 }
+
+declare namespace Cloudflare {
+  interface Env {
+    TEST_MIGRATIONS: import('@cloudflare/vitest-pool-workers').D1Migration[]
+  }
+}

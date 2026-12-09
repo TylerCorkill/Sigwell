@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config'
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig(async () => {
-  // T21: the project/member/key tests need the real D1 schema.
+  // T19/T21: route tests need the real D1 schema (members/projects/api_keys).
   const migrations = await readD1Migrations(path.join(here, '../../infra/migrations'))
   return {
     plugins: [

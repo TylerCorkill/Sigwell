@@ -40,7 +40,7 @@ importers:
         version: 8.75.0(eslint@9.39.5)(typescript@5.9.3)
       wrangler:
         specifier: ^4.172.1
-        version: 4.172.1(@types/node@26.6.11)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 4.172.1(@types/node@26.6.11)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
 
   app:
     dependencies:
@@ -92,11 +92,11 @@ importers:
         version: link:../../packages/spec
       '@sentry/cloudflare':
         specifier: ^10
-        version: 10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))
+        version: 10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))
     devDependencies:
       '@cloudflare/vitest-pool-workers':
         specifier: ^0.23.0
-        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
       '@cloudflare/workers-types':
         specifier: ^5.20261207.1
         version: 5.20261207.1
@@ -105,10 +105,10 @@ importers:
         version: 1.9.1
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
       wrangler:
         specifier: ^4.172.1
-        version: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
 
   apps/dashboard:
     dependencies:
@@ -137,19 +137,25 @@ importers:
       '@analytics/obs':
         specifier: workspace:*
         version: link:../../packages/obs
+      '@analytics/query-spec':
+        specifier: workspace:*
+        version: link:../../packages/query-spec
       '@sentry/cloudflare':
         specifier: ^10
-        version: 10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))
+        version: 10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))
     devDependencies:
       '@analytics/spec':
         specifier: workspace:*
         version: link:../../packages/spec
       '@cloudflare/vitest-pool-workers':
         specifier: ^0.23.0
-        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+      jose:
+        specifier: ^6.0.0
+        version: 6.3.1
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
   packages/auth:
     dependencies:
@@ -168,7 +174,7 @@ importers:
     devDependencies:
       '@cloudflare/vitest-pool-workers':
         specifier: ^0.23.0
-        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))
       '@cloudflare/workers-types':
         specifier: ^5.20261207.1
         version: 5.20261207.1
@@ -180,10 +186,10 @@ importers:
         version: 6.3.1
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
       wrangler:
         specifier: ^4.172.1
-        version: 4.172.1(@types/node@24.19.4)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 4.172.1(@types/node@24.19.4)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))
 
   packages/charts:
     devDependencies:
@@ -213,7 +219,7 @@ importers:
         version: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
   packages/db:
     dependencies:
@@ -226,16 +232,16 @@ importers:
     devDependencies:
       '@cloudflare/vitest-pool-workers':
         specifier: ^0.23.0
-        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
       '@cloudflare/workers-types':
         specifier: ^5.20261207.1
         version: 5.20261207.1
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
       wrangler:
         specifier: ^4.172.1
-        version: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+        version: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
 
   packages/http:
     devDependencies:
@@ -279,7 +285,7 @@ importers:
         version: 4.23.15
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
   packages/sdk-web:
     devDependencies:
@@ -309,7 +315,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.7)(tsx@4.23.15))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.7)(tsx@4.23.15))
 
   packages/spec:
     dependencies:
@@ -331,7 +337,7 @@ importers:
         version: 4.23.15
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
 packages:
 
@@ -1332,10 +1338,6 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
-
-  '@opentelemetry/api@1.10.0':
-    resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
-    engines: {node: '>=8.0.0'}
 
   '@opentelemetry/api@1.9.1':
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
@@ -3487,14 +3489,14 @@ snapshots:
     optionalDependencies:
       workerd: 1.20261207.1
 
-  '@cloudflare/vitest-pool-workers@0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))':
+  '@cloudflare/vitest-pool-workers@0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))':
     dependencies:
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.1
       miniflare: 5.20260815.0-alpha
-      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
       wrangler: 4.124.0(@cloudflare/workers-types@5.20261207.1)
       zod: 4.4.3
     transitivePeerDependencies:
@@ -3502,14 +3504,14 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@cloudflare/vitest-pool-workers@0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))':
+  '@cloudflare/vitest-pool-workers@0.23.0(@cloudflare/workers-types@5.20261207.1)(@vitest/runner@4.1.12)(@vitest/snapshot@4.1.12)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))':
     dependencies:
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.1
       miniflare: 5.20260815.0-alpha
-      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
       wrangler: 4.124.0(@cloudflare/workers-types@5.20261207.1)
       zod: 4.4.3
     transitivePeerDependencies:
@@ -3559,32 +3561,32 @@ snapshots:
       vitest: 3.2.7(@types/node@26.6.11)(happy-dom@20.14.6)(lightningcss@1.33.0)(tsx@4.23.15)
     optional: true
 
-  '@cloudflare/workers-utils@0.63.0(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))':
+  '@cloudflare/workers-utils@0.63.0(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 7.30.2
     optionalDependencies:
-      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
 
-  '@cloudflare/workers-utils@0.63.0(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))':
+  '@cloudflare/workers-utils@0.63.0(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 7.30.2
     optionalDependencies:
-      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+      vitest: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
-  '@cloudflare/workers-utils@0.63.0(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))':
+  '@cloudflare/workers-utils@0.63.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 7.30.2
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -4122,9 +4124,6 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@opentelemetry/api@1.10.0':
-    optional: true
-
   '@opentelemetry/api@1.9.1': {}
 
   '@oxc-project/types@0.161.0': {}
@@ -4309,7 +4308,7 @@ snapshots:
       vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
       wrangler: 4.172.1(@types/node@26.6.11)(vitest@3.2.7(@types/node@26.6.11)(happy-dom@20.14.6)(lightningcss@1.33.0)(tsx@4.23.15))
 
-  '@sentry/cloudflare@10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))':
+  '@sentry/cloudflare@10.78.0(@cloudflare/workers-types@5.20261207.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))(wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))))':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@sentry/core': 10.78.0
@@ -4318,7 +4317,7 @@ snapshots:
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261207.1
       vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
-      wrangler: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+      wrangler: 4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
 
   '@sentry/conventions@0.16.0': {}
 
@@ -6104,7 +6103,7 @@ snapshots:
       - tsx
       - yaml
 
-  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)):
+  vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))
@@ -6127,13 +6126,13 @@ snapshots:
       vite: 8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api': 1.9.1
       '@types/node': 24.19.4
       happy-dom: 20.14.6
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)):
+  vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
@@ -6156,13 +6155,13 @@ snapshots:
       vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.11
       happy-dom: 20.14.6
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.7)(tsx@4.23.15)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.7)(tsx@4.23.15)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.2(@types/node@26.6.11)(esbuild@0.27.7)(tsx@4.23.15))
@@ -6179,13 +6178,13 @@ snapshots:
       vite: 8.4.2(@types/node@26.6.11)(esbuild@0.27.7)(tsx@4.23.15)
       why-is-node-running: 3.2.1
     optionalDependencies:
-      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.11
       happy-dom: 20.14.6
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
@@ -6202,7 +6201,7 @@ snapshots:
       vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
       why-is-node-running: 3.2.1
     optionalDependencies:
-      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.11
       happy-dom: 20.14.6
     transitivePeerDependencies:
@@ -6265,12 +6264,12 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  wrangler@4.172.1(@types/node@24.19.4)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))):
+  wrangler@4.172.1(@types/node@24.19.4)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261207.1)
       '@cloudflare/workers-types': 5.20261207.1
-      '@cloudflare/workers-utils': 0.63.0(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))
+      '@cloudflare/workers-utils': 0.63.0(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(happy-dom@20.14.6)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(tsx@4.23.15)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0
@@ -6318,12 +6317,12 @@ snapshots:
       - vitest
     optional: true
 
-  wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))):
+  wrangler@4.172.1(@types/node@26.6.11)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261207.1)
       '@cloudflare/workers-types': 5.20261207.1
-      '@cloudflare/workers-utils': 0.63.0(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+      '@cloudflare/workers-utils': 0.63.0(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0
@@ -6344,12 +6343,12 @@ snapshots:
       - utf-8-validate
       - vitest
 
-  wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))):
+  wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261207.1)
       '@cloudflare/workers-types': 5.20261207.1
-      '@cloudflare/workers-utils': 0.63.0(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
+      '@cloudflare/workers-utils': 0.63.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0

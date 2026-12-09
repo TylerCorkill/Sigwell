@@ -4,4 +4,6 @@ interface Env {
   CLERK_SECRET_KEY: string
   CLERK_JWT_KEY: string
   CLERK_WEBHOOK_SECRET: string
+  /** T19: Account Analytics: Read token for the Analytics Engine SQL API. */
+  CF_AE_API_TOKEN: string
 }

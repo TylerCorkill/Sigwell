@@ -20,11 +20,13 @@
     "@analytics/db": "workspace:*",
     "@analytics/http": "workspace:*",
     "@analytics/obs": "workspace:*",
+    "@analytics/query-spec": "workspace:*",
     "@sentry/cloudflare": "^10"
   },
   "devDependencies": {
     "@analytics/spec": "workspace:*",
     "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "jose": "^6.0.0",
     "vitest": "^4.1.12"
   }
 }
