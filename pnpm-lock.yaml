@@ -121,6 +121,9 @@ importers:
       '@analytics/query-spec':
         specifier: workspace:*
         version: link:../../packages/query-spec
+      '@analytics/sdk-web':
+        specifier: workspace:*
+        version: link:../../packages/sdk-web
       '@analytics/spec':
         specifier: workspace:*
         version: link:../../packages/spec
@@ -161,6 +164,9 @@ importers:
         specifier: ^2.2.0
         version: 2.2.0(tailwindcss@4.3.5)
     devDependencies:
+      '@axe-core/playwright':
+        specifier: ^4.14.1
+        version: 4.14.1(playwright-core@1.65.2)
       '@clerk/testing':
         specifier: ^2.3.16
         version: 2.3.16(@playwright/test@1.65.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -418,6 +424,12 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(happy-dom@20.14.6)(jsdom@31.0.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
 packages:
+
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      playwright-core: '>= 1.0.0'
 
   '@babel/code-frame@7.29.17':
     resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
@@ -2516,6 +2528,10 @@ packages:
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
 
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
+
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
 
@@ -4146,6 +4162,11 @@ packages:
     resolution: {integrity: sha512-oEGMDB6pOP2S6OwRR4PdVv610zrjnA3Bh+JnSG12fYJlBKjtNAoEb5fSUoCOOINlH96I2fU38/A2UpRKs67xYQ==}
 
 snapshots:
+
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.2)':
+    dependencies:
+      axe-core: 4.14.1
+      playwright-core: 1.65.2
 
   '@babel/code-frame@7.29.17':
     dependencies:
@@ -5816,6 +5837,8 @@ snapshots:
   assertion-error@2.0.1: {}
 
   asynckit@0.4.0: {}
+
+  axe-core@4.14.1: {}
 
   balanced-match@1.0.2: {}
 

@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import type { InsightsQuery, InsightsResult } from '@analytics/query-spec'
 import { endpoints } from './endpoints'
 import { createApiFetch, type GetToken } from './http'
-import type { ProjectSummary, PulseApi } from './types'
+import type { Member, ProjectSummary, PulseApi, WriteKey } from './types'
 
 export function createApi(getToken: GetToken, fetchImpl?: typeof fetch): PulseApi {
   const apiFetch = createApiFetch(getToken, fetchImpl)
@@ -28,6 +28,37 @@ export function createApi(getToken: GetToken, fetchImpl?: typeof fetch): PulseAp
     async eventNames(projectId) {
       const r = await apiFetch<{ events: string[] }>(endpoints.eventNames(projectId))
       return r.events
+    },
+    async listMembers(projectId) {
+      const r = await apiFetch<{ members: Member[] }>(endpoints.members(projectId))
+      return r.members
+    },
+    async addMember(projectId, email) {
+      const r = await apiFetch<{ member: Member }>(endpoints.members(projectId), {
+        method: 'POST',
+        json: { email },
+      })
+      return r.member
+    },
+    async removeMember(projectId, userId) {
+      await apiFetch<unknown>(endpoints.member(projectId, userId), { method: 'DELETE' })
+    },
+    async listKeys(projectId) {
+      const r = await apiFetch<{ keys: WriteKey[] }>(endpoints.keys(projectId))
+      return r.keys
+    },
+    async createKey(projectId, input) {
+      const r = await apiFetch<{ key: WriteKey }>(endpoints.keys(projectId), {
+        method: 'POST',
+        json: input,
+      })
+      return r.key
+    },
+    async revokeKey(projectId, keyId) {
+      const r = await apiFetch<{ key: WriteKey }>(endpoints.key(projectId, keyId), {
+        method: 'DELETE',
+      })
+      return r.key
     },
   }
 }

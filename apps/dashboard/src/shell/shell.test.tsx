@@ -13,6 +13,7 @@ import { router, type RouterAuth } from '../router'
 vi.mock('@clerk/clerk-react', () => ({
   SignIn: () => <div>clerk-sign-in</div>,
   UserButton: () => <button aria-label="Account">U</button>,
+  useAuth: () => ({ userId: 'user_x' }),
   useUser: () => ({
     user: { fullName: 'Ada Lovelace', externalAccounts: [{ provider: 'oauth_github' }] },
   }),
@@ -38,6 +39,18 @@ const api: PulseApi = {
     throw new Error('unused')
   },
   eventNames: async () => [],
+  listMembers: async () => [],
+  addMember: async () => {
+    throw new Error('unused')
+  },
+  removeMember: async () => {},
+  listKeys: async () => [],
+  createKey: async () => {
+    throw new Error('unused')
+  },
+  revokeKey: async () => {
+    throw new Error('unused')
+  },
 }
 
 const signedIn: RouterAuth = { isLoaded: true, isSignedIn: true, getToken: async () => 't' }

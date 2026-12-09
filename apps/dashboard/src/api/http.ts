@@ -75,6 +75,7 @@ export function createApiFetch(
       if (res.status === 401) handleUnauthorized()
       throw err
     }
+    if (res.status === 204) return undefined as T
     return (await res.json()) as T
   }
 }
