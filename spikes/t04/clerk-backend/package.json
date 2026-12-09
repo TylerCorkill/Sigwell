@@ -1,0 +1,17 @@
+{
+  "name": "spike-t04-clerk-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "gen": "node gen-token.mjs"
+  },
+  "dependencies": {
+    "@clerk/backend": "^2"
+  },
+  "devDependencies": {
+    "jose": "^6",
+    "wrangler": "^4",
+    "typescript": "^5"
+  }
+}

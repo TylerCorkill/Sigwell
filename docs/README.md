@@ -12,6 +12,7 @@
 | [07 — Event Schema](./07-event-schema.md) | Wire, stored and derived event shapes (JSON Schema + TS types + worked examples in `packages/spec`), versioning rules, and the 19 decisions that keep us out of a rewrite |
 | [08 — Stack Decisions](./08-stack-decisions.md) | All 20 tech-stack choices with the option picked, cost impact and follow-ups (Parquet archive, Rust/WASM charts, Clerk, TypeBox, plain fetch handlers…) |
 | [09 — Visualization Catalog](./09-visualizations.md) | 34 chart types from Amplitude, Mixpanel, PostHog and Heap, rated 1–5 for usefulness, mapped to our events and engines, with a data-driven `VizSpec` and the build order for our WebGPU chart renderer |
+| [10 — Free-tier Verification](./10-free-tier-verification.md) | T04 spike results: each free-tier limit from docs 00 and 06 checked against current Cloudflare and Clerk docs (confirmed / changed / unverified), with evidence, read dates and what still needs a real account |
 | [diagrams/architecture.html](./diagrams/architecture.html) | Standalone architecture diagram (open in a browser) |
 | [../app](../app/README.md) | Clickable dashboard prototype on mock data (React, uPlot, ECharts) |
 

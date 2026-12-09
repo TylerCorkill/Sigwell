@@ -1,0 +1,7 @@
+name = "spike-t04-clerk"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+# Deliberately NO compatibility_flags: the spike tests whether @clerk/backend needs nodejs_compat.
+
+[observability]
+enabled = true
