@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Manual smoke test. Build first (pnpm --filter @analytics/sdk-web build), then:
+       pnpm dlx serve packages/sdk-web      ->  open /test/manual.html
+     Run `for (let i = 0; i < 20; i++) analytics.track('x')` in the console and watch the
+     Network tab: one POST /v1/batch with 20 events. Without a collector it fails and retries
+     with growing backoff; with `wrangler dev` on :8787 it gets 200. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pulse SDK manual test</title>
+  </head>
+  <body>
+    <h1>Pulse SDK manual test</h1>
+    <script src="../dist/pulse.iife.js"></script>
+    <script>
+      window.analytics = PulseAnalytics.Analytics.load({
+        writeKey: 'wk_test_localdev00000000000000000',
+        host: 'http://localhost:8787',
+        debug: true,
+      })
+      window.analytics.page()
+    </script>
+  </body>
+</html>
