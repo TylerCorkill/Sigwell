@@ -10,6 +10,8 @@ import { assertDebugAllowed, seedDay } from './archive/debug'
 import { nextArchiveAlarm } from './archive/schedule'
 import { r2Store, type ArchiveStore } from './archive/store'
 import { migrate } from './schema'
+// T15 hooks: WebSocket side lives in ws.ts
+import * as ws from './ws'
 import { LIVE_WINDOW_MS, ROLLUP_5M_RETENTION_MS, SECONDS_WINDOW_MS, aggregate } from './windows'
 
 const KEY_RE = /^sha256:[0-9a-f]{64}$/
@@ -31,6 +33,8 @@ export interface IngestDelta {
   events: LiveIngestEvent[]
   /** Event-time days before the receive day that this batch changed: day -> event -> weighted count added. */
   lateDays: Map<string, Map<string, number>>
+  /** T15: 10 s bucket start -> event -> weighted count written to live_10s by THIS batch. */
+  tenSeconds: Map<number, Map<string, number>>
 }
 
 function log(obj: Record<string, unknown>): void {
@@ -41,12 +45,15 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
   /** unix second -> event -> weighted count. Lost on hibernation/eviction (accepted). */
   seconds = new Map<number, Map<string, number>>()
   private lastPrunedAt = 0
+  /** T15: pending/lastFlush for WebSocket push. Lost on hibernation (accepted). */
+  wsPush = ws.newWsState()
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     void ctx.blockConcurrencyWhile(async () => {
       migrate(ctx.storage.sql)
     })
+    ws.installAutoResponse(ctx) // T15
   }
 
   /** Used by the collector's /healthz/do. */
@@ -58,9 +65,31 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
     return this.ctx.storage.sql.databaseSize
   }
 
-  /** T15 implements the push here. Must be synchronous. */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected onIngested(_delta: IngestDelta): void {}
+  // --- T15: WebSocket hooks (logic in ws.ts) ---------------------------------------------
+  protected onIngested(delta: IngestDelta): void {
+    ws.pushDelta(this.ctx, this.wsPush, delta)
+  }
+
+  override fetch(request: Request): Response {
+    return ws.handleUpgrade(this.ctx, request)
+  }
+
+  webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): void {
+    ws.handleMessage(this.ctx, socket, message)
+  }
+
+  webSocketClose(socket: WebSocket, code: number, reason: string): void {
+    ws.handleClose(this.ctx, socket, code, reason)
+  }
+
+  webSocketError(socket: WebSocket): void {
+    ws.handleError(this.ctx, socket)
+  }
+
+  async revoke(userId: string): Promise<{ closed: number }> {
+    return ws.revokeUser(this.ctx, userId)
+  }
+  // --- end T15 ---------------------------------------------------------------------------
 
   async ingest(key: string, gz: Uint8Array, summary: LiveIngestSummary): Promise<LiveIngestResult> {
     const t0 = Date.now()
@@ -187,6 +216,7 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
         seconds: agg.seconds,
         events: summary.events,
         lateDays: agg.lateDays,
+        tenSeconds: agg.tenSeconds,
       })
     } catch (error) {
       log({ msg: 'live_on_ingested_failed', projectId, error: String(error) })

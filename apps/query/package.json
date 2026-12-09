@@ -14,11 +14,16 @@
     "lint": "eslint .",
     "dev": "wrangler dev --persist-to ../../.wrangler/state",
     "cf-typegen": "wrangler types",
-    "deploy:preview": "wrangler deploy --env preview",
-    "deploy:production": "wrangler deploy --env production"
+    "deploy:preview": "wrangler deploy --env preview --var SENTRY_RELEASE:${GITHUB_SHA:-local}",
+    "deploy:production": "wrangler deploy --env production --var SENTRY_RELEASE:${GITHUB_SHA:-local}"
   },
   "dependencies": {
+    "@analytics/auth": "workspace:*",
     "@analytics/db": "workspace:*",
+    "@analytics/http": "workspace:*",
+    "@analytics/obs": "workspace:*",
+    "@analytics/query-spec": "workspace:*",
+    "@sentry/cloudflare": "^10",
     "hyparquet-writer": "^0.18.6"
   },
   "devDependencies": {
@@ -26,6 +31,7 @@
     "@cloudflare/vitest-pool-workers": "^0.23.0",
     "@duckdb/node-api": "2.0.1-r.1",
     "@types/node": "^26.6.11",
+    "jose": "^6.3.1",
     "vitest": "^4.1.12"
   }
 }

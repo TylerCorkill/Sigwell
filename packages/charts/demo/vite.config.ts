@@ -1,0 +1,21 @@
+import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vite'
+
+// CHARTS_DEBUG_PKG=1 serves the `debug-panic` build (pkg-debug/, see `build:wasm:debug-panic`) so the
+// panic button and the panic e2e test exist; the normal build never exports __debug_panic.
+const debugPkg = process.env.CHARTS_DEBUG_PKG === '1'
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: debugPkg
+      ? [
+          {
+            find: /^.*\/pkg\/pulse_charts\.js$/,
+            replacement: fileURLToPath(new URL('../pkg-debug/pulse_charts.js', import.meta.url)),
+          },
+        ]
+      : [],
+  },
+})

@@ -76,7 +76,7 @@ export const AeDataPoint = Type.Object(
 export const LiveServerMessage = Type.Object(
   {
     v: Const(1),
-    type: str({ examples: ['hello', 'tick', 'events', 'rollup_delta', 'error'] }),
+    type: str({ examples: ['hello', 'tick', 'events', 'rollup_delta', 'error', 'pong'] }),
   },
   {
     description:

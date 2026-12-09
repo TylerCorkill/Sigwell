@@ -22,17 +22,20 @@ This repo was built without access to a Cloudflare account. Every id in the wran
 
 ## Resources
 
-| Resource                | Binding               | dev (local)                                               | preview                                                   | production                                            |
-| ----------------------- | --------------------- | --------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
-| Collector Worker        | -                     | `pulse-collector-dev` on `localhost:8787`                 | `pulse-collector-preview` on `ingest-preview.example.com` | `pulse-collector` on `ingest.example.com`             |
-| Query Worker            | -                     | `pulse-query-dev` on `localhost:8788`                     | `pulse-query-preview` on `app-preview.example.com/api/*`  | `pulse-query` on `app.example.com/api/*`              |
-| R2 bucket (private)     | `EVENTS_BUCKET`       | `pulse-events-dev` (local only)                           | `pulse-events-preview`                                    | `pulse-events`                                        |
-| Durable Object          | `LIVE_DO` -> `LiveDO` | collector `script_name = pulse-query-dev`                 | `pulse-query-preview`                                     | `pulse-query`                                         |
-| Analytics Engine        | `EVENTS_AE`           | `pulse_events_dev`                                        | `pulse_events_preview`                                    | `pulse_events`                                        |
-| D1 database             | `DB`                  | `pulse-meta-dev` (`00000000-0000-0000-0000-000000000000`) | `pulse-meta-preview`, id: **TODO (bootstrap)**            | `pulse-meta`, id: **TODO (bootstrap)**                |
-| Rate limiter, collector | `INGEST_RATE_LIMITER` | ns `9001`                                                 | ns `1101`                                                 | ns `1001` (600 / 60 s, placeholder, T13)              |
-| Rate limiter, query     | `API_RATE_LIMITER`    | ns `9002`                                                 | ns `1102`                                                 | ns `1002` (300 / 60 s, placeholder, T17/T19)          |
-| Pages project           | -                     | Vite on `localhost:5173`                                  | branch `preview` -> `app-preview.example.com`             | `pulse-dashboard`, branch `main` -> `app.example.com` |
+| Resource                | Binding                              | dev (local)                                               | preview                                                   | production                                            |
+| ----------------------- | ------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| Collector Worker        | -                                    | `pulse-collector-dev` on `localhost:8787`                 | `pulse-collector-preview` on `ingest-preview.example.com` | `pulse-collector` on `ingest.example.com`             |
+| Query Worker            | -                                    | `pulse-query-dev` on `localhost:8788`                     | `pulse-query-preview` on `app-preview.example.com/api/*`  | `pulse-query` on `app.example.com/api/*`              |
+| R2 bucket (private)     | `EVENTS_BUCKET`                      | `pulse-events-dev` (local only)                           | `pulse-events-preview`                                    | `pulse-events`                                        |
+| Durable Object          | `LIVE_DO` -> `LiveDO`                | collector `script_name = pulse-query-dev`                 | `pulse-query-preview`                                     | `pulse-query`                                         |
+| Analytics Engine        | `EVENTS_AE`                          | `pulse_events_dev`                                        | `pulse_events_preview`                                    | `pulse_events`                                        |
+| D1 database             | `DB`                                 | `pulse-meta-dev` (`00000000-0000-0000-0000-000000000000`) | `pulse-meta-preview`, id: **TODO (bootstrap)**            | `pulse-meta`, id: **TODO (bootstrap)**                |
+| Rate limiter, collector | `INGEST_RL_LOW` (10 / 10 s)          | ns `9003`                                                 | ns `1103`                                                 | ns `1003`                                             |
+| Rate limiter, collector | `INGEST_RL_STANDARD` (100 / 10 s)    | ns `9001`                                                 | ns `1101`                                                 | ns `1001`                                             |
+| Rate limiter, collector | `INGEST_RL_HIGH` (500 / 10 s)        | ns `9004`                                                 | ns `1104`                                                 | ns `1004`                                             |
+| Rate limiter, collector | `INGEST_AUTH_RL` (60 / 10 s, per IP) | ns `9005`                                                 | ns `1105`                                                 | ns `1005`                                             |
+| Rate limiter, query     | `API_RATE_LIMITER`                   | ns `9002`                                                 | ns `1102`                                                 | ns `1002` (300 / 60 s, placeholder, T17/T19)          |
+| Pages project           | -                                    | Vite on `localhost:5173`                                  | branch `preview` -> `app-preview.example.com`             | `pulse-dashboard`, branch `main` -> `app.example.com` |
 
 Rate-limit namespace ids are arbitrary and only need to be unique within the Cloudflare account. AE datasets are created on first `writeDataPoint`. Top-level wrangler config (no `--env`) is **dev**; never run `wrangler deploy` without `--env` (use `pnpm --filter @analytics/<app> deploy:preview` / `deploy:production`). Bindings are not inherited by `[env.*]`, so each env repeats them.
 
@@ -136,3 +139,55 @@ Not set up (needs the owner's repo and a paid plan on private repos). Try `gh ap
 GitHub Free: 2,000 Actions minutes per month for private repos. Targets: `ci` under 8 min warm, deploy jobs under 4 min. If usage passes 1,500 min, add `paths-ignore: ['docs/**', 'tickets/**', '**/*.md']` (docs-only PRs then need a no-op `ci` job if branch protection is on).
 
 First 5 run durations: not recorded yet (no workflow has run).
+
+## Observability (T08)
+
+Status: code is in place; every account step below is still open (no Cloudflare or Sentry account yet).
+
+### Workers Logs
+
+Both Workers have `[observability] enabled = true`, `head_sampling_rate = 1` and `invocation_logs = false` in the top-level block and in each `[env.*]` block (not inherited). `invocation_logs = false` because Cloudflare's automatic per-request log can carry headers and the `cf` object (client IP). Our own structured line from `@analytics/obs` replaces it (format and rules: `packages/obs/README.md`).
+
+Find logs: dashboard -> Workers & Pages -> `pulse-collector-preview` (or `pulse-query-preview`, `pulse-collector`, `pulse-query`) -> Logs. Filter on a JSON key: `requestId = <X-Request-Id response header>` follows one request; `batchKey = <key>` follows a batch from the collector line to the LiveDO line; `projectId`, `service`, `env`, `status` also work.
+
+After the first preview deploy, open one request in the Logs UI and check that no field holds an IP, `cookie`, `authorization` or a write key. If one does, fix the cause and note it here. Record the Workers Logs free allowance and retention from Cloudflare's Workers Logs pricing page here, with the date read: not recorded yet.
+
+### Sentry
+
+Two projects in one org (free Developer plan): `pulse-workers` (platform Cloudflare Workers; both Workers and LiveDO, told apart by the `service` tag `collector` / `query` / `live-do` and by `environment`) and `pulse-dashboard` (platform React). In each: Security & Privacy -> Data Scrubber on, Use Default Scrubbers on, Prevent Storing of IP Addresses on; Spike Protection on; alert rule "A new issue is created" -> email the owner; on `pulse-dashboard` also Inbound Filters for browser extensions and legacy browsers. Quota: record the current free-plan number from sentry.io/pricing here with the date (at ticket writing, about 5K errors per month, 1 user): not recorded yet.
+
+Errors only: `tracesSampleRate: 0`, transactions dropped. Events pass through `scrubEvent` (no user, cookies, body, query string, most headers, frame vars; write keys replaced with `[key]`).
+
+### Secrets and variables
+
+| Where                                                   | Name                                                      | Value                                                            |
+| ------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `pulse-collector`, `pulse-query` (preview + production) | `SENTRY_DSN` (Worker secret, replaces `unset`)            | DSN of `pulse-workers` (same for both Workers)                   |
+| `pulse-collector`, `pulse-query` (**preview only**)     | `SENTRY_DEBUG_TOKEN` (Worker secret)                      | `openssl rand -hex 16`; keep in the password manager             |
+| Worker var, set by the deploy scripts                   | `SENTRY_RELEASE`                                          | `${GITHUB_SHA:-local}` via `wrangler deploy --var`               |
+| GitHub variables                                        | `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN`         | DSN of `pulse-dashboard` (DSNs are public by design)             |
+| GitHub secret / variable                                | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG`                        | Sentry organization token `pulse-ci` (scope `org:ci`) / org slug |
+| local `apps/*/.dev.vars`                                | `SENTRY_DSN=` (empty = Sentry off), `SENTRY_DEBUG_TOKEN=` |                                                                  |
+
+Set a Worker secret with `pnpm exec wrangler secret put SENTRY_DSN --env <env> -c apps/<app>/wrangler.toml`. If `sentry-cli sourcemaps upload` returns 403 with the organization token, create a personal token with scopes `project:releases` and `project:write`, store it in the same secret, and note here which kind is used.
+
+### Debug endpoints
+
+`GET /__debug/sentry` (collector) and `GET /api/__debug/sentry` (query) throw `Error('sentry debug')` only when `ENVIRONMENT !== 'production'`, the secret `SENTRY_DEBUG_TOKEN` is set and the request header `x-pulse-debug` equals it; otherwise `404`. Set the secret on preview only, so the public preview URL cannot burn the Sentry quota and production is always `404`.
+
+```
+curl -H "x-pulse-debug: $SENTRY_DEBUG_TOKEN" https://ingest-preview.<domain>/__debug/sentry   # 500 + a Sentry issue
+```
+
+### CI
+
+The deploy jobs pass `--outdir dist-deploy` to wrangler (`upload_source_maps = true` in the wrangler files makes it write the `.map` files), then run `sentry-cli sourcemaps upload --project pulse-workers --release $GITHUB_SHA` (skipped while `SENTRY_AUTH_TOKEN` is empty). Dashboard (once `vite.config.ts` exists): built with `VITE_SENTRY_RELEASE=$GITHUB_SHA` and `build.sourcemap: 'hidden'`, maps uploaded to `pulse-dashboard`, then `dist/**/*.map` deleted before `wrangler pages deploy`.
+
+### Needs account (T08)
+
+1. Create the two Sentry projects and apply the settings above; create `pulse-ci` token; set the GitHub secret/variables and the Worker secrets.
+2. Deploy preview; run both debug curls; check tags `service` / `environment`, `release` = commit, source-mapped stack trace, and that the event JSON has no cookie, authorization, IP or user.
+3. Temporarily make a LiveDO method throw on preview, confirm the `service: live-do` issue, revert.
+4. Deploy production; both debug URLs answer `404`.
+5. Check the Workers Logs UI (filter by `requestId`; no IP / cookie / authorization / key in any field); record the Workers Logs and Sentry quotas.
+6. After a merge: release named after the commit SHA with source maps in `pulse-workers`; `curl -I https://app.<domain>/assets/<any>.js.map` is 404 once the dashboard exists.

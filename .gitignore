@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-deploy/
 .turbo/
 .wrangler/
 .dev.vars
@@ -12,3 +13,10 @@ pkg/
 !.env.example
 .claude/settings.local.json
 .claude/worktrees/
+
+# packages/charts (T23)
+packages/charts/pkg/
+packages/charts/pkg-debug/
+packages/charts/crate/target/
+packages/charts/test-results/
+packages/charts/playwright-report/

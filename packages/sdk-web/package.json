@@ -1,13 +1,39 @@
 {
   "name": "@analytics/sdk-web",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
+  "description": "Pulse web SDK: batching, IndexedDB queue, retry driven by the collector's response fields.",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./snippet": {
+      "types": "./dist/snippet.d.ts",
+      "import": "./dist/snippet.js"
+    }
   },
   "scripts": {
+    "build": "rm -rf dist && tsup && node scripts/fix-dts.mjs",
+    "test": "vitest run && pnpm build && node scripts/size.mjs",
+    "size": "node scripts/size.mjs",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@analytics/spec": "workspace:*",
+    "@types/node": "^26.6.11",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "fake-indexeddb": "^6",
+    "happy-dom": "^20",
+    "tsup": "^8",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

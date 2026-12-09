@@ -34,6 +34,8 @@
       "day": "2026-12-05",
       "counts": { "$screen": 1, "dashboard_viewed": 1 }
     },
-    { "v": 1, "type": "error", "code": "forbidden", "message": "not a member of this project", "close": true }
+    { "v": 1, "type": "error", "code": "forbidden", "message": "not a member of this project", "close": true },
+    { "v": 1, "type": "error", "code": "rate_limited", "message": "too many requests", "close": true, "retryAfterSec": 60 },
+    { "v": 1, "type": "pong" }
   ]
 }
