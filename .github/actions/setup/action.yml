@@ -1,0 +1,35 @@
+name: setup
+description: Install pnpm, Node, optional Rust/wasm toolchain, restore the Turbo cache, install dependencies.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4 # no version: reads packageManager from package.json
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    # Rust steps are skipped until T23 adds the toolchain file.
+    - name: Rust toolchain
+      if: hashFiles('packages/charts/rust-toolchain.toml') != ''
+      shell: bash
+      working-directory: packages/charts
+      run: rustup show
+    - name: Rust cache
+      if: hashFiles('packages/charts/rust-toolchain.toml') != ''
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: packages/charts/crate
+    - name: Install wasm-pack
+      if: hashFiles('packages/charts/rust-toolchain.toml') != ''
+      uses: taiki-e/install-action@v2
+      with:
+        tool: wasm-pack
+    - name: Turbo cache
+      uses: actions/cache@v4
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ github.sha }}
+        restore-keys: turbo-${{ runner.os }}-
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

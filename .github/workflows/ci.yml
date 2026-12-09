@@ -1,0 +1,152 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # never cancel a run on main (it may be deploying)
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      # T26/T32: uncomment before the turbo step (and cache ~/.cache/ms-playwright
+      # with actions/cache@v4 keyed on the installed Playwright version).
+      # - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Format check
+        run: pnpm format:check
+      - name: Lint, typecheck, test, build
+        run: pnpm turbo run lint typecheck test build --cache-dir=.turbo/cache
+      - name: Dry-run deploy, query
+        run: pnpm exec wrangler deploy --dry-run --env production -c apps/query/wrangler.toml --outdir .wrangler/dry/query
+      - name: Dry-run deploy, collector
+        run: pnpm exec wrangler deploy --dry-run --env production -c apps/collector/wrangler.toml --outdir .wrangler/dry/collector
+
+  # Skipped (not failed) for fork PRs, and while the CLOUDFLARE_ACCOUNT_ID variable is unset.
+  deploy-preview:
+    needs: ci
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-preview
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: D1 migrations (preview)
+        run: pnpm exec wrangler d1 migrations apply DB --remote --env preview -c apps/query/wrangler.toml
+      - name: Deploy query Worker (owns LiveDO)
+        run: pnpm --filter @analytics/query run deploy:preview
+      - name: Deploy collector Worker
+        run: pnpm --filter @analytics/collector run deploy:preview
+
+      - name: Build dashboard
+        if: hashFiles('apps/dashboard/vite.config.ts') != ''
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PREVIEW_VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SENTRY_DSN: ${{ vars.PREVIEW_VITE_SENTRY_DSN }}
+        run: pnpm turbo run build --filter=@analytics/dashboard... --cache-dir=.turbo/cache
+      - name: Deploy dashboard (per-PR branch)
+        if: hashFiles('apps/dashboard/vite.config.ts') != ''
+        run: pnpm exec wrangler pages deploy apps/dashboard/dist --project-name pulse-dashboard --branch "pr-${{ github.event.number }}"
+      - name: Deploy dashboard (shared preview branch)
+        if: hashFiles('apps/dashboard/vite.config.ts') != ''
+        run: pnpm exec wrangler pages deploy apps/dashboard/dist --project-name pulse-dashboard --branch preview
+
+      - name: Smoke check
+        env:
+          PUBLIC_DOMAIN: ${{ vars.PUBLIC_DOMAIN }}
+          PREVIEW_ACCESS_ENABLED: ${{ vars.PREVIEW_ACCESS_ENABLED }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: bash scripts/smoke.sh preview
+
+      - name: PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_DOMAIN: ${{ vars.PUBLIC_DOMAIN }}
+          PR_NUMBER: ${{ github.event.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DASHBOARD_BUILT: ${{ hashFiles('apps/dashboard/vite.config.ts') != '' }}
+        run: |
+          if [ "$DASHBOARD_BUILT" = "true" ]; then
+            dash="https://pr-${PR_NUMBER}.pulse-dashboard.pages.dev (UI only; /api/* exists only on the shared preview)"
+          else
+            dash="dashboard not built yet"
+          fi
+          {
+            echo "### Preview"
+            echo
+            echo "- Dashboard (this PR): ${dash}"
+            echo "- App (shared): https://app-preview.${PUBLIC_DOMAIN}"
+            echo "- Ingest (shared): https://ingest-preview.${PUBLIC_DOMAIN}"
+            echo "- Commit: \`${HEAD_SHA:0:7}\`"
+            echo
+            echo "Shared preview = last deployed PR."
+          } > preview-comment.md
+          gh pr comment "$PR_NUMBER" --edit-last --body-file preview-comment.md \
+            || gh pr comment "$PR_NUMBER" --body-file preview-comment.md
+
+  # Skipped while the CLOUDFLARE_ACCOUNT_ID variable is unset.
+  deploy-production:
+    needs: ci
+    if: >-
+      github.event_name == 'push'
+      && github.ref == 'refs/heads/main'
+      && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: D1 migrations (production)
+        run: pnpm exec wrangler d1 migrations apply DB --remote --env production -c apps/query/wrangler.toml
+      - name: Deploy query Worker (owns LiveDO)
+        run: pnpm --filter @analytics/query run deploy:production
+      - name: Deploy collector Worker
+        run: pnpm --filter @analytics/collector run deploy:production
+
+      - name: Build dashboard
+        if: hashFiles('apps/dashboard/vite.config.ts') != ''
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PROD_VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SENTRY_DSN: ${{ vars.PROD_VITE_SENTRY_DSN }}
+        run: pnpm turbo run build --filter=@analytics/dashboard... --cache-dir=.turbo/cache
+      - name: Deploy dashboard
+        if: hashFiles('apps/dashboard/vite.config.ts') != ''
+        run: pnpm exec wrangler pages deploy apps/dashboard/dist --project-name pulse-dashboard --branch main --commit-hash "${{ github.sha }}"
+
+      - name: Smoke check
+        env:
+          PUBLIC_DOMAIN: ${{ vars.PUBLIC_DOMAIN }}
+        run: bash scripts/smoke.sh production

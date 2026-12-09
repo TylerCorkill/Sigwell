@@ -94,3 +94,45 @@ One Access application for `app-preview.example.com` and `*.pulse-dashboard.page
 ## R2 lifecycle
 
 `r2-lifecycle.json`: `incoming/` deleted after 30 d, `rejected/` after 90 d, abort multipart after 7 d. `archive/` is kept forever. Applied by the bootstrap script with `wrangler r2 bucket lifecycle set` (available in the pinned wrangler 4.x).
+
+## CI/CD (T02)
+
+One workflow, `.github/workflows/ci.yml`, with shared setup in `.github/actions/setup/action.yml`. Jobs: `ci` (every PR and push to `main`: format, `turbo run lint typecheck test build`, wrangler dry-run for both Workers), `deploy-preview` (same-repo PRs; fork PRs are skipped), `deploy-production` (push to `main`). Both deploy jobs need `ci` and are skipped while the repo variable `CLOUDFLARE_ACCOUNT_ID` is unset, so the workflow is green before any Cloudflare setup. Production order: D1 migrations, query Worker, collector Worker, dashboard (skipped until `apps/dashboard/vite.config.ts` exists), `scripts/smoke.sh production`. Rust steps are skipped until `packages/charts/rust-toolchain.toml` exists (T23).
+
+### GitHub secrets and variables (repo level, no Environments)
+
+| Name                                                                    | Kind      | Value                                                                     |
+| ----------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`                                                  | secret    | token `pulse-ci-deploy` (below)                                           |
+| `CLOUDFLARE_ACCOUNT_ID`                                                 | variable  | account id; setting it turns the deploy jobs on                           |
+| `PUBLIC_DOMAIN`                                                         | variable  | real domain, no scheme or subdomain                                       |
+| `PREVIEW_ACCESS_ENABLED`                                                | variable  | `true` if Access protects previews, else `false`                          |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`                        | secrets   | service token `pulse-ci-preview`; only when `PREVIEW_ACCESS_ENABLED=true` |
+| `PREVIEW_VITE_CLERK_PUBLISHABLE_KEY`, `PROD_VITE_CLERK_PUBLISHABLE_KEY` | variables | empty until T17/T27                                                       |
+| `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN`                       | variables | empty until T08                                                           |
+
+Set with `gh secret set CLOUDFLARE_API_TOKEN` (paste at the prompt) and `gh variable set CLOUDFLARE_ACCOUNT_ID --body <id>`.
+
+`pulse-ci-deploy` (My Profile -> API Tokens -> Custom token, no TTL): Account: Workers Scripts Edit, D1 Edit, Cloudflare Pages Edit, Account Settings Read; Zone (project zone only): Workers Routes Edit, DNS Read; User: User Details Read. On `Authentication error [code: 10000]` add the permission the wrangler log names, never "All".
+
+`pulse-ci-preview` (only with Access): Zero Trust -> Access -> Service Auth -> Create service token, non-expiring; add a Service Auth policy including it to the preview Access application.
+
+### Branch protection
+
+Not set up (needs the owner's repo and a paid plan on private repos). Try `gh api -X PUT repos/<owner>/<repo>/branches/main/protection` with `{"required_status_checks":{"strict":false,"contexts":["ci"]},"enforce_admins":false,"required_pull_request_reviews":null,"restrictions":null}`. If GitHub answers 403 "Upgrade to GitHub Pro or make this repository public", leave it: branch protection is unavailable on the current plan; production deploy still requires the `ci` job to pass (`needs: ci`).
+
+### Scripts
+
+- `bash scripts/smoke.sh <preview|production>`: checks `/healthz`, `/healthz/do` and `/api/healthz`; needs `PUBLIC_DOMAIN` (plus the Access variables for preview with Access).
+- `bash scripts/reset-preview-db.sh`: drops all preview D1 tables and reapplies migrations. Only from a clean, up-to-date `main`; takes no arguments; preview only.
+
+### Rollback
+
+- Workers: `pnpm exec wrangler rollback --env production -c apps/<app>/wrangler.toml`. D1 migrations are forward-only: fix with a new migration.
+- Pages: dashboard -> `pulse-dashboard` -> Deployments -> "Rollback to this deployment".
+
+### Budget
+
+GitHub Free: 2,000 Actions minutes per month for private repos. Targets: `ci` under 8 min warm, deploy jobs under 4 min. If usage passes 1,500 min, add `paths-ignore: ['docs/**', 'tickets/**', '**/*.md']` (docs-only PRs then need a no-op `ci` job if branch protection is on).
+
+First 5 run durations: not recorded yet (no workflow has run).
