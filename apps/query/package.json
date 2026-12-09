@@ -8,6 +8,8 @@
   },
   "scripts": {
     "test": "vitest run",
+    "spike": "wrangler dev --local -c spike/wrangler.toml --port 8799",
+    "test:node": "vitest run --config vitest.node.config.ts",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",
     "dev": "wrangler dev --persist-to ../../.wrangler/state",
@@ -21,11 +23,14 @@
     "@analytics/http": "workspace:*",
     "@analytics/obs": "workspace:*",
     "@analytics/query-spec": "workspace:*",
-    "@sentry/cloudflare": "^10"
+    "@sentry/cloudflare": "^10",
+    "hyparquet-writer": "^0.18.6"
   },
   "devDependencies": {
     "@analytics/spec": "workspace:*",
     "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@duckdb/node-api": "2.0.1-r.1",
+    "@types/node": "^26.6.11",
     "jose": "^6.3.1",
     "vitest": "^4.1.12"
   }

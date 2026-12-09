@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { runInDurableObject } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LiveDOApi, LiveIngestEvent, LiveIngestSummary } from '@analytics/spec'
-import type { LiveDO } from '../src/live/live-do'
+import { LiveDO } from '../src/live/live-do'
 import late from '../../../packages/spec/examples/stored/06-late-mobile-screen.json'
 
 const RECEIVED = 1796742190000 // 2026-12-08T15:03:10.000Z
@@ -90,6 +90,12 @@ beforeEach(() => {
   vi.setSystemTime(RECEIVED)
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
   errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  // T16: these tests run on a faked 2026-12-08 clock, so the first-ingest archive alarm would land in
+  // the runtime's past and fire mid-test. archive-alarm.test.ts covers the alarm; keep it out of here.
+  vi.spyOn(
+    LiveDO.prototype as unknown as { ensureArchiveAlarm(): Promise<void> },
+    'ensureArchiveAlarm',
+  ).mockResolvedValue()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -104,14 +110,22 @@ describe('types', () => {
 })
 
 describe('schema', () => {
-  it('creates 5 tables, the index and schema_version; re-construction changes nothing', async () => {
+  it('creates the tables, the index and schema_version; re-construction changes nothing', async () => {
     const stub = newStub()
     expect(await stub.ping()).toBe('pong')
     const q = `SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name`
     const names = (await rows(stub, q)).map((r) => r.name)
-    expect(names).toEqual(['batches', 'batches_day', 'live_10s', 'meta', 'rollup_5m', 'rollup_day'])
+    expect(names).toEqual([
+      'archive_parts',
+      'batches',
+      'batches_day',
+      'live_10s',
+      'meta',
+      'rollup_5m',
+      'rollup_day',
+    ])
     expect(await rows(stub, `SELECT value FROM meta WHERE key='schema_version'`)).toEqual([
-      { value: '1' },
+      { value: '2' },
     ])
     const before = await dump(stub)
     await runInDurableObject(stub, async (_i, state) => {
@@ -126,8 +140,8 @@ describe('schema', () => {
     await stub.ping()
     await runInDurableObject(stub, async (_i, state) => {
       const { migrate } = await import('../src/live/schema')
-      state.storage.sql.exec(`UPDATE meta SET value='2' WHERE key='schema_version'`)
-      expect(() => migrate(state.storage.sql)).toThrow('unsupported LiveDO schema_version 2')
+      state.storage.sql.exec(`UPDATE meta SET value='3' WHERE key='schema_version'`)
+      expect(() => migrate(state.storage.sql)).toThrow('unsupported LiveDO schema_version 3')
     })
   })
 })
