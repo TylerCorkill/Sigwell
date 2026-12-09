@@ -41,42 +41,201 @@ This is enough to sign in locally and to run every end-to-end test.
 
 ## Part 2 — Run the whole app locally with real sign-in
 
-1. Query Worker secrets: `cp apps/query/.dev.vars.example apps/query/.dev.vars` and fill in:
+You will end up with three programs running on your laptop:
+
+| Program                   | Address               | What it does                                   |
+| ------------------------- | --------------------- | ---------------------------------------------- |
+| Query Worker              | http://localhost:8788 | The API the dashboard calls; checks sign-in    |
+| Collector Worker          | http://localhost:8787 | Receives events from the SDK                   |
+| Dashboard (Vite)          | http://localhost:5173 | The web app you open in the browser            |
+
+Both Workers share one local database and storage folder, `.wrangler/state`. Nothing in this part touches Cloudflare.
+
+All commands run from the repo folder (`cd ~/code/analytics`). You need the three Clerk values from Part 1 step 5 and **your own** user id from Part 1 step 4.
+
+### 2.1 Check your tools
+
+```bash
+node --version
+```
+
+It must print `v26` or higher. Then:
+
+```bash
+pnpm --version
+```
+
+It must print `10.x`. If either is wrong, install Node 26 (e.g. `nvm install 26`) and run `corepack enable`. Then install the packages, if you haven't since the last pull:
+
+```bash
+pnpm install
+```
+
+### 2.2 Free the three ports
+
+If an old process holds a port, the server picks another one or fails. Check:
+
+```bash
+lsof -nP -iTCP:5173,8787,8788 -sTCP:LISTEN
+```
+
+If it prints anything, stop those processes with `kill <PID>`, using the number in the PID column. (The leftover Vite from development, pid 46775, is one of them.)
+
+### 2.3 Give the query Worker its Clerk keys
+
+The query Worker reads local secrets from `apps/query/.dev.vars`. Git ignores this file.
+
+1. Create it from the template:
+
+   ```bash
+   cp apps/query/.dev.vars.example apps/query/.dev.vars
+   ```
+2. Open `apps/query/.dev.vars` in your editor. Fill in two lines:
    ```
    CLERK_PUBLISHABLE_KEY=pk_test_…
    CLERK_SECRET_KEY=sk_test_…
-   CLERK_JWT_KEY=-----BEGIN PUBLIC KEY-----\nMIIB…\n-----END PUBLIC KEY-----
    ```
-   The PEM goes on one line, with each line break written as `\n`. Leave the other names empty.
-2. In `apps/query/wrangler.toml`, replace the placeholder `CLERK_PUBLISHABLE_KEY` in the top-level `[vars]` and in `[env.preview.vars]` with your `pk_test_…` key. It isn't secret, so this file is committed.
-3. Collector secrets: `cp apps/collector/.dev.vars.example apps/collector/.dev.vars` (empty values are fine).
-4. Dashboard: `cp apps/dashboard/.env.example apps/dashboard/.env.local`, set `VITE_CLERK_PUBLISHABLE_KEY=pk_test_…` and `VITE_INGEST_HOST=http://localhost:8787`.
-5. Seed the local database with a project you own (use **your** user id from Part 1):
+3. The JWT key is several lines long, but `.dev.vars` needs it on one line, with each line break written as the two characters `\n`. This command prints it that way, using the file you saved in Part 1. (If you haven't saved it yet: run `mkdir -p ~/pulse-keys`, then paste the key from Clerk's API keys page into a new file `~/pulse-keys/clerk-dev-jwt.pem`, all lines from `-----BEGIN` to `-----END PUBLIC KEY-----`.)
+
+   ```bash
+   awk '{printf "%s\\n", $0}' ~/pulse-keys/clerk-dev-jwt.pem; echo
+   ```
+   It prints one long line starting `-----BEGIN PUBLIC KEY-----\nMII…` and ending `-----END PUBLIC KEY-----\n`. Copy all of it and paste it after `CLERK_JWT_KEY=`.
+4. Leave `CLERK_WEBHOOK_SECRET`, `SENTRY_DSN`, `CF_AE_API_TOKEN` and `SENTRY_DEBUG_TOKEN` empty. Save the file.
+
+The finished file looks like this (values shortened):
+
+```
+CLERK_JWT_KEY=-----BEGIN PUBLIC KEY-----\nMIIBIjAN…\n-----END PUBLIC KEY-----\n
+CLERK_PUBLISHABLE_KEY=pk_test_Y2xlcmsu…
+CLERK_SECRET_KEY=sk_test_abc…
+CLERK_WEBHOOK_SECRET=
+SENTRY_DSN=
+CF_AE_API_TOKEN=
+SENTRY_DEBUG_TOKEN=
+```
+
+No quotes and no spaces around `=`.
+
+### 2.4 Put the publishable key in the query Worker config
+
+Open `apps/query/wrangler.toml`. Find the two lines that start with `CLERK_PUBLISHABLE_KEY = "pk_test_` and carry the comment `TODO(T17)`: one under `[vars]` (about line 33) and one under `[env.preview.vars]` (about line 70). Replace the value inside the quotes in **both** with your `pk_test_…` key, and delete the `# TODO(T17)…` comment.
+
+Locally the value in `.dev.vars` wins anyway. The `[env.preview.vars]` copy is what the preview deploy in Part 7 uses. This key isn't secret, so this file is committed. Leave the `pk_live_` line under `[env.production.vars]` alone until Part 9.
+
+### 2.5 Give the collector its local file
+
+The collector needs no keys locally, but `wrangler dev` expects the file:
+
+```bash
+cp apps/collector/.dev.vars.example apps/collector/.dev.vars
+```
+
+Leave both values empty.
+
+### 2.6 Configure the dashboard
+
+1. Create the dashboard's local settings file (git-ignored):
+
+   ```bash
+   cp apps/dashboard/.env.example apps/dashboard/.env.local
+   ```
+2. Open `apps/dashboard/.env.local` and change two lines:
+   ```
+   VITE_CLERK_PUBLISHABLE_KEY=pk_test_…
+   VITE_INGEST_HOST=http://localhost:8787
+   ```
+   The first is the same publishable key. The second tells the install snippet on Members & keys to send events to your local collector.
+3. Leave `VITE_SENTRY_DSN` and `VITE_SENTRY_RELEASE` empty. Leave `VITE_API_PROXY_TARGET=http://localhost:8788` as it is: Vite forwards the dashboard's `/api` calls to the query Worker on that port.
+
+### 2.7 Create the local database and your project
+
+1. Create the tables in the local database:
+
+   ```bash
+   pnpm db:migrate:local
+   ```
+   If it asks "Ok to proceed?", answer `y`. It ends with a table of migrations, each marked ✅.
+2. Add a project that you own, plus a write key for it. Put your own Clerk user id from Part 1 after the `=`:
 
    ```bash
    SEED_OWNER_USER_ID=user_xxx bash scripts/seed-local.sh
    ```
-6. Build the web SDK once (the Members & keys page serves its script file), then start everything in two terminals:
+   This creates the project **Local dev** with the write key `wk_test_localdev00000000000000000`. Running it again changes nothing.
+
+You only do 2.7 once. To start over with an empty database later, run `pnpm db:reset:local` with the same `SEED_OWNER_USER_ID=user_xxx` in front.
+
+### 2.8 Build the web SDK
+
+The Members & keys page serves the SDK's script file, so build it once (and again after you change `packages/sdk-web`):
+
+```bash
+pnpm --filter @analytics/sdk-web build
+```
+
+### 2.9 Start everything
+
+Open two terminal tabs, both in the repo folder.
+
+**Terminal 1, the two Workers:**
+
+```bash
+pnpm dev:workers
+```
+
+The log lines start with `[query]` (blue) and `[collector]` (green). The collector starts 6 seconds after the query Worker, on purpose. Wait until you have seen both `Ready on http://localhost:8788` and `Ready on http://localhost:8787`. Leave it running.
+
+**Terminal 2, the dashboard:**
+
+```bash
+pnpm --filter @analytics/dashboard dev
+```
+
+Wait for `Local: http://localhost:5173/`. Leave it running.
+
+To stop either one, press Ctrl+C in its tab.
+
+### 2.10 Sign in
+
+1. Open http://localhost:5173 in your browser. You are sent to the Clerk sign-in page.
+2. Sign in with GitHub or Google, using the account whose user id you seeded in 2.7.
+3. You land in the **Local dev** project, on the Overview page.
+
+**Check the pages.** Use the sidebar to open each one; none should show a red error box:
+- **Live events**: an empty event list, waiting for events.
+- **Members & keys**: you listed as Owner; the key `wk_test_localdev…`; an install snippet that points at `http://localhost:8787`.
+- **Overview** and **Insights**: see "Expected local gaps" below.
+
+### 2.11 Send events and watch them arrive
+
+1. Keep the **Live events** page open in the browser.
+2. In a third terminal tab, send 3 small batches to your local collector:
 
    ```bash
-   pnpm --filter @analytics/sdk-web build
+   PULSE_INGEST_URL=http://localhost:8787 PULSE_WRITE_KEY=wk_test_localdev00000000000000000 node scripts/send-test-batches.mjs --size 5 --count 3
    ```
-   ```bash
-   pnpm dev:workers
-   ```
-   ```bash
-   pnpm --filter @analytics/dashboard dev
-   ```
-7. Open http://localhost:5173 and sign in.
+   It prints the HTTP status counts. Every request should be `200`.
+3. The events appear on Live events within about 2 seconds.
 
-**Check:**
-- You land on the **Local dev** project. Overview, Live events, Insights and Members & keys all open with no error box.
-- Members & keys shows the write key `wk_test_localdev…` and an install snippet.
-- Send events: open the Live events page, then run `node scripts/send-test-batches.mjs` with `PULSE_INGEST_URL=http://localhost:8787` and `PULSE_WRITE_KEY=wk_test_localdev00000000000000000`. Rows should appear within 2 seconds.
+Instead of the script, you can also test the real SDK: copy the Script-tag snippet from Members & keys into an HTML file, serve it (for example `npx serve` in that folder), open it, and watch the `$page` event arrive.
 
-Expected local gaps:
-- Analytics Engine does nothing under `wrangler dev`, so the Overview trend tiles and Insights stay empty or show an "Analytics Engine" error. They need Part 7.
-- "Add member by email" only finds people whose details the Clerk webhook has stored. Webhooks can't reach your laptop without a tunnel, so test that on preview (Part 8).
+### Expected local gaps
+
+- **Overview trend tiles and Insights stay empty or show an "Analytics Engine" error.** Analytics Engine has no local version under `wrangler dev`; you see real numbers once deployed (Part 8). The live tiles on Overview do work.
+- **"Add member by email" says the user was not found.** It only finds people whose details the Clerk webhook has stored, and Clerk can't reach your laptop. Test it on preview (Part 8).
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| A blank page, or a console error about the Clerk publishable key | `VITE_CLERK_PUBLISHABLE_KEY` in `apps/dashboard/.env.local` is missing or wrong. Fix it, then stop and restart terminal 2. |
+| You sign in, but every page shows an error, and terminal 1 logs `401` for `/api/…` requests | The query Worker can't check your sign-in. Check `CLERK_JWT_KEY` and `CLERK_SECRET_KEY` in `apps/query/.dev.vars` come from the **same** Clerk instance as the publishable key, and that the JWT key is one line. Restart terminal 1 after any `.dev.vars` change. |
+| You sign in, but there are no projects (you are sent to "Create project") | The seed used a different user id. In Clerk → Users, copy the id of the account you signed in with, and run 2.7 step 2 again with it. Or just create a project on that page. |
+| `no such table` in terminal 1 | Step 2.7 step 1 was skipped. Run `pnpm db:migrate:local`. |
+| The script prints `401` or `403` | The write key is wrong, or the seed hasn't run. |
+| `Address already in use`, or Vite says it is using port 5174 | Something else holds the port. Go back to 2.2. |
+| Pages fail with a network error or 502 | Terminal 1 isn't running, or crashed. Look at its last lines. |
+| Terminal 2 warns `[pulse-sdk-script] … not found`, or the snippet's script returns 404 | Do 2.8, then restart terminal 2. |
 
 ---
 
