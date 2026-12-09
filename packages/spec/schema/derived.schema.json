@@ -190,7 +190,8 @@
             "tick",
             "events",
             "rollup_delta",
-            "error"
+            "error",
+            "pong"
           ],
           "type": "string"
         }
