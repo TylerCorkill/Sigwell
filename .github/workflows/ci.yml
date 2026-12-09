@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # T32: lets a maintainer run the e2e job on a fork PR's branch once it is pushed here
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,11 +29,66 @@ jobs:
       - name: Format check
         run: pnpm format:check
       - name: Lint, typecheck, test, build
-        run: pnpm turbo run lint typecheck test build --cache-dir=.turbo/cache
+        # @analytics/e2e (T32) needs Clerk secrets and runs in the separate `e2e` job
+        run: pnpm turbo run lint typecheck test build --filter='!@analytics/e2e' --cache-dir=.turbo/cache
+      - name: Lint and typecheck the e2e package
+        run: pnpm turbo run lint typecheck --filter=@analytics/e2e --cache-dir=.turbo/cache
       - name: Dry-run deploy, query
         run: pnpm exec wrangler deploy --dry-run --env production -c apps/query/wrangler.toml --outdir .wrangler/dry/query
       - name: Dry-run deploy, collector
         run: pnpm exec wrangler deploy --dry-run --env production -c apps/collector/wrangler.toml --outdir .wrangler/dry/collector
+
+  # T32: SDK -> collector -> R2 + LiveDO -> dashboard live tile -> archive, on local Miniflare.
+  # Nothing is deployed and no Cloudflare or Access credentials are used. Not a required check:
+  # fork PRs have no secrets, so the job is skipped there (a maintainer can run it with
+  # workflow_dispatch on the PR's branch).
+  e2e:
+    needs: ci
+    if: >-
+      github.event_name == 'push'
+      || github.event_name == 'workflow_dispatch'
+      || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      E2E_WRITE_KEY: ${{ secrets.E2E_WRITE_KEY }}
+      E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      CLERK_JWT_KEY: ${{ secrets.CLERK_JWT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Install Chromium
+        run: pnpm --filter @analytics/e2e exec playwright install --with-deps chromium
+      - name: Write apps/query/.dev.vars and tests/e2e/.env
+        run: |
+          {
+            echo "CLERK_SECRET_KEY=${CLERK_SECRET_KEY}"
+            echo "CLERK_JWT_KEY=\"${CLERK_JWT_KEY//$'\n'/\\n}\""
+            echo "CLERK_WEBHOOK_SECRET="
+            echo "SENTRY_DSN="
+            echo "CF_AE_API_TOKEN="
+            echo "SENTRY_DEBUG_TOKEN="
+          } > apps/query/.dev.vars
+          {
+            echo "E2E_WRITE_KEY=${E2E_WRITE_KEY}"
+            echo "E2E_CLERK_USER_ID=${E2E_CLERK_USER_ID}"
+            echo "CLERK_PUBLISHABLE_KEY=${CLERK_PUBLISHABLE_KEY}"
+            echo "CLERK_SECRET_KEY=${CLERK_SECRET_KEY}"
+          } > tests/e2e/.env
+      - name: Run e2e (Workers, dashboard and fixture server are started by Playwright)
+        run: pnpm --filter @analytics/e2e test 2>&1 | tee tests/e2e/e2e-output.log # includes wrangler dev output (webServer stdout: pipe)
+      - name: Upload Playwright report, traces and wrangler dev output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+            tests/e2e/e2e-output.log
+          retention-days: 14
 
   # Skipped (not failed) for fork PRs, and while the CLOUDFLARE_ACCOUNT_ID variable is unset.
   deploy-preview:

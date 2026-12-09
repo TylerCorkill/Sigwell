@@ -20,3 +20,10 @@ packages/charts/pkg-debug/
 packages/charts/crate/target/
 packages/charts/test-results/
 packages/charts/playwright-report/
+
+# T32 e2e
+tests/e2e/fixtures/pulse.iife.js
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+scripts/load/results/
+tests/e2e/e2e-output.log
