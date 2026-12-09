@@ -3,6 +3,8 @@ import { sha256Hex } from '@analytics/db'
 import { createApp } from '../src/index'
 import type { BatchInput, RunPipeline } from '../src/pipeline'
 import { clearWriteKeyCache } from '../src/auth/write-key-cache'
+import { AUTH_GUARD, RATE_TIERS } from '../src/limits'
+import { vi } from 'vitest'
 
 export const PROJECT_ID = 'prj_01JDEV0000000000000000TEST'
 export const WRITE_KEY = 'wk_live_TestKeyAbcdefghij0123456789'
@@ -68,9 +70,49 @@ export function fakePipeline() {
 
 const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext
 
-export function makeApp(run: RunPipeline, now?: () => number) {
+/**
+ * Fake rate-limit binding: counts calls per key and succeeds while count <= limit.
+ * (Miniflare's own limiter exists but its window can't be controlled in tests.)
+ */
+export function fakeLimiter(limit: number) {
+  const counts = new Map<string, number>()
+  const binding = {
+    limit: vi.fn(async ({ key }: { key: string }) => {
+      const n = (counts.get(key) ?? 0) + 1
+      counts.set(key, n)
+      return { success: n <= limit }
+    }),
+  }
+  return { counts, binding: binding as unknown as RateLimit & typeof binding }
+}
+
+export function fakeLimiters() {
+  const low = fakeLimiter(RATE_TIERS.low.limit)
+  const standard = fakeLimiter(RATE_TIERS.standard.limit)
+  const high = fakeLimiter(RATE_TIERS.high.limit)
+  const auth = fakeLimiter(AUTH_GUARD.limit)
+  return {
+    low,
+    standard,
+    high,
+    auth,
+    bindings: {
+      INGEST_RL_LOW: low.binding,
+      INGEST_RL_STANDARD: standard.binding,
+      INGEST_RL_HIGH: high.binding,
+      INGEST_AUTH_RL: auth.binding,
+    },
+  }
+}
+
+export function makeApp(
+  run: RunPipeline,
+  now?: () => number,
+  limiters: object = fakeLimiters().bindings,
+) {
   const app = createApp({ runPipeline: run, now })
-  return (req: Request) => app.fetch(req, env as unknown as Env, ctx)
+  const e = { ...env, ...limiters } as unknown as Env
+  return (req: Request) => app.fetch(req, e, ctx)
 }
 
 export function post(

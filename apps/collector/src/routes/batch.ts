@@ -1,5 +1,5 @@
 import { HttpError, json, jsonError, type Handler } from '@analytics/http'
-import { createLogger, type LogFields } from '@analytics/obs'
+import { createLogger, type LogFields, type Logger } from '@analytics/obs'
 import { sha256Hex } from '@analytics/db'
 import { parseBatchBody, readBody } from '../body'
 import { resolveKey } from '../auth/resolve-key'
@@ -7,7 +7,14 @@ import { lookupWriteKey, type WriteKeyInfo } from '../auth/write-key-cache'
 import { MAX_BODY_BYTES, MAX_EVENT_BYTES, MAX_EVENTS } from '../limits'
 import type { BatchInput, RunPipeline } from '../pipeline'
 import { checkRateLimit } from '../rate-limit'
-import { originNotAllowed, tooLarge, unauthorized, unavailable } from '../responses'
+import {
+  authGuardLimited,
+  originNotAllowed,
+  rateLimited,
+  tooLarge,
+  unauthorized,
+  unavailable,
+} from '../responses'
 
 /** sha256 of the empty string: the batchKey of an empty batch. */
 const EMPTY_BATCH_KEY = 'sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
@@ -31,7 +38,7 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
     const log: LogFields = { route: '/v1/batch', method: 'POST' }
     let res: Response
     try {
-      res = await handle(ctx, receivedAt, log)
+      res = await handle(ctx, receivedAt, log, logger)
     } catch (err) {
       if (err instanceof HttpError) {
         res = jsonError(err.spec)
@@ -53,7 +60,8 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
       log.errorCode = await errorCode(res)
     }
     // warn (not error) for failures: Sentry only gets unexpected throws.
-    if (res.status < 400) logger.info('batch request', log)
+    // 429 stays at info: a flood must not become a flood of warns (T13).
+    if (res.status < 400 || res.status === 429) logger.info('batch request', log)
     else logger.warn('batch request', log)
     return res
   }
@@ -62,6 +70,7 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
     ctx: Parameters<Handler<Env>>[0],
     receivedAt: Date,
     log: LogFields,
+    logger: Logger,
   ): Promise<Response> {
     const { request, env } = ctx
 
@@ -83,10 +92,21 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
     if (key === null) return unauthorized()
     let row
     try {
-      row = await lookupWriteKey(env, await sha256Hex(key), now)
+      // cf-connecting-ip is only the auth-guard limiter key: never logged or stored.
+      row = await lookupWriteKey(
+        env,
+        await sha256Hex(key),
+        now,
+        request.headers.get('cf-connecting-ip'),
+      )
     } catch {
       log.errorCode = 'unavailable'
       return unavailable('key lookup failed; retry')
+    }
+    if (row !== null && 'limited' in row) {
+      log.errorCode = 'rate_limited'
+      logger.info('rate_limited', { status: 429, errorCode: 'rate_limited' })
+      return authGuardLimited(row.retryAfterSec)
     }
     if (row !== null && 'corrupt' in row) {
       log.writeKeyId = row.id
@@ -115,9 +135,18 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
       return originNotAllowed(origin)
     }
 
-    // 6. rate-limit hook (T13)
+    // 6. per-write-key rate limit (T13)
     const rl = await checkRateLimit(info, env)
-    if (!rl.ok) return rl.response
+    if (!rl.ok) {
+      log.errorCode = 'rate_limited'
+      logger.info('rate_limited', {
+        writeKeyId: info.id,
+        projectId: info.projectId,
+        status: 429,
+        errorCode: 'rate_limited',
+      })
+      return rateLimited(rl.limit, rl.periodSec, rl.retryAfterSec)
+    }
 
     // 7. event count
     const n = body.batch.length

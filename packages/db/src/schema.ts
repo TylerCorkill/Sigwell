@@ -1,4 +1,4 @@
-import type { Insertable, Selectable, Updateable } from 'kysely'
+import type { Generated, Insertable, Selectable, Updateable } from 'kysely'
 
 // Hand-written mirror of infra/migrations/*.sql. Column names stay snake_case.
 // Every value (ids, timestamps) is supplied by our code, so no Generated<> here.
@@ -12,6 +12,8 @@ export interface ProjectsTable {
   created_by: string
   created_at: number
   deleted_at: number | null
+  /** Collector rate-limit tier (T13); the column defaults to 'standard'. */
+  ingest_rate_tier: Generated<'low' | 'standard' | 'high'>
 }
 
 export interface MembersTable {
@@ -73,7 +75,15 @@ export type NewUserCache = Insertable<UserCacheTable>
 export type UserCacheUpdate = Updateable<UserCacheTable>
 
 export const TABLE_COLUMNS: Record<keyof Database, readonly string[]> = {
-  projects: ['id', 'name', 'hmac_secret', 'created_by', 'created_at', 'deleted_at'],
+  projects: [
+    'id',
+    'name',
+    'hmac_secret',
+    'created_by',
+    'created_at',
+    'deleted_at',
+    'ingest_rate_tier',
+  ],
   members: ['project_id', 'user_id', 'role', 'created_at'],
   api_keys: [
     'id',
@@ -102,5 +112,6 @@ export const PUBLIC_PROJECT_COLUMNS = [
   'created_by',
   'created_at',
   'deleted_at',
+  'ingest_rate_tier',
 ] as const
 export type PublicProject = Omit<Project, 'hmac_secret'>
