@@ -246,3 +246,5 @@ export function validateStoredEvent(v: unknown): ValidationResult {
   }
   return OK
 }
+
+export type { LiveIngestEvent, LiveIngestSummary, LiveIngestResult, LiveDOApi } from './live-do'

@@ -1,0 +1,22 @@
+{
+  "name": "@analytics/obs",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./scrub": "./src/scrub.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sentry/cloudflare": "^10"
+  },
+  "devDependencies": {
+    "@sentry/core": "^10",
+    "vitest": "^3"
+  }
+}

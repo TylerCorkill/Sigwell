@@ -8,6 +8,14 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@analytics/obs": "workspace:*",
+    "@sentry/react": "^10"
+  },
+  "devDependencies": {
+    "vitest": "^3"
   }
 }

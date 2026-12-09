@@ -28,6 +28,7 @@ beforeEach(async () => {
   await insertKey({ id: 'key_01JTESTWRITE000000000000AA', key: WRITE_KEY, environment: 'staging' })
   logs = []
   vi.spyOn(console, 'log').mockImplementation((s: string) => void logs.push(String(s)))
+  vi.spyOn(console, 'warn').mockImplementation((s: string) => void logs.push(String(s)))
   vi.spyOn(console, 'error').mockImplementation((s: string) => void logs.push(String(s)))
 })
 

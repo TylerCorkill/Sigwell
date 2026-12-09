@@ -10,6 +10,17 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Source maps: emitted into --outdir for sentry-cli (T08) and uploaded to Cloudflare (not public).
+upload_source_maps = true
+
+# Workers Logs (T08). Not inherited by [env.*]: repeated per env.
+# invocation_logs = false: the automatic per-request log can carry headers / the cf object (client IP). Our own structured line (packages/obs) replaces it.
+[observability]
+enabled = true
+head_sampling_rate = 1 # log every invocation; ~6K requests/day (doc 00 s8)
+[observability.logs]
+invocation_logs = false
+
 [dev]
 port = 8788
 inspector_port = 9230
@@ -56,6 +67,12 @@ APP_ORIGIN = "https://app-preview.example.com"
 CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
 AE_DATASET = "pulse_events_preview"
 
+[env.preview.observability]
+enabled = true
+head_sampling_rate = 1
+[env.preview.observability.logs]
+invocation_logs = false
+
 [[env.preview.r2_buckets]]
 binding = "EVENTS_BUCKET"
 bucket_name = "pulse-events-preview"
@@ -90,6 +107,12 @@ ENVIRONMENT = "production"
 APP_ORIGIN = "https://app.example.com"
 CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
 AE_DATASET = "pulse_events"
+
+[env.production.observability]
+enabled = true
+head_sampling_rate = 1
+[env.production.observability.logs]
+invocation_logs = false
 
 [[env.production.r2_buckets]]
 binding = "EVENTS_BUCKET"

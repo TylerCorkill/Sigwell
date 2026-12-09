@@ -1,4 +1,5 @@
 import { HttpError, json, jsonError, type Handler } from '@analytics/http'
+import { createLogger, type LogFields } from '@analytics/obs'
 import { sha256Hex } from '@analytics/db'
 import { parseBatchBody, readBody } from '../body'
 import { resolveKey } from '../auth/resolve-key'
@@ -21,26 +22,46 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
   const now = deps.now ?? Date.now
   return async (ctx) => {
     const receivedAt = new Date()
-    // Only these fields are ever logged: never the key, Authorization or payloads.
-    const log: Record<string, unknown> = { requestId: ctx.requestId }
+    const logger = createLogger({
+      service: 'collector',
+      env: ctx.env.ENVIRONMENT,
+      requestId: ctx.requestId,
+    })
+    // LogFields only: never the key, Authorization or payloads.
+    const log: LogFields = { route: '/v1/batch', method: 'POST' }
     let res: Response
     try {
       res = await handle(ctx, receivedAt, log)
     } catch (err) {
-      res = err instanceof HttpError ? jsonError(err.spec) : jsonError(unexpected(err, log))
+      if (err instanceof HttpError) {
+        res = jsonError(err.spec)
+      } else {
+        log.errorCode = 'internal_error'
+        logger.error('batch failed', log, err)
+        res = jsonError({
+          status: 500,
+          code: 'internal_error',
+          message: 'internal error',
+          retryable: true,
+          retryAfterSec: 5,
+        })
+      }
     }
     log.status = res.status
+    log.durationMs = Date.now() - receivedAt.getTime()
     if (res.status !== 200 && log.errorCode === undefined) {
       log.errorCode = await errorCode(res)
     }
-    console.log(JSON.stringify(log))
+    // warn (not error) for failures: Sentry only gets unexpected throws.
+    if (res.status < 400) logger.info('batch request', log)
+    else logger.warn('batch request', log)
     return res
   }
 
   async function handle(
     ctx: Parameters<Handler<Env>>[0],
     receivedAt: Date,
-    log: Record<string, unknown>,
+    log: LogFields,
   ): Promise<Response> {
     const { request, env } = ctx
 
@@ -63,21 +84,13 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
     let row
     try {
       row = await lookupWriteKey(env, await sha256Hex(key), now)
-    } catch (err) {
+    } catch {
       log.errorCode = 'unavailable'
-      console.error(JSON.stringify({ requestId: ctx.requestId, error: String(err) }))
       return unavailable('key lookup failed; retry')
     }
     if (row !== null && 'corrupt' in row) {
       log.writeKeyId = row.id
       log.errorCode = 'key_row_invalid'
-      console.error(
-        JSON.stringify({
-          requestId: ctx.requestId,
-          errorCode: 'key_row_invalid',
-          writeKeyId: row.id,
-        }),
-      )
       return unauthorized()
     }
     if (
@@ -137,18 +150,6 @@ export function batchHandler(deps: BatchDeps): Handler<Env> {
       oversized,
     }
     return deps.runPipeline(input, env, ctx.exec as ExecutionContext)
-  }
-}
-
-function unexpected(err: unknown, log: Record<string, unknown>) {
-  console.error(JSON.stringify({ requestId: log.requestId, error: String(err) }))
-  log.errorCode = 'internal_error'
-  return {
-    status: 500,
-    code: 'internal_error',
-    message: 'internal error',
-    retryable: true,
-    retryAfterSec: 5,
   }
 }
 
