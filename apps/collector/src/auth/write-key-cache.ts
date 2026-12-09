@@ -1,7 +1,9 @@
 import { createDb } from '@analytics/db'
-import { KEY_CACHE_MAX_ENTRIES, KEY_CACHE_TTL_MS } from '../limits'
+import { KEY_CACHE_MAX_ENTRIES, KEY_CACHE_TTL_MS, type RateTier } from '../limits'
+import { checkAuthGuard } from '../rate-limit'
 
 export interface WriteKeyInfo {
+  rateTier: RateTier // projects.ingest_rate_tier (T13)
   id: string // "key_01JE…" -> StoredEvent.ingest.writeKeyId
   projectId: string // "prj_…" -> StoredEvent.projectId
   kind: 'write' | 'server'
@@ -44,18 +46,21 @@ function parseOrigins(raw: string | null): string[] | null {
 }
 
 async function queryKey(env: Pick<Env, 'DB'>, hash: string): Promise<CachedKey> {
+  // LEFT JOIN: pat rows have project_id NULL (callers reject them by kind) and must still resolve.
   const row = await createDb(env.DB)
-    .selectFrom('api_keys')
+    .selectFrom('api_keys as k')
+    .leftJoin('projects as p', 'p.id', 'k.project_id')
     .select([
-      'id',
-      'project_id',
-      'kind',
-      'environment',
-      'allowed_origins',
-      'expires_at',
-      'revoked_at',
+      'k.id',
+      'k.project_id',
+      'k.kind',
+      'k.environment',
+      'k.allowed_origins',
+      'k.expires_at',
+      'k.revoked_at',
+      'p.ingest_rate_tier',
     ])
-    .where('hash', '=', hash)
+    .where('k.hash', '=', hash)
     .limit(1)
     .executeTakeFirst()
   if (!row) return null
@@ -71,21 +76,35 @@ async function queryKey(env: Pick<Env, 'DB'>, hash: string): Promise<CachedKey> 
     allowedOrigins,
     expiresAt: row.expires_at,
     revokedAt: row.revoked_at,
+    rateTier: row.ingest_rate_tier ?? 'standard', // NULL only for pat rows (no project)
   }
+}
+
+/** The per-IP unknown-key guard tripped before any D1 read (T13); answer 429. */
+export interface AuthGuardLimited {
+  limited: true
+  retryAfterSec: number
 }
 
 /**
  * Cached lookup of an api_keys row by sha256 hash (60 s TTL, negative results cached too).
  * Throws when D1 fails; nothing is cached in that case.
+ * On a cache miss only, and when `ip` is given, the per-IP guard runs first (cache hits, incl.
+ * negative ones, cost no D1 read and are never counted). Fails open if the limiter is down.
  */
 export async function lookupWriteKey(
-  env: Pick<Env, 'DB'>,
+  env: Pick<Env, 'DB' | 'ENVIRONMENT' | 'INGEST_AUTH_RL'>,
   hash: string,
   now: () => number = Date.now,
-): Promise<CachedKey> {
+  ip: string | null = null,
+): Promise<CachedKey | AuthGuardLimited> {
   const t = now()
   const hit = cache.get(hash)
   if (hit && t - hit.fetchedAt < KEY_CACHE_TTL_MS) return hit.entry
+  if (ip !== null) {
+    const guard = await checkAuthGuard(ip, env)
+    if (!guard.ok) return { limited: true, retryAfterSec: guard.retryAfterSec }
+  }
   const entry = await queryKey(env, hash)
   cache.delete(hash)
   if (cache.size >= KEY_CACHE_MAX_ENTRIES) {

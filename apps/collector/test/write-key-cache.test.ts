@@ -75,6 +75,7 @@ describe('write key cache', () => {
       allowedOrigins: ['https://a.example', 'https://b.example'],
       expiresAt: 9_999_999_999_999,
       revokedAt: null,
+      rateTier: 'standard',
     })
   })
 
