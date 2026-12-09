@@ -2,10 +2,14 @@
 import * as Sentry from '@sentry/cloudflare'
 import { sentryDebugAllowed, sentryOptions } from '@analytics/obs'
 import { Router, cors, jsonError, json } from '@analytics/http'
-import { runPipeline as defaultPipeline, type RunPipeline } from './pipeline'
+import { createPipeline, DEFAULT_SINKS, type RunPipeline } from './pipeline'
+import type { EventSink } from './sinks/types'
 import { batchHandler } from './routes/batch'
 
-export function createApp(deps: { runPipeline: RunPipeline; now?: () => number }) {
+export function createApp(
+  deps: { runPipeline?: RunPipeline; sinks?: EventSink[]; now?: () => number } = {},
+) {
+  const runPipeline = deps.runPipeline ?? createPipeline(deps.sinks ?? DEFAULT_SINKS)
   const app = new Router<Env>({ onError: (err) => void Sentry.captureException(err) })
   app.use(cors()) // wraps everything, incl. 404/405; answers preflights
   app.get('/__debug/sentry', (ctx) => {
@@ -24,11 +28,11 @@ export function createApp(deps: { runPipeline: RunPipeline; now?: () => number }
       return json({ ok: false, do: 'unreachable', error }, { status: 503 })
     }
   })
-  app.post('/v1/batch', batchHandler(deps))
+  app.post('/v1/batch', batchHandler({ runPipeline, now: deps.now }))
   return app
 }
 
-const app = createApp({ runPipeline: defaultPipeline })
+const app = createApp()
 
 const handler = {
   fetch: app.fetch,

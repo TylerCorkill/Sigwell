@@ -5,8 +5,7 @@ Worker `pulse-collector` (`ingest.example.com`): `POST /v1/batch` (T09). `/v1/im
 Pipeline (fixed order, see `src/routes/batch.ts`): Content-Length check, bounded read + gzip + UTF-8 (`src/body.ts`),
 JSON parse, write-key resolve (`src/auth/resolve-key.ts`) and 60 s cached D1 lookup (`src/auth/write-key-cache.ts`),
 origin allow-list, rate-limit hook (`src/rate-limit.ts`, stub until T13), event-count and per-event size checks,
-then `runPipeline` (`src/pipeline.ts`, a 503 stub until T10/T11). `createApp({ runPipeline, now? })` takes the pipeline
-as a parameter so tests can inject a fake.
+then `runPipeline` (`src/pipeline.ts`, T11). `createApp({ sinks?, runPipeline?, now? })` takes the sink list (default `[r2Sink, liveDoSink, aeSink]`) or a whole pipeline so tests can inject fakes.
 
 Tests: `pnpm --filter @analytics/collector test` (Vitest + `@cloudflare/vitest-pool-workers`, config in `test/wrangler.toml`).
 
@@ -38,3 +37,32 @@ wrangler d1 execute DB --remote --env production -c apps/query/wrangler.toml \
   --command "UPDATE projects SET ingest_rate_tier='high' WHERE id='prj_...'"
 # preview: same with --env preview; local: --local instead of --remote --env ...
 ```
+
+## Durable sinks and ack (T11)
+
+`runPipeline`: `normaliseBatch` (T10), batch key, gzip, then the durable sinks strictly in order: R2 (`incoming/` always, `rejected/` when something was quarantined, in parallel) and then the project's Live DO `ingest()` (called exactly once per request, even with `events: []`). Only after both succeed does the collector answer `200`. The derived AE sink (`src/sinks/ae.ts`, a no-op until T12) runs through `ctx.waitUntil` only when the DO said `isNew` and there is at least one stored row; its failure is only logged.
+
+- Batch key: `sha256` of the sorted messageIds of every item in the request (`src/sinks/batch-key.ts`). Never change the formula (doc 07 s7).
+- Objects: `incoming|rejected/project_id=<id>/dt=<UTC receive day>/<hex>.ndjson.gz` (hex without the `sha256:` prefix). The bytes sent to the DO are the `incoming/` bytes.
+- R2 or DO throw: `503 unavailable`, `Retry-After: 5`. DO size guard: `503 storage_full`, `Retry-After: 60`. The body never names the failing sink; the log line has `sink` (`r2` | `live-do`) and, for R2, `object` (`incoming` | `rejected`).
+- Log line additions: `batchKey`, `isNew`, `r2Ms`, `doMs`, `gzBytes`, `consentDropped`, `rejectCodes`, `sink`, `object`, `errorCode`.
+- A retry overwrites the same R2 key (with a later `receivedAt`) while the DO keeps the first copy; see the comment in `src/pipeline.ts`.
+
+## CPU budget
+
+Needs a deployed preview Worker (Cloudflare account, not available when this was written), so **not measured yet**. To fill the table:
+
+```sh
+export PULSE_WRITE_KEY=wk_...                              # a preview write key (T07 seed SQL)
+export PULSE_INGEST_URL=https://ingest-preview.example.com
+wrangler tail --env preview --format json > tail.jsonl &   # cpuTime per invocation
+node scripts/send-test-batches.mjs --size 20 --count 200
+node scripts/send-test-batches.mjs --size 100 --count 200
+```
+
+| Batch size | p50 CPU ms | p99 CPU ms | max CPU ms |
+| ---------- | ---------- | ---------- | ---------- |
+| 20 events  | TODO       | TODO       | TODO       |
+| 100 events | TODO       | TODO       | TODO       |
+
+If p99 for 100 events is above 8 ms (80 % of the 10 ms Free limit), do not optimise here: record it and open a follow-up (doc 00 s3.2 levers: skip gzip on `incoming/`, or move UA parsing to query time).

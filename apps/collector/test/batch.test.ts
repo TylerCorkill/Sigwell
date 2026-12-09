@@ -420,14 +420,14 @@ describe('routes', () => {
     expect(res.headers.get('Content-Type')).toBe('application/json; charset=utf-8')
   })
 
-  it('the deployed stub pipeline returns 503, never 200', async () => {
+  it('the default pipeline never acks without the DO (no LIVE_DO in the test config)', async () => {
     const res = await SELF.fetch(URL_BATCH, {
       method: 'POST',
       body: json({ batch: events(1) }),
       headers: AUTH,
     })
     const body = await expectError(res, 503)
-    expect(body.error).toMatchObject({ message: 'pipeline not implemented', retryAfterSec: 5 })
+    expect(body.error).toMatchObject({ message: 'durable write failed; retry', retryAfterSec: 5 })
     expect(res.headers.get('Retry-After')).toBe('5')
   })
 })

@@ -9,6 +9,11 @@ compatibility_flags = ["nodejs_compat"]
 ENVIRONMENT = "dev"
 COLLECTOR_VERSION = "dev"
 
+# T11: local (Miniflare) R2 for pipeline tests. LIVE_DO is replaced by a fake in tests.
+[[r2_buckets]]
+binding = "EVENTS_BUCKET"
+bucket_name = "collector-test-events"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "collector-test"
