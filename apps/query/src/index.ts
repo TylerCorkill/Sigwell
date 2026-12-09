@@ -12,6 +12,7 @@ import {
 import { LiveDO as LiveDOBase } from './live/live-do'
 import { registerProjectRoutes } from './routes/projects'
 import { registerQueryRoutes } from './routes/register'
+import { liveHandler } from './routes/live'
 
 // T08: Sentry wrapper around the T14 LiveDO class. Keep the exported name `LiveDO`
 // (the DO migration in wrangler.toml references it).
@@ -57,6 +58,8 @@ app.get('/api/healthz', (ctx) => json({ ok: true, service: 'query', env: ctx.env
 app.get('/api/me', requireAuth(), (ctx) => json({ ok: true, userId: ctx.state.auth?.userId }))
 registerProjectRoutes(app) // T21
 registerQueryRoutes(app) // T19: POST /api/query, GET /api/projects/:projectId/event-names
+// T20: no requireAuth/requireRole: the handler reports auth failures inside the WebSocket.
+app.get('/api/live', liveHandler)
 app.post(WEBHOOK_PATH, (ctx) =>
   handleClerkWebhook(ctx.request, ctx.env, ctx.exec as ExecutionContext),
 )

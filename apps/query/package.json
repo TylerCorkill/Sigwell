@@ -26,7 +26,7 @@
   "devDependencies": {
     "@analytics/spec": "workspace:*",
     "@cloudflare/vitest-pool-workers": "^0.23.0",
-    "jose": "^6.0.0",
+    "jose": "^6.3.1",
     "vitest": "^4.1.12"
   }
 }
