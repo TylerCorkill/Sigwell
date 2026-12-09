@@ -7,11 +7,17 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",
     "dev": "wrangler dev --persist-to ../../.wrangler/state",
     "cf-typegen": "wrangler types",
     "deploy:preview": "wrangler deploy --env preview",
     "deploy:production": "wrangler deploy --env production"
+  },
+  "devDependencies": {
+    "@analytics/spec": "workspace:*",
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "vitest": "^4.1.12"
   }
 }
