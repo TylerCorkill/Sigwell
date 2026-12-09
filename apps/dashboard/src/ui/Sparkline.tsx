@@ -3,10 +3,15 @@ export function Sparkline({
   values,
   color,
   ariaLabel,
+  width,
+  height = 34,
 }: {
   values: number[]
   color: string
   ariaLabel: string
+  /** CSS px; default fills the container (T28 tiles). T30's table uses 120 x 22. */
+  width?: number
+  height?: number
 }) {
   const W = 120
   const H = 32
@@ -29,8 +34,8 @@ export function Sparkline({
       aria-label={ariaLabel}
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
-      width="100%"
-      height={34}
+      width={width ?? '100%'}
+      height={height}
       className="block"
     >
       <path d={area} fill={`${color}1f`} />

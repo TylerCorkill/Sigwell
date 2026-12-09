@@ -1,5 +1,5 @@
-import { lazy, Suspense, type HTMLAttributes } from 'react'
-import type { ChartData, ChartSpec } from '@analytics/charts'
+import { lazy, Suspense, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import type { ChartData, ChartHandle, ChartSpec, ColumnsData } from '@analytics/charts'
 import type { QueryMeta } from '@analytics/query-spec'
 
 // The charts package (and its WASM glue) loads only when a page with a chart renders: this file
@@ -14,6 +14,10 @@ export function rgba(hex: string): number {
   return ((parseInt(m[1]!, 16) << 8) | 0xff) >>> 0
 }
 
+/** Columns data may omit `colors`: the panel fills them from `colors` (T30). */
+export type PanelData =
+  (Omit<ColumnsData, 'colors'> & { colors?: Uint32Array }) | Exclude<ChartData, ColumnsData>
+
 export type ChartPanelState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
@@ -24,13 +28,14 @@ export interface ChartPanelProps {
   title: string
   subtitle?: string
   spec: ChartSpec
-  data: ChartData | null
+  data: PanelData | null
   /** Colour per series key (`#rrggbb`), in legend order. */
   colors: Record<string, string>
   state: ChartPanelState
-  sampled: boolean
+  /** T28: marks the footer sampled from `meta`. T30 renders its own footer instead. */
+  sampled?: boolean
   /** The last bucket is still open: it draws dashed and the card shows the `partial` badge. */
-  partialLast: boolean
+  partialLast?: boolean
   onRetry: () => void
   /** Footer source; no footer while loading or on error. */
   meta?: QueryMeta
@@ -40,6 +45,15 @@ export interface ChartPanelProps {
   /** Event names are shown in the mono font. */
   monoLegend?: boolean
   /** Attributes on the wrapper div (test ids, data-*): present in every state, also while the chunk loads. */
+  /** Draw the chart's own legend (T26 auto: direct labels or legend) instead of the card-header one (T30). */
+  chartLegend?: boolean
+  /** Keep drawing `data` and the footer while loading or after an error (under T26's scrim). T30. */
+  keepData?: boolean
+  /** Rendered under the chart inside the card instead of T26's `footer` (T30's `QueryFooter`). */
+  footerSlot?: ReactNode
+  chartRef?: Ref<ChartHandle>
+  /** `data-card` value */
+  id?: string
   rootProps?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string | undefined>
 }
 

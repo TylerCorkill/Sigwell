@@ -60,6 +60,8 @@ export interface ChartCardProps {
   footer?: CardFooter
   /** v1 (DuckDB). When absent the sampled state shows no action. */
   onRecountExact?: () => void
+  /** Pages that cannot use `footer` (T30: boolean `sampled`) render their own footer here, under the chart. */
+  footerSlot?: ReactNode
   chartRef?: Ref<ChartHandle>
   /** `data-card` value (tests, snapshots) */
   id?: string
@@ -274,6 +276,7 @@ export function ChartCard({
   state,
   footer,
   onRecountExact,
+  footerSlot,
   chartRef,
   id,
   actions,
@@ -465,6 +468,7 @@ export function ChartCard({
         />
       </div>
       {footer && <Footer footer={footer} webgl2={webgl2} table={table} recount={onRecountExact} />}
+      {footerSlot}
     </section>
   )
 }

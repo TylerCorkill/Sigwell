@@ -4,12 +4,13 @@ import {
   openPeriodStart,
   type CardFooter,
   type CardState,
+  type ChartData,
   type ChartSpec,
   type OpenInterval,
 } from '@analytics/charts'
 import type { QueryMeta } from '@analytics/query-spec'
 import { wireChartsPanics } from './chartsObservability'
-import type { ChartPanelProps } from './ChartPanel'
+import { rgba, type ChartPanelProps } from './ChartPanel'
 
 const OPEN: Record<string, OpenInterval> = {
   minute: 'minute',
@@ -47,11 +48,18 @@ export default function ChartPanelImpl(p: ChartPanelProps) {
     const open = bucket && p.partialLast ? OPEN[bucket] : undefined
     return {
       ...p.spec,
-      legend: 'none', // the legend lives in the card header (below)
+      ...(p.chartLegend ? {} : { legend: 'none' as const }), // the legend lives in the card header (below)
       ...(open ? { dashFromX: openPeriodStart(open) } : {}),
     }
     // `openPeriodStart` reads the clock: recompute only when the inputs change.
-  }, [p.spec, p.partialLast])
+  }, [p.spec, p.partialLast, p.chartLegend])
+
+  const data = useMemo<ChartData | null>(() => {
+    const d = p.data
+    if (!d) return null
+    if (d.shape !== 'columns' || d.colors) return d as ChartData
+    return { ...d, colors: Uint32Array.from(d.keys, (k) => rgba(p.colors[k] ?? '#9c9c9c')) }
+  }, [p.data, p.colors])
 
   const state: CardState =
     p.state.kind === 'loading'
@@ -62,13 +70,13 @@ export default function ChartPanelImpl(p: ChartPanelProps) {
           ? { kind: 'empty', event: p.state.event, rangeLabel: p.state.rangeLabel }
           : { kind: 'ready' }
 
-  const showData = p.state.kind === 'ready' || p.state.kind === 'empty'
+  const showData = !!p.keepData || p.state.kind === 'ready' || p.state.kind === 'empty'
   const footer = p.meta && showData ? footerFor(p.meta) : undefined
   const sampledOn = p.sampled && footer ? { ...footer, sampled: { days: 0, of: 0 } } : footer
 
   const keys = Object.keys(p.colors)
   const legend =
-    keys.length > 0 && showData ? (
+    !p.chartLegend && keys.length > 0 && showData ? (
       <ul
         aria-label="Legend"
         className="m-0 flex list-none flex-wrap justify-end gap-x-3 gap-y-1 p-0"
@@ -96,7 +104,10 @@ export default function ChartPanelImpl(p: ChartPanelProps) {
       title={p.title}
       subtitle={p.subtitle}
       spec={spec}
-      data={showData ? p.data : null}
+      id={p.id}
+      chartRef={p.chartRef}
+      footerSlot={showData ? p.footerSlot : undefined}
+      data={showData ? data : null}
       height={p.height}
       state={state}
       footer={sampledOn}

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { InsightsQuery } from '@analytics/query-spec'
 import { useApi } from './client'
 import type { KeyEnvironment } from './types'
@@ -25,13 +25,17 @@ export function useProject(id: string) {
 export function useInsights(
   projectId: string,
   spec: InsightsQuery,
-  opts: { enabled?: boolean } = {},
+  opts: {
+    enabled?: boolean
+    /** Keep the previous result while the next spec loads (T30). */ keepPrevious?: boolean
+  } = {},
 ) {
   const api = useApi()
   return useQuery({
     queryKey: queryKeys.query(projectId, spec),
     queryFn: () => api.query(projectId, spec),
     enabled: opts.enabled ?? true,
+    placeholderData: opts.keepPrevious ? keepPreviousData : undefined,
   })
 }
 
