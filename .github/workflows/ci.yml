@@ -33,6 +33,9 @@ jobs:
         run: pnpm turbo run lint typecheck test build --filter='!@analytics/e2e' --cache-dir=.turbo/cache
       - name: Lint and typecheck the e2e package
         run: pnpm turbo run lint typecheck --filter=@analytics/e2e --cache-dir=.turbo/cache
+      - name: Merge check (uncached typecheck, merged-ticket TODOs, deprecated deps, vendor SDK majors)
+        # Retro 2026-12-09: a restored Turbo cache can report a pass that a fresh run would not.
+        run: node scripts/merge-check.mjs typecheck todos deps
       - name: Dry-run deploy, query
         run: pnpm exec wrangler deploy --dry-run --env production -c apps/query/wrangler.toml --outdir .wrangler/dry/query
       - name: Dry-run deploy, collector

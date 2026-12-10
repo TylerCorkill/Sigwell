@@ -20,7 +20,8 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local -c apps/query/wrangler.toml --persist-to .wrangler/state",
     "db:seed:local": "bash scripts/seed-local.sh",
     "db:reset:local": "rm -rf .wrangler/state/v3/d1 && pnpm db:migrate:local && pnpm db:seed:local",
-    "db:new": "bash scripts/new-migration.sh"
+    "db:new": "bash scripts/new-migration.sh",
+    "merge-check": "node scripts/merge-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9",

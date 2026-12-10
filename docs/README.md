@@ -15,6 +15,7 @@
 | [10 — Free-tier Verification](./10-free-tier-verification.md) | T04 spike results: each free-tier limit from docs 00 and 06 checked against current Cloudflare and Clerk docs (confirmed / changed / unverified), with evidence, read dates and what still needs a real account |
 | [10 - v0 Load Test](./10-v0-load-test.md) | T32: v0 end-to-end test, load test on `preview` at the 3M events/month rate, and the measured-vs-budget table for the free tier (harness built; deployed numbers pending an account) |
 | [11 — Setup guide](./11-setup-guide.md) | Step-by-step account setup to go from placeholders to a running v0: Clerk, local run, e2e, Cloudflare, secrets, GitHub, deploy, load test, hardware checks |
+| [12 — Multi-agent builds](./12-multi-agent-builds.md) | How a lead builds tickets with parallel agents: the agent brief, the post-merge `merge-check`, the reviewer wave, what each Linear status means, and the comment written when a ticket moves |
 | [arch/ — Architecture Decision Records](./arch/README.md) | One file per architecture decision (context, decision, alternatives, consequences), mirrored in the brain vault |
 | [diagrams/architecture.html](./diagrams/architecture.html) | Standalone architecture diagram (open in a browser) |
 | [../app](../app/README.md) | Clickable dashboard prototype on mock data (React, uPlot, ECharts) |
