@@ -30,7 +30,7 @@ ENVIRONMENT = "dev"
 APP_ORIGIN = "http://localhost:5173"
 CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
 AE_DATASET = "pulse_events_dev"
-CLERK_PUBLISHABLE_KEY = "pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk" # TODO(T17): replace with the Clerk dev instance publishable key (not secret)
+CLERK_PUBLISHABLE_KEY = "pk_test_ZGl2ZXJzZS1iYXNzLTEzNTkuY2xlcmsuYWNjb3VudHMuZGV2JA"
 
 [[r2_buckets]]
 binding = "EVENTS_BUCKET"
@@ -67,7 +67,7 @@ ENVIRONMENT = "preview"
 APP_ORIGIN = "https://app-preview.example.com"
 CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
 AE_DATASET = "pulse_events_preview"
-CLERK_PUBLISHABLE_KEY = "pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk" # TODO(T17): replace with the Clerk dev instance publishable key (not secret)
+CLERK_PUBLISHABLE_KEY = "pk_test_ZGl2ZXJzZS1iYXNzLTEzNTkuY2xlcmsuYWNjb3VudHMuZGV2JA"
 
 [env.preview.observability]
 enabled = true

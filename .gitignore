@@ -27,3 +27,6 @@ tests/e2e/test-results/
 tests/e2e/playwright-report/
 scripts/load/results/
 tests/e2e/e2e-output.log
+
+# local setup settings (scripts/setup, non-secret)
+.pulse-setup.json

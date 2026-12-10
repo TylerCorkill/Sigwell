@@ -7,6 +7,17 @@ Pulse is a self-hosted product analytics platform that runs entirely on the Clou
 - Node 26 (version in `.nvmrc`; `fnm use` or `nvm use`)
 - pnpm 10: `npm i -g pnpm@10`
 
+## Getting started
+
+New to the team? Ask the owner to run `pnpm team:invite <your email>`, then:
+
+```bash
+pnpm onboard
+pnpm dev:all
+```
+
+Open http://localhost:5173. Details and the one-time account setup: [docs/11-setup-guide.md](docs/11-setup-guide.md).
+
 ## Commands
 
 ```bash
@@ -35,7 +46,7 @@ packages/
   auth/           # Clerk JWT verification, role checks, API keys, webhooks
   db/             # Kysely layer over D1 (added by the ticket breakdown)
 infra/            # wrangler config, D1 migrations, r2-lifecycle.json
-scripts/          # one-off scripts (delete-user.sql, ...)
+scripts/          # setup/onboarding (scripts/setup), merge-check, load test, one-off scripts
 app/              # throwaway dashboard prototype on mock data
 docs/, tickets/, prototypes/
 ```

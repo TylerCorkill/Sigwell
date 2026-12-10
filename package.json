@@ -21,7 +21,18 @@
     "db:seed:local": "bash scripts/seed-local.sh",
     "db:reset:local": "rm -rf .wrangler/state/v3/d1 && pnpm db:migrate:local && pnpm db:seed:local",
     "db:new": "bash scripts/new-migration.sh",
-    "merge-check": "node scripts/merge-check.mjs"
+    "merge-check": "node scripts/merge-check.mjs",
+    "dev:all": "concurrently -k -n query,collector,dashboard -c blue,green,magenta \"pnpm dev:query\" \"sleep 6 && pnpm dev:collector\" \"pnpm --filter @analytics/dashboard dev\"",
+    "dev:events": "PULSE_INGEST_URL=http://localhost:8787 PULSE_WRITE_KEY=wk_test_localdev00000000000000000 node scripts/send-test-batches.mjs --size 5 --count 3",
+    "onboard": "node scripts/setup/onboard.mjs",
+    "onboard:e2e": "node scripts/setup/e2e.mjs",
+    "onboard:check": "node scripts/setup/doctor.mjs",
+    "team:invite": "node scripts/setup/invite.mjs",
+    "infra:cloudflare": "node scripts/setup/cloudflare.mjs",
+    "infra:secrets": "node scripts/setup/secrets.mjs",
+    "infra:github": "node scripts/setup/github.mjs",
+    "infra:preview-seed": "node scripts/setup/preview-seed.mjs",
+    "infra:load-env": "node scripts/setup/load-env.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9",
