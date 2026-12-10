@@ -86,13 +86,13 @@ pnpm exec wrangler pages deploy infra/pages-placeholder --project-name pulse-das
 
 - `ingest.example.com` / `ingest-preview.example.com`: Worker custom domains (wrangler creates DNS on deploy once `routes` is enabled).
 - `app.example.com`: Pages custom domain on `pulse-dashboard` (dashboard -> Workers & Pages -> Custom domains) plus the query Worker route `app.example.com/api/*`.
-- `app-preview.example.com`: add as a Pages custom domain, then edit its DNS CNAME target to `preview.pulse-dashboard.pages.dev`, proxied. Plus route `app-preview.example.com/api/*`.
+- `app-preview.example.com`: add as a Pages custom domain, point its DNS CNAME at the project's own `*.pages.dev` host (Cloudflare may add a suffix: this account's is `pulse-dashboard-9bi.pages.dev`) until it is Active, then change the target to `preview.<that host>`, proxied. Plus route `app-preview.example.com/api/*`.
 - `clerk.example.com` DNS is T17.
 - Buckets stay private: do not enable the `r2.dev` URL or attach a custom domain to a bucket.
 
 ## Cloudflare Access (preview only)
 
-One Access application for `app-preview.example.com` and `*.pulse-dashboard.pages.dev`, policy Allow / Emails / owner's login email. The owner does Zero Trust onboarding. If it needs a payment method, skip it and note here: "previews protected only by Clerk sign-in". `ingest-preview` stays public. Production has no Access.
+One Access application for `app-preview.example.com` and `*.pulse-dashboard-9bi.pages.dev`, policy Allow / Emails / owner's login email. The owner does Zero Trust onboarding. If it needs a payment method, skip it and note here: "previews protected only by Clerk sign-in". `ingest-preview` stays public. Production has no Access.
 
 ## R2 lifecycle
 

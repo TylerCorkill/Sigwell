@@ -126,6 +126,22 @@ export function patchWrangler(text, { domain, accountId, d1 = {} }) {
   return out.join('\n')
 }
 
+/**
+ * The project's own *.pages.dev host from `wrangler pages project list --json`. Cloudflare adds
+ * a suffix when the plain name is taken (pulse-dashboard-9bi.pages.dev), so never assume it.
+ */
+export function pagesSubdomain(listJson, project = 'pulse-dashboard') {
+  let list
+  try {
+    list = JSON.parse(listJson)
+  } catch {
+    return null
+  }
+  const p = list.find?.((x) => (x['Project Name'] ?? x.name) === project)
+  const domains = String(p?.['Project Domains'] ?? p?.domains ?? '').split(/,\s*/)
+  return domains.find((d) => d.endsWith('.pages.dev')) ?? null
+}
+
 /** The plain write key (display_key) of a project in tests/e2e/setup/seed-dev.sql. */
 export function seedWriteKey(sql, projectId) {
   const re = new RegExp(`'${projectId}'[^;]*?'(wk_(?:live|test)_[A-Za-z0-9]+)'`, 's')

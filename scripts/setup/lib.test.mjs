@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   frontendApiFromPk,
   jwkToPem,
+  pagesSubdomain,
   parseEnv,
   patchWrangler,
   pemToOneLine,
@@ -71,7 +72,9 @@ describe('readTomlVar', () => {
   })
 })
 
-describe('patchWrangler on the real configs', () => {
+// Frozen copies of both configs as they were before `pnpm infra:cloudflare` filled them (8d122db),
+// so these tests don't depend on the live, already-filled files.
+describe('patchWrangler on the placeholder configs', () => {
   const opts = {
     domain: 'pulse.test',
     accountId: 'a'.repeat(32),
@@ -82,7 +85,7 @@ describe('patchWrangler on the real configs', () => {
   }
 
   for (const app of ['collector', 'query']) {
-    const original = readFileSync(repoPath(`apps/${app}/wrangler.toml`), 'utf8')
+    const original = readFileSync(repoPath(`scripts/setup/fixtures/${app}.wrangler.toml`), 'utf8')
     const patched = patchWrangler(original, opts)
 
     it(`${app}: fills every T03 placeholder and leaves the dev id alone`, () => {
@@ -112,7 +115,10 @@ describe('patchWrangler on the real configs', () => {
   }
 
   it('query: sets the account id in all three blocks', () => {
-    const patched = patchWrangler(readFileSync(repoPath('apps/query/wrangler.toml'), 'utf8'), opts)
+    const patched = patchWrangler(
+      readFileSync(repoPath('scripts/setup/fixtures/query.wrangler.toml'), 'utf8'),
+      opts,
+    )
     expect(patched.match(new RegExp(`CF_ACCOUNT_ID = "${opts.accountId}"`, 'g'))).toHaveLength(3)
     expect(patched).toContain('APP_ORIGIN = "https://app-preview.pulse.test"')
   })
@@ -123,5 +129,22 @@ describe('seedWriteKey', () => {
     const sql = readFileSync(repoPath('tests/e2e/setup/seed-dev.sql'), 'utf8')
     expect(seedWriteKey(sql, 'prj_E2E00000000000000000000A')).toMatch(/^wk_live_xZ3D/)
     expect(seedWriteKey(sql, 'prj_LOAD0000000000000000000A')).toMatch(/^wk_live_HOp1/)
+  })
+})
+
+describe('pagesSubdomain', () => {
+  const list = JSON.stringify([
+    { 'Project Name': 'other', 'Project Domains': 'other.pages.dev' },
+    {
+      'Project Name': 'pulse-dashboard',
+      'Project Domains': 'pulse-dashboard-9bi.pages.dev, app.zeep.ooo',
+    },
+  ])
+  it('finds the project and its pages.dev host, suffix included', () => {
+    expect(pagesSubdomain(list)).toBe('pulse-dashboard-9bi.pages.dev')
+  })
+  it('returns null for a missing project or bad JSON', () => {
+    expect(pagesSubdomain(list, 'nope')).toBeNull()
+    expect(pagesSubdomain('not json')).toBeNull()
   })
 })
