@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ClerkProvider, useAuth, useClerk } from '@clerk/clerk-react'
+import { ClerkProvider, useAuth, useClerk } from '@clerk/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { ApiProvider, createApi } from './api/client'

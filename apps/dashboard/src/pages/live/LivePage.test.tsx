@@ -9,7 +9,7 @@ import type { ProjectSummary, PulseApi } from '../../api/types'
 import { router, type RouterAuth } from '../../router'
 import { validateLiveSearch } from './format'
 
-vi.mock('@clerk/clerk-react', () => ({
+vi.mock('@clerk/react', () => ({
   SignIn: () => <div>clerk-sign-in</div>,
   UserButton: () => <button aria-label="Account">U</button>,
   useUser: () => ({ user: { fullName: 'Ada', externalAccounts: [] } }),

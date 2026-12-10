@@ -5,7 +5,7 @@ import { router } from '../../router'
 import { initials } from './MembersCard'
 import { apiError, fakeServer, ME, member, mountSettings, type FakeServer } from './test-utils'
 
-vi.mock('@clerk/clerk-react', async () => (await import('./clerk-mock')).clerkMock())
+vi.mock('@clerk/react', async () => (await import('./clerk-mock')).clerkMock())
 
 afterEach(() => {
   vi.unstubAllGlobals()

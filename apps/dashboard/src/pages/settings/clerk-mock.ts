@@ -4,7 +4,7 @@ export function setClerkUser(userId: string): void {
   ;(globalThis as { __clerkUserId?: string }).__clerkUserId = userId
 }
 
-/** Factory for `vi.mock('@clerk/clerk-react', ...)` in each test file. */
+/** Factory for `vi.mock('@clerk/react', ...)` in each test file. */
 export function clerkMock() {
   return {
     SignIn: () => null,

@@ -25,13 +25,16 @@ let wrongKey: CryptoKey
 
 async function token(sub: string, opts: { exp?: number; wrong?: boolean } = {}): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
-  return new SignJWT({ sid: 'sess_1', azp: ORIGIN, iss: 'https://clerk.test' })
-    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
-    .setSubject(sub)
-    .setIssuedAt(now - 5)
-    .setNotBefore(now - 5)
-    .setExpirationTime(opts.exp ?? now + 60)
-    .sign(opts.wrong ? wrongKey : privateKey)
+  return (
+    new SignJWT({ sid: 'sess_1', azp: ORIGIN, iss: 'https://clerk.test' })
+      // cat: the session-token category real Clerk tokens carry; @clerk/backend 3 rejects JWTs without it.
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', cat: 'cl_B7d4PD111AAA' })
+      .setSubject(sub)
+      .setIssuedAt(now - 5)
+      .setNotBefore(now - 5)
+      .setExpirationTime(opts.exp ?? now + 60)
+      .sign(opts.wrong ? wrongKey : privateKey)
+  )
 }
 
 async function seed(id: string, members: Record<string, 'owner' | 'admin' | 'viewer'>) {

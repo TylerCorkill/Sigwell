@@ -10,7 +10,7 @@ import type { ProjectSummary, PulseApi } from '../api/types'
 import { router, type RouterAuth } from '../router'
 
 // Clerk is mocked: tests never reach the Clerk network.
-vi.mock('@clerk/clerk-react', () => ({
+vi.mock('@clerk/react', () => ({
   SignIn: () => <div>clerk-sign-in</div>,
   UserButton: () => <button aria-label="Account">U</button>,
   useAuth: () => ({ userId: 'user_x' }),

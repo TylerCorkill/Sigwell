@@ -22,7 +22,7 @@
     "@analytics/query-spec": "workspace:*",
     "@analytics/sdk-web": "workspace:*",
     "@analytics/spec": "workspace:*",
-    "@clerk/clerk-react": "^5.61.3",
+    "@clerk/react": "^6.20.1",
     "@fontsource/inter": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "@sentry/react": "^10",

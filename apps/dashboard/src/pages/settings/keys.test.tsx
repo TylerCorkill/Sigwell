@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiError, fakeServer, mountSettings, wkey } from './test-utils'
 
-vi.mock('@clerk/clerk-react', async () => (await import('./clerk-mock')).clerkMock())
+vi.mock('@clerk/react', async () => (await import('./clerk-mock')).clerkMock())
 
 afterEach(() => {
   vi.unstubAllGlobals()

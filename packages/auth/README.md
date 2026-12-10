@@ -84,15 +84,19 @@ Do 1 to 3 and 5 to 7 on the **development** instance now; production is done at 
 6. Webhooks: endpoint `https://app.example.com/api/webhooks/clerk`, events `user.created`, `user.updated`, `user.deleted`, `session.revoked`, `session.ended`; the signing secret is `CLERK_WEBHOOK_SECRET`.
 7. Local webhooks: Clerk dashboard "Send test event" against a `cloudflared` tunnel to `http://localhost:8788`, or just the unit tests.
 
-### Dev token (the dashboard, T27, is not built yet)
+### A session token for curl
 
-Sign in once on the dev instance's hosted sign-in page (Clerk dashboard, Account Portal) so the user has an active session, put `CLERK_SECRET_KEY` and `CLERK_JWT_KEY` in `apps/query/.dev.vars`, run `pnpm dev` in `apps/query` (port 8788), then:
+Since `@clerk/backend` 3 (Clerk Core 3), the query Worker only accepts tokens whose `azp` claim equals `APP_ORIGIN`. Tokens minted with Clerk's backend API carry no `azp`, so the old `dev-token` script was removed. Take a token from the signed-in dashboard instead: open http://localhost:5173, sign in, and run this in the browser console:
 
-```sh
-curl -H "Authorization: Bearer $(pnpm -s --filter @analytics/auth dev-token user_...)" http://localhost:8788/api/me
+```js
+await window.Clerk.session.getToken()
 ```
 
-The script (`scripts/dev-token.ts`) prints a fresh JWT for the user's most recent active session. Tokens live about 60 seconds and carry no `azp` claim, which `authenticateRequest` accepts; browser tokens carry `azp` = page origin and must equal `APP_ORIGIN`.
+Then, within 60 seconds:
+
+```sh
+curl -H "Authorization: Bearer <token>" http://localhost:8788/api/me
+```
 
 ## Tests
 

@@ -41,13 +41,16 @@ async function init(): Promise<void> {
 async function sessionToken(userId: string): Promise<string> {
   const key = await importPKCS8(readFileSync(PRIVATE_KEY, 'utf8'), 'RS256')
   const now = Math.floor(Date.now() / 1000)
-  return new SignJWT({ sid: 'sess_e2e_stub', azp: APP_ORIGIN, iss: 'https://clerk.test' })
-    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
-    .setSubject(userId)
-    .setIssuedAt(now - 5)
-    .setNotBefore(now - 5)
-    .setExpirationTime(now + 600)
-    .sign(key)
+  return (
+    new SignJWT({ sid: 'sess_e2e_stub', azp: APP_ORIGIN, iss: 'https://clerk.test' })
+      // cat: the session-token category real Clerk tokens carry; @clerk/backend 3 rejects JWTs without it.
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', cat: 'cl_B7d4PD111AAA' })
+      .setSubject(userId)
+      .setIssuedAt(now - 5)
+      .setNotBefore(now - 5)
+      .setExpirationTime(now + 600)
+      .sign(key)
+  )
 }
 
 interface Tick {

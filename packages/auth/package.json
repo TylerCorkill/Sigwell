@@ -9,13 +9,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test",
     "lint": "eslint .",
-    "test": "vitest run",
-    "dev-token": "node scripts/dev-token.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@analytics/db": "workspace:*",
     "@analytics/http": "workspace:*",
-    "@clerk/backend": "^2.35.0",
+    "@clerk/backend": "^3.37.0",
     "kysely": "^0.28.20"
   },
   "devDependencies": {

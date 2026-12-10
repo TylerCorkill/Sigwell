@@ -71,6 +71,8 @@ It must print `10.x`. If either is wrong, install Node 26 (e.g. `nvm install 26`
 pnpm install
 ```
 
+Run `pnpm install` again after every `git pull`, then restart anything already running (2.9). A dashboard started before an update keeps the old packages until it restarts. For example, the Clerk Core 3 upgrade (`@clerk/react` 6) only takes effect after a restart.
+
 ### 2.2 Free the three ports
 
 If an old process holds a port, the server picks another one or fails. Check:
@@ -228,6 +230,7 @@ Instead of the script, you can also test the real SDK: copy the Script-tag snipp
 
 | What you see | What to do |
 | --- | --- |
+| Clerk's sign-in box says "This app uses an outdated version of Clerk" | The dashboard is still running the old Clerk SDK (`@clerk/clerk-react` 5). Run `git pull` and `pnpm install`, then stop terminal 2 with Ctrl+C and start it again. If it persists, run `rm -rf apps/dashboard/node_modules/.vite` before restarting. |
 | A blank page, or a console error about the Clerk publishable key | `VITE_CLERK_PUBLISHABLE_KEY` in `apps/dashboard/.env.local` is missing or wrong. Fix it, then stop and restart terminal 2. |
 | You sign in, but every page shows an error, and terminal 1 logs `401` for `/api/…` requests | The query Worker can't check your sign-in. Check `CLERK_JWT_KEY` and `CLERK_SECRET_KEY` in `apps/query/.dev.vars` come from the **same** Clerk instance as the publishable key, and that the JWT key is one line. Restart terminal 1 after any `.dev.vars` change. |
 | You sign in, but there are no projects (you are sent to "Create project") | The seed used a different user id. In Clerk → Users, copy the id of the account you signed in with, and run 2.7 step 2 again with it. Or just create a project on that page. |

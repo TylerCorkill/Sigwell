@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { UserButton, useUser } from '@clerk/clerk-react'
+import { UserButton, useUser } from '@clerk/react'
 import { useProjects } from '../api/hooks'
 import { useLiveStatus } from '../live/LiveProvider'
 import { Logo } from '../ui/Logo'

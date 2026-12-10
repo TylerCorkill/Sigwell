@@ -31,9 +31,9 @@ describe('GET /api/me', () => {
     expect(body.userId).toBe('user_test1')
   })
 
-  it('accepts a token without azp (dev-token script tokens)', async () => {
+  it('rejects a token without azp (@clerk/backend 3 requires it when authorizedParties is set)', async () => {
     const { res } = await call(app, '/api/me', { token: await makeToken({ azp: null }) })
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(401)
   })
 
   it.each([

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultKey } from './SnippetCard'
 import { fakeServer, mountSettings, wkey } from './test-utils'
 
-vi.mock('@clerk/clerk-react', async () => (await import('./clerk-mock')).clerkMock())
+vi.mock('@clerk/react', async () => (await import('./clerk-mock')).clerkMock())
 
 beforeEach(() => {
   vi.stubEnv('VITE_INGEST_HOST', 'https://ingest.test/')

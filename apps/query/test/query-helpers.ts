@@ -18,13 +18,16 @@ const publicPem = await exportSPKI(pair.publicKey)
 
 export async function makeToken(sub = 'user_test1'): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
-  return new SignJWT({ sid: 'sess_1', iss: 'https://clerk.test', azp: APP_ORIGIN })
-    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
-    .setSubject(sub)
-    .setIssuedAt(now - 5)
-    .setNotBefore(now - 5)
-    .setExpirationTime(now + 600)
-    .sign(pair.privateKey)
+  return (
+    new SignJWT({ sid: 'sess_1', iss: 'https://clerk.test', azp: APP_ORIGIN })
+      // cat: the session-token category real Clerk tokens carry; @clerk/backend 3 rejects JWTs without it.
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', cat: 'cl_B7d4PD111AAA' })
+      .setSubject(sub)
+      .setIssuedAt(now - 5)
+      .setNotBefore(now - 5)
+      .setExpirationTime(now + 600)
+      .sign(pair.privateKey)
+  )
 }
 
 export type RollupRow = { day: string; event: string; country?: string; count: number }

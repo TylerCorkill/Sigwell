@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMembers, useRemoveMember } from '../../api/hooks'
 import type { Member } from '../../api/types'

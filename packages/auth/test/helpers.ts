@@ -42,13 +42,16 @@ export async function makeToken(
   const now = Math.floor(Date.now() / 1000)
   const claims: Record<string, unknown> = { sid: opts.sid ?? 'sess_1', iss: 'https://clerk.test' }
   if (opts.azp !== null) claims.azp = opts.azp ?? APP_ORIGIN
-  return new SignJWT(claims)
-    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
-    .setSubject(opts.sub ?? 'user_test1')
-    .setIssuedAt(now - 5)
-    .setNotBefore(now - 5)
-    .setExpirationTime(opts.exp ?? now + 60)
-    .sign((opts.wrongKey ? other : pair).privateKey)
+  return (
+    new SignJWT(claims)
+      // cat: the session-token category real Clerk tokens carry; @clerk/backend 3 rejects JWTs without it.
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', cat: 'cl_B7d4PD111AAA' })
+      .setSubject(opts.sub ?? 'user_test1')
+      .setIssuedAt(now - 5)
+      .setNotBefore(now - 5)
+      .setExpirationTime(opts.exp ?? now + 60)
+      .sign((opts.wrongKey ? other : pair).privateKey)
+  )
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
