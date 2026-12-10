@@ -1,0 +1,1 @@
+Frozen copies of `apps/collector/wrangler.toml` and `apps/query/wrangler.toml` as they were before `pnpm infra:cloudflare` filled the T03 placeholders (commit 8d122db). `lib.test.mjs` runs `patchWrangler` on them. Don't update them to match the live configs.

@@ -20,15 +20,18 @@ import {
   loadSettings,
   ok,
   parseArgs,
+  pagesSubdomain,
   pause,
   prompt,
   read,
   readText,
   repoPath,
   run,
+  saveSettings,
   seedWriteKey,
   setDryRun,
   step,
+  warn,
 } from './lib.mjs'
 
 const { flags } = parseArgs()
@@ -126,11 +129,20 @@ if (
   ok('deploy jobs enabled')
 }
 
+// The Pages project's own host; Cloudflare may have added a suffix (pulse-dashboard-9bi.pages.dev).
+const list = read('pnpm', ['exec', 'wrangler', 'pages', 'project', 'list', '--json'], {
+  env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: accountId },
+})
+const pagesHost = pagesSubdomain(list.stdout) || '<project>.pages.dev'
+if (pagesHost.startsWith('<'))
+  warn('Could not read the Pages project host; see its Custom domains page.')
+else saveSettings({ pagesHost })
+
 checklist(
   'After the first deploy (Cloudflare → Workers & Pages → pulse-dashboard → Custom domains):',
   [
     `Add app.${domain}.`,
-    `Add app-preview.${domain}, then edit its DNS record's CNAME target to preview.pulse-dashboard.pages.dev (proxied).`,
+    `Add app-preview.${domain}. Point its DNS CNAME at ${pagesHost} (proxied); once it shows Active, change the target to preview.${pagesHost} so it serves the preview branch.`,
     'Run: pnpm infra:secrets preview',
     `Check: PUBLIC_DOMAIN=${domain} bash scripts/smoke.sh preview`,
   ],

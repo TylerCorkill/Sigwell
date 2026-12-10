@@ -462,7 +462,7 @@ Push the A4 config commit to `main`. CI then applies the D1 migrations and deplo
 
 Then attach the custom domains in the Cloudflare dashboard (**Workers & Pages → pulse-dashboard → Custom domains**):
 - `app.<domain>`;
-- `app-preview.<domain>`. Afterwards, edit that DNS record's CNAME target to `preview.pulse-dashboard.pages.dev` (proxied).
+- `app-preview.<domain>`. Point its CNAME at the project's own `*.pages.dev` host shown on that page (Cloudflare may add a suffix, e.g. `pulse-dashboard-9bi.pages.dev`; `pnpm infra:github` prints yours), proxied. Once it shows **Active**, change the target to `preview.<that host>` so it serves the `preview` branch.
 
 The `ingest.` and `ingest-preview.` domains are created automatically by the Worker deploy.
 
@@ -506,7 +506,7 @@ The first should pass. The second should answer `401` (from the Worker, not a Pa
 **Check:** sign-in works, events show live, Insights shows counts, and adding the e2e test user by email on Members & keys succeeds (the webhook stored their email).
 
 **Optional — Cloudflare Access on previews:**
-1. In Zero Trust (free; skip if it asks for a card), create one Access application for `app-preview.<domain>` and `*.pulse-dashboard.pages.dev` that allows only your email.
+1. In Zero Trust (free; skip if it asks for a card), create one Access application for `app-preview.<domain>` and `*.<project host>` (e.g. `*.pulse-dashboard-9bi.pages.dev`) that allows only your email.
 2. Add a **Bypass** policy for the path `/api/webhooks/clerk`, or Clerk's webhook calls will be blocked.
 3. Create a service token `pulse-ci-preview` and add a Service Auth policy for it.
 4. Set the secrets `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, and the variable `PREVIEW_ACCESS_ENABLED=true`.

@@ -172,7 +172,15 @@ jobs:
           DASHBOARD_BUILT: ${{ hashFiles('apps/dashboard/vite.config.ts') != '' }}
         run: |
           if [ "$DASHBOARD_BUILT" = "true" ]; then
-            dash="https://pr-${PR_NUMBER}.pulse-dashboard.pages.dev (UI only; /api/* exists only on the shared preview)"
+            # The project's own *.pages.dev host: Cloudflare adds a suffix when the plain name is taken.
+            pages=$(pnpm exec wrangler pages project list --json \
+              | jq -r '.[] | select(.["Project Name"] == "pulse-dashboard") | .["Project Domains"] | split(", ") | map(select(endswith(".pages.dev"))) | first // empty' \
+              || true)
+            if [ -n "$pages" ]; then
+              dash="https://pr-${PR_NUMBER}.${pages} (UI only; /api/* exists only on the shared preview)"
+            else
+              dash="branch pr-${PR_NUMBER} of the pulse-dashboard Pages project (UI only)"
+            fi
           else
             dash="dashboard not built yet"
           fi
