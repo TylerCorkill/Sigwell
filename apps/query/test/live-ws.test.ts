@@ -559,8 +559,11 @@ describe('closing', () => {
     const c = await connect(stub)
     c.ws.close(1000, 'bye')
     await c.waitClosed()
-    await until(() => logs().some((l) => l.msg === 'live_ws_close'), 'close log')
-    expect(logs().find((l) => l.msg === 'live_ws_close')).toEqual({
+    // Close logs are async: the previous test's 1011 close can land here first, so wait for ours.
+    const ours = (l: { msg?: unknown; code?: unknown }) =>
+      l.msg === 'live_ws_close' && l.code === 1000
+    await until(() => logs().some(ours), 'close log')
+    expect(logs().find(ours)).toEqual({
       msg: 'live_ws_close',
       projectId: PROJECT,
       code: 1000,
