@@ -1,6 +1,6 @@
 # @analytics/collector
 
-Worker `pulse-collector` (`ingest.example.com`): `POST /v1/batch` (T09). `/v1/import` comes with T48.
+Worker `pulse-collector` (`ingest.zeep.ooo`): `POST /v1/batch` (T09). `/v1/import` comes with T48.
 
 Pipeline (fixed order, see `src/routes/batch.ts`): Content-Length check, bounded read + gzip + UTF-8 (`src/body.ts`),
 JSON parse, write-key resolve (`src/auth/resolve-key.ts`) and 60 s cached D1 lookup (`src/auth/write-key-cache.ts`),
