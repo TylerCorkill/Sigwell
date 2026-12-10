@@ -1,9 +1,8 @@
-# pulse-query: /api/* on app.example.com; hosts the LiveDO class (T03).
+# pulse-query: /api/* on app.zeep.ooo; hosts the LiveDO class (T03).
 # Top-level (no --env) = dev, used by `wrangler dev`. Never run `wrangler deploy` without --env.
 # Bindings are NOT inherited by [env.*] blocks, so each env repeats every binding in full.
 # This file is the one CI uses to apply D1 migrations:
 #   wrangler d1 migrations apply DB --remote --env <env> -c apps/query/wrangler.toml
-# Needs account (T03): replace each placeholder database_id / CF_ACCOUNT_ID.
 
 name = "pulse-query-dev"
 main = "src/index.ts"
@@ -28,7 +27,7 @@ inspector_port = 9230
 [vars]
 ENVIRONMENT = "dev"
 APP_ORIGIN = "http://localhost:5173"
-CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
+CF_ACCOUNT_ID = "c17f06289911012fa72179fd5b21ea25"
 AE_DATASET = "pulse_events_dev"
 CLERK_PUBLISHABLE_KEY = "pk_test_ZGl2ZXJzZS1iYXNzLTEzNTkuY2xlcmsuYWNjb3VudHMuZGV2JA"
 
@@ -59,13 +58,12 @@ simple = { limit = 300, period = 60 } # per-user API limit (T17, doc 06 section 
 # ---------------------------------------------------------------- preview
 [env.preview]
 name = "pulse-query-preview"
-# TODO(T03): enable once the real domain zone exists
-# routes = [{ pattern = "app-preview.example.com/api/*", zone_name = "example.com" }]
+routes = [{ pattern = "app-preview.zeep.ooo/api/*", zone_name = "zeep.ooo" }]
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
-APP_ORIGIN = "https://app-preview.example.com"
-CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
+APP_ORIGIN = "https://app-preview.zeep.ooo"
+CF_ACCOUNT_ID = "c17f06289911012fa72179fd5b21ea25"
 AE_DATASET = "pulse_events_preview"
 CLERK_PUBLISHABLE_KEY = "pk_test_ZGl2ZXJzZS1iYXNzLTEzNTkuY2xlcmsuYWNjb3VudHMuZGV2JA"
 
@@ -90,7 +88,7 @@ new_sqlite_classes = ["LiveDO"]
 [[env.preview.d1_databases]]
 binding = "DB"
 database_name = "pulse-meta-preview"
-database_id = "00000000-0000-0000-0000-000000000000" # TODO(T03): replace with id from scripts/cf-bootstrap.sh
+database_id = "2f0a97dd-2e49-4cc8-86c9-59550f8aa870"
 migrations_dir = "../../infra/migrations"
 
 [[env.preview.ratelimits]]
@@ -101,13 +99,12 @@ simple = { limit = 300, period = 60 }
 # ------------------------------------------------------------- production
 [env.production]
 name = "pulse-query"
-# TODO(T03): enable once the real domain zone exists
-# routes = [{ pattern = "app.example.com/api/*", zone_name = "example.com" }]
+routes = [{ pattern = "app.zeep.ooo/api/*", zone_name = "zeep.ooo" }]
 
 [env.production.vars]
 ENVIRONMENT = "production"
-APP_ORIGIN = "https://app.example.com"
-CF_ACCOUNT_ID = "00000000000000000000000000000000" # TODO(T03): replace with real account id (not secret)
+APP_ORIGIN = "https://app.zeep.ooo"
+CF_ACCOUNT_ID = "c17f06289911012fa72179fd5b21ea25"
 AE_DATASET = "pulse_events"
 CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuZXhhbXBsZS5jb20k" # TODO(T17): replace with the Clerk production publishable key (not secret)
 
@@ -132,7 +129,7 @@ new_sqlite_classes = ["LiveDO"]
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "pulse-meta"
-database_id = "00000000-0000-0000-0000-000000000000" # TODO(T03): replace with id from scripts/cf-bootstrap.sh
+database_id = "538c30d6-36cd-4345-8ad3-cd7f8a933d87"
 migrations_dir = "../../infra/migrations"
 
 [[env.production.ratelimits]]

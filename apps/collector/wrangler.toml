@@ -1,7 +1,6 @@
-# pulse-collector: POST /v1/batch on ingest.example.com (T03).
+# pulse-collector: POST /v1/batch on ingest.zeep.ooo (T03).
 # Top-level (no --env) = dev, used by `wrangler dev`. Never run `wrangler deploy` without --env.
 # Bindings are NOT inherited by [env.*] blocks, so each env repeats every binding in full.
-# Needs account (T03): replace each placeholder database_id with the id printed by scripts/cf-bootstrap.sh.
 
 name = "pulse-collector-dev"
 main = "src/index.ts"
@@ -69,8 +68,7 @@ simple = { limit = 60, period = 10 }
 # ---------------------------------------------------------------- preview
 [env.preview]
 name = "pulse-collector-preview"
-# TODO(T03): enable once the real domain zone exists
-# routes = [{ pattern = "ingest-preview.example.com", custom_domain = true }]
+routes = [{ pattern = "ingest-preview.zeep.ooo", custom_domain = true }]
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
@@ -98,7 +96,7 @@ dataset = "pulse_events_preview"
 [[env.preview.d1_databases]]
 binding = "DB"
 database_name = "pulse-meta-preview"
-database_id = "00000000-0000-0000-0000-000000000000" # TODO(T03): replace with id from scripts/cf-bootstrap.sh
+database_id = "2f0a97dd-2e49-4cc8-86c9-59550f8aa870"
 
 [[env.preview.ratelimits]]
 name = "INGEST_RL_LOW"
@@ -123,8 +121,7 @@ simple = { limit = 60, period = 10 }
 # ------------------------------------------------------------- production
 [env.production]
 name = "pulse-collector"
-# TODO(T03): enable once the real domain zone exists
-# routes = [{ pattern = "ingest.example.com", custom_domain = true }]
+routes = [{ pattern = "ingest.zeep.ooo", custom_domain = true }]
 
 [env.production.vars]
 ENVIRONMENT = "production"
@@ -152,7 +149,7 @@ dataset = "pulse_events"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "pulse-meta"
-database_id = "00000000-0000-0000-0000-000000000000" # TODO(T03): replace with id from scripts/cf-bootstrap.sh
+database_id = "538c30d6-36cd-4345-8ad3-cd7f8a933d87"
 
 [[env.production.ratelimits]]
 name = "INGEST_RL_LOW"

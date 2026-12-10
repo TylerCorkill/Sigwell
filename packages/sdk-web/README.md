@@ -52,7 +52,7 @@ an invalid write key it returns a no-op instance.
 | Option          | Default                      | Rule                                                             |
 | --------------- | ---------------------------- | ---------------------------------------------------------------- |
 | `writeKey`      | required                     | `^wk_(live\|test)_[A-Za-z0-9]{16,64}$`                           |
-| `host`          | `https://ingest.example.com` | `http(s)://`, trailing `/` stripped; posts to `${host}/v1/batch` |
+| `host`          | `https://ingest.zeep.ooo` | `http(s)://`, trailing `/` stripped; posts to `${host}/v1/batch` |
 | `flushAt`       | `20`                         | integer 1..100                                                   |
 | `flushInterval` | `10000` ms                   | finite number >= 1000                                            |
 | `maxQueueSize`  | `1000`                       | integer >= `flushAt`; oldest events are dropped beyond it        |

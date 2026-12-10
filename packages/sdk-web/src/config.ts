@@ -1,5 +1,5 @@
-// Placeholder: replace with the real ingest domain (apps/collector/wrangler.toml vars, T03).
-export const DEFAULT_HOST = 'https://ingest.example.com'
+// Default collector host: the production ingest domain (apps/collector/wrangler.toml routes, T03).
+export const DEFAULT_HOST = 'https://ingest.zeep.ooo'
 
 export const WRITE_KEY_RE = /^wk_(live|test)_[A-Za-z0-9]{16,64}$/
 
