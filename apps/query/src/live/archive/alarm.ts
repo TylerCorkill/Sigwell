@@ -1,6 +1,7 @@
 // Daily archive alarm (T16): turns the previous receive days' `batches` into Parquet + _manifest.json
 // in R2, then deletes the rows. One part (<= PART_MAX_EVENTS rows) of one day per run.
 // No timers: the only scheduling is ctx.storage.setAlarm.
+import { createLogger, type LogFields, type Logger } from '@analytics/obs'
 import { upcast, type ArchiveManifest, type StoredEvent } from '@analytics/spec'
 import { checkArchiveManifest } from '@analytics/spec/validators'
 import { BACKOFF_BASE_MS, BACKOFF_MAX_MS, STUCK_AFTER_FAILURES, limits } from './constants'
@@ -9,6 +10,8 @@ import { nextArchiveAlarm, utcDay } from './schedule'
 import type { ArchiveStore } from './store'
 
 export interface ArchiveHost {
+  /** ENVIRONMENT of the Worker, for log lines. */
+  env?: string
   storage: DurableObjectStorage
   store: ArchiveStore
   /** LiveDO.prune (T14): throttled, returns rows written. */
@@ -43,11 +46,14 @@ interface PartRow {
 
 const PARQUET_TYPE = 'application/vnd.apache.parquet'
 
-// TODO(T08): switch to the @analytics/obs logger once it exists.
-function log(level: 'info' | 'error', obj: Record<string, unknown>): void {
-  const line = JSON.stringify(obj)
-  if (level === 'error') console.error(line)
-  else console.log(line)
+// T08 logger: allowlisted fields, service/env base fields; error() also reports to Sentry.
+let logger: Logger = createLogger({ service: 'live-do', env: 'dev' })
+function log(level: 'info' | 'error', obj: { msg: string } & Record<string, unknown>): void {
+  const { msg, projectId, ...rest } = obj
+  const fields = { ...rest, projectId } as LogFields // null values are dropped by the logger
+  if (level === 'error')
+    logger.error(msg, fields, typeof rest.error === 'string' ? new Error(rest.error) : undefined)
+  else logger.info(msg, fields)
 }
 
 const sha256Hex = async (bytes: Uint8Array): Promise<string> =>
@@ -64,6 +70,7 @@ export function backoffMs(attempt: number): number {
 }
 
 export async function runArchiveAlarm(host: ArchiveHost): Promise<ArchiveRunResult> {
+  logger = createLogger({ service: 'live-do', env: host.env ?? 'dev' })
   const start = performance.now()
   const sql = host.storage.sql
   const metrics = { rows: 0, bytes: 0, sqlRowsWritten: 0 }

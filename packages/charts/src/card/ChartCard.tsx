@@ -25,6 +25,8 @@ export type CardState =
       kind: 'empty'
       event: string
       rangeLabel: string
+      /** Replaces the default "No <event> events in <rangeLabel>" text. */
+      text?: string
       action?: { label: string; onPress: () => void }
     }
   | { kind: 'error'; message: string; onRetry: () => void }
@@ -348,7 +350,7 @@ export function ChartCard({
             <StateBlock
               plot={plot}
               role="status"
-              text={`No ${state.event} events in ${state.rangeLabel}`}
+              text={state.text ?? `No ${state.event} events in ${state.rangeLabel}`}
               action={state.action}
             />
           </>
@@ -368,7 +370,23 @@ export function ChartCard({
       case 'error':
         return (
           <>
-            {data && <Scrim opacity={0.6} />}
+            {data ? (
+              <Scrim opacity={0.6} />
+            ) : (
+              // First load failed: a blank plot with only the message and Retry (T26 §6).
+              <div
+                data-blank-plot=""
+                style={{
+                  position: 'absolute',
+                  left: plot.x,
+                  top: plot.y,
+                  width: plot.w,
+                  height: plot.h,
+                  background: tokens.plotBg,
+                  zIndex: 4,
+                }}
+              />
+            )}
             <StateBlock
               plot={plot}
               role="alert"

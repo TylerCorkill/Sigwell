@@ -26,6 +26,8 @@ export const ROTATE_MS = 55 * 60_000
 export const STABLE_MS = 60_000
 export const IDLE_CLOSE_MS = 10_000
 export const MAX_BACKOFF_MS = 30_000
+/** A cached hello younger than this is replayed to a new subscriber; an older one is not (its serverTime and backfill are stale), and the socket is reopened so every subscriber gets a fresh hello. */
+export const HELLO_REPLAY_MS = 2_000
 const FAILS_BEFORE_CHECK = 3
 const FRAME_TYPES = new Set(['hello', 'tick', 'events', 'rollup_delta', 'error'])
 
@@ -54,6 +56,7 @@ export class LiveClient {
   private readonly subs = new Set<Subscriber>()
   private readonly counts = new Map<string, number>()
   private lastHello: LiveServerMessage | null = null
+  private lastHelloAt = 0
 
   private ws: WebSocket | null = null
   private sent = new Set<string>() // channels subscribed on the current socket
@@ -94,8 +97,17 @@ export class LiveClient {
       this.counts.set(c, n + 1)
       if (n === 0) added.push(c)
     }
-    if (this.lastHello) sub.onFrame(this.lastHello)
-    if (!this.ws && !this.retryTimer && !this.waitingOnline && !this.stopped) this.connect()
+    let refresh = false
+    if (this.lastHello) {
+      if (this.now() - this.lastHelloAt <= HELLO_REPLAY_MS) sub.onFrame(this.lastHello)
+      else {
+        // A stale hello would set the new subscriber's clock back by the connection's age.
+        this.lastHello = null
+        refresh = this.isOpen()
+      }
+    }
+    if (refresh) this.rotate()
+    else if (!this.ws && !this.retryTimer && !this.waitingOnline && !this.stopped) this.connect()
     else if (this.isOpen() && added.length) this.syncChannels()
 
     let done = false
@@ -276,7 +288,10 @@ export class LiveClient {
       return
     }
     if (!FRAME_TYPES.has(type)) return // unknown types are ignored silently (doc 07 §6 #19)
-    if (type === 'hello') this.lastHello = frame
+    if (type === 'hello') {
+      this.lastHello = frame
+      this.lastHelloAt = this.now()
+    }
     this.setState({ lastFrameAt: this.now() })
     for (const s of [...this.subs]) s.onFrame(frame)
     const e = frame as { type: string; close?: boolean; code?: string }

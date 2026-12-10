@@ -21,7 +21,7 @@ export type PanelData =
 export type ChartPanelState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'empty'; event: string; rangeLabel: string }
+  | { kind: 'empty'; event: string; rangeLabel: string; text?: string }
   | { kind: 'ready' }
 
 export interface ChartPanelProps {

@@ -313,7 +313,8 @@ function OverlayContent({
           pinnedIndex={pinnedIndex}
         />
       )}
-      {!tableMode && stateLayer?.(plot, size)}
+      {/* In table mode the table fills the box, so states (message, Retry, Reconnect) cover the whole box. */}
+      {stateLayer?.(tableMode ? { x: 0, y: 0, w: size.w, h: size.h } : plot, size)}
     </div>
   )
 }

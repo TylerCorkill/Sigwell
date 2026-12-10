@@ -16,7 +16,7 @@
   "devDependencies": {
     "@analytics/db": "workspace:*",
     "@analytics/spec": "workspace:*",
-    "@clerk/testing": "^1",
+    "@clerk/testing": "^2.3.16",
     "@duckdb/node-api": "2.0.1-r.1",
     "@playwright/test": "1.65.2",
     "@types/node": "^26.6.11",

@@ -293,11 +293,11 @@ describe('archive alarm', () => {
     expect(runs()).toHaveLength(1)
     expect(runs()[0]).toMatchObject({
       outcome: 'idle',
-      day: null,
       archive_rows: 0,
       archive_bytes: 0,
       archive_sql_rows_written: 0,
     })
+    expect(runs()[0]).not.toHaveProperty('day') // no day to archive; the logger drops null fields
     expect(new Date((await alarmAt(stub))!).toISOString()).toBe(NEXT_ALARM)
   })
 
@@ -429,9 +429,16 @@ describe('archive alarm', () => {
     })
     await addBatch(stub, project, DAY, [row(ex01, project)])
     await runAlarm(stub)
-    expect(logged('archive_bad_batch')).toEqual([
-      { msg: 'archive_bad_batch', projectId: project, day: DAY, batchKey: badKey },
-    ])
+    const bad = logged('archive_bad_batch')
+    expect(bad).toHaveLength(1)
+    expect(bad[0]).toMatchObject({
+      level: 'error',
+      service: 'live-do',
+      msg: 'archive_bad_batch',
+      projectId: project,
+      day: DAY,
+      batchKey: badKey,
+    })
     expect(await sqlRows(stub, `SELECT count(*) AS c FROM batches`)).toEqual([{ c: 0 }])
     expect(runs()[0]).toMatchObject({ outcome: 'day_done', archive_rows: 1 })
   })

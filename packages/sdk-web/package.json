@@ -20,7 +20,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsup && node scripts/fix-dts.mjs",
-    "test": "vitest run && node scripts/size.mjs",
+    "test": "vitest run && pnpm build && node scripts/size.mjs",
     "size": "node scripts/size.mjs",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint ."

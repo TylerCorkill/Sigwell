@@ -105,7 +105,12 @@ export const TopEventsCard = memo(function TopEventsCard({
           : !result || !view
             ? { kind: 'error', message: q.error?.message ?? "Couldn't load this chart" }
             : view.empty
-              ? { kind: 'empty', event: events.length === 1 ? events[0]! : 'these', rangeLabel }
+              ? {
+                  kind: 'empty',
+                  event: events.join(', '),
+                  rangeLabel,
+                  text: 'No events in this range', // T28 §4
+                }
               : { kind: 'ready' }
       }
       sampled={result?.meta.sampled ?? false}

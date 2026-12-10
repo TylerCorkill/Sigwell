@@ -132,6 +132,26 @@ describe('LiveClient', () => {
     expect(got).toEqual(['hello'])
   })
 
+  it('does not replay a stale hello; reopens the socket so every subscriber gets a fresh one', () => {
+    const c = make()
+    const first: string[] = []
+    c.subscribe(['all:10s'], (f) => first.push(f.type))
+    const ws1 = last()
+    ws1.open()
+    ws1.frame({ v: 1, type: 'hello', projectId: 'prj_a', serverTime: 'old' })
+    clock.advance(5 * 60_000) // the page was open for 5 minutes
+    const got: string[] = []
+    c.subscribe(['stream'], (f) => got.push(f.type))
+    expect(got).toEqual([]) // the 5-minute-old hello is not replayed
+    expect(ws1.closedWith).toBe(1000)
+    const ws2 = last()
+    expect(ws2).not.toBe(ws1)
+    ws2.open()
+    ws2.frame({ v: 1, type: 'hello', projectId: 'prj_a', serverTime: 'new' })
+    expect(got).toEqual(['hello'])
+    expect(first).toEqual(['hello', 'hello'])
+  })
+
   it('pings every 30 s while open', () => {
     const c = make()
     c.subscribe(['all:1s'], () => {})

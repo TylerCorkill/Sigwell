@@ -351,4 +351,26 @@ describe('queue implementations share one contract', () => {
     expect(q.pending()).toBe(5)
     await q.settled()
   })
+
+  it.each([
+    ['memory', () => new MemoryQueue(5)],
+    ['indexeddb', () => new IdbQueue(newKey(), 5, false)],
+  ])(
+    '%s: a batch that was sent is never trimmed (a shorter retry would double count)',
+    async (_n, make) => {
+      const q = make()
+      await q.ready
+      const ev = (i: number) => ({ messageId: 'm' + i, type: 'track' })
+      for (let i = 0; i < 4; i++) q.add(ev(i))
+      const b = q.form(4)!
+      b.attempt = 1 // sent once; the ack may have been lost
+      q.save(b)
+      q.add(ev(4))
+      q.add(ev(5)) // 6 > 5: the queued m4 goes, not m0 from the sent batch
+      expect(q.dropped).toBe(1)
+      expect(q.batches()[0]!.events.map((e) => e.messageId)).toEqual(['m0', 'm1', 'm2', 'm3'])
+      expect(q.pending()).toBe(1)
+      await q.settled()
+    },
+  )
 })

@@ -4,7 +4,8 @@
  * and the `x-pulse-debug` request header equals it. Callers answer 404 otherwise.
  */
 export function sentryDebugAllowed(
-  request: Request,
+  // Only the headers are read; a structural type accepts both the Workers and the Node Request.
+  request: { headers: { get(name: string): string | null } },
   env: { ENVIRONMENT: string; SENTRY_DEBUG_TOKEN?: string },
 ): boolean {
   if (env.ENVIRONMENT === 'production') return false

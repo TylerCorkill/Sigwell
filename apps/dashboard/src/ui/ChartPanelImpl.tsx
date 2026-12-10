@@ -67,7 +67,12 @@ export default function ChartPanelImpl(p: ChartPanelProps) {
       : p.state.kind === 'error'
         ? { kind: 'error', message: p.state.message, onRetry: p.onRetry }
         : p.state.kind === 'empty'
-          ? { kind: 'empty', event: p.state.event, rangeLabel: p.state.rangeLabel }
+          ? {
+              kind: 'empty',
+              event: p.state.event,
+              rangeLabel: p.state.rangeLabel,
+              text: p.state.text,
+            }
           : { kind: 'ready' }
 
   const showData = !!p.keepData || p.state.kind === 'ready' || p.state.kind === 'empty'

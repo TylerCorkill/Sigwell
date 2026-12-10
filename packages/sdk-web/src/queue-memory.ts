@@ -79,21 +79,31 @@ export class MemoryQueue implements Queue {
     return b
   }
 
-  /** Over the cap: drop the oldest events (frozen batches first, then queued events). */
+  /**
+   * Over the cap: drop the oldest events. Batches that were never sent (`attempt === 0`) and
+   * queued events may be trimmed, oldest first. A batch that was sent may already be stored
+   * (only its ack lost), so it is never trimmed: a shorter retry would get a new batch key and
+   * the server would store its events twice. Such batches are dropped whole, last resort.
+   */
   protected evict(): void {
     let over = this.size() - this.max
     if (over <= 0) return
-    const n = over
-    for (const b of this.batches()) {
-      if (over <= 0) break
-      const k = Math.min(over, b.events.length)
+    let n = 0
+    const trim = (b: Batch, k: number) => {
       b.events.splice(0, k)
-      over -= k
       if (b.events.length) this.persistBatch(b)
       else {
         this.box.splice(this.box.indexOf(b), 1)
         this.persistForm([], [], b.id)
       }
+    }
+    for (const b of this.batches()) {
+      if (over <= 0) break
+      if (b.attempt > 0) continue
+      const k = Math.min(over, b.events.length)
+      trim(b, k)
+      over -= k
+      n += k
     }
     if (over > 0) {
       const gone = this.events.splice(0, over)
@@ -102,6 +112,15 @@ export class MemoryQueue implements Queue {
         [],
         null,
       )
+      over -= gone.length
+      n += gone.length
+    }
+    for (const b of this.batches()) {
+      if (over <= 0) break
+      const k = b.events.length
+      trim(b, k) // whole batch
+      over -= k
+      n += k
     }
     this.dropped += n
     if (!this.warned) {

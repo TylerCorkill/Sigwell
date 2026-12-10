@@ -47,6 +47,20 @@ export interface LogFields {
   failed?: number
   /** rows attempted */
   total?: number
+  // T16 LiveDO archive
+  /** UTC day being archived, YYYY-MM-DD */
+  day?: string
+  /** R2 key of an archive part */
+  path?: string
+  encodeMs?: number
+  files?: number
+  /** a column name (archive_bad_row, archive_coerced_field) */
+  field?: string
+  count?: number
+  archive_cpu_ms?: number
+  archive_rows?: number
+  archive_bytes?: number
+  archive_sql_rows_written?: number
 }
 
 export interface Logger {
@@ -90,6 +104,16 @@ const ALLOWED = new Set<string>([
   'reason',
   'failed',
   'total',
+  'day',
+  'path',
+  'encodeMs',
+  'files',
+  'field',
+  'count',
+  'archive_cpu_ms',
+  'archive_rows',
+  'archive_bytes',
+  'archive_sql_rows_written',
 ])
 const TAG_KEYS = ['requestId', 'projectId', 'route', 'errorCode', 'status'] as const
 const MAX_STR = 200
@@ -109,7 +133,7 @@ function clean(f: LogFields | undefined): {
       dropped.push(k)
       continue
     }
-    if (v === undefined) continue
+    if (v === undefined || v === null) continue
     if (typeof v === 'number' || typeof v === 'boolean') kept[k] = v
     else if (typeof v === 'string') kept[k] = truncate(v)
     else kept[k] = truncate(JSON.stringify(v) ?? String(v))

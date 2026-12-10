@@ -329,6 +329,7 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
       storage: this.ctx.storage,
       store: this.archiveStore ?? r2Store(this.env.EVENTS_BUCKET),
       prune: (nowMs) => this.prune(nowMs),
+      env: this.env.ENVIRONMENT,
     })
   }
 
