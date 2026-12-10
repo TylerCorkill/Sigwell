@@ -28,6 +28,9 @@
     "@analytics/charts#test": {
       "dependsOn": ["^build", "build"]
     },
+    "@analytics/sdk-web#test": {
+      "dependsOn": ["^build", "build"]
+    },
     "dev": {
       "cache": false,
       "persistent": true

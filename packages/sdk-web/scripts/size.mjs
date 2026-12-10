@@ -1,10 +1,14 @@
 // Build checks for @analytics/sdk-web: gzip size budget, no runtime imports, global exposed.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import vm from 'node:vm'
 
 const BUDGET = 8 * 1024
 const dist = new URL('../dist/', import.meta.url)
+if (!existsSync(dist)) {
+  console.error('size: dist/ is missing; run `pnpm build` first (turbo runs it before `test`)')
+  process.exit(1)
+}
 let failed = false
 const fail = (msg) => {
   console.error('FAIL ' + msg)
