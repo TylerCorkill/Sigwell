@@ -49,15 +49,15 @@ an invalid write key it returns a no-op instance.
 
 ## Config
 
-| Option          | Default                      | Rule                                                             |
-| --------------- | ---------------------------- | ---------------------------------------------------------------- |
-| `writeKey`      | required                     | `^wk_(live\|test)_[A-Za-z0-9]{16,64}$`                           |
+| Option          | Default                   | Rule                                                             |
+| --------------- | ------------------------- | ---------------------------------------------------------------- |
+| `writeKey`      | required                  | `^wk_(live\|test)_[A-Za-z0-9]{16,64}$`                           |
 | `host`          | `https://ingest.zeep.ooo` | `http(s)://`, trailing `/` stripped; posts to `${host}/v1/batch` |
-| `flushAt`       | `20`                         | integer 1..100                                                   |
-| `flushInterval` | `10000` ms                   | finite number >= 1000                                            |
-| `maxQueueSize`  | `1000`                       | integer >= `flushAt`; oldest events are dropped beyond it        |
-| `sampling`      | none                         | `{ [storedEventName]: rate }`, rate in (0, 1]                    |
-| `debug`         | `false`                      | `console.debug` every send/response                              |
+| `flushAt`       | `20`                      | integer 1..100                                                   |
+| `flushInterval` | `10000` ms                | finite number >= 1000                                            |
+| `maxQueueSize`  | `1000`                    | integer >= `flushAt`; oldest events are dropped beyond it        |
+| `sampling`      | none                      | `{ [storedEventName]: rate }`, rate in (0, 1]                    |
+| `debug`         | `false`                   | `console.debug` every send/response                              |
 
 A bad value logs `[pulse] invalid <option>, using default` and the default is used.
 
