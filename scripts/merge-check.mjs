@@ -75,7 +75,17 @@ function todos() {
   const allowed = allowList(/^(TODO\(T\d+\))/)
   const r = spawnSync(
     'git',
-    ['grep', '-n', '-E', 'TODO\\(T[0-9]+\\)', '--', ...TODO_DIRS, ':!**/node_modules/**'],
+    [
+      'grep',
+      '-n',
+      '-E',
+      'TODO\\(T[0-9]+\\)',
+      '--',
+      ...TODO_DIRS,
+      ':!**/node_modules/**',
+      // Frozen pre-setup copies of the wrangler configs: their TODOs are the test input.
+      ':!scripts/setup/fixtures/**',
+    ],
     { cwd: root, encoding: 'utf8' },
   )
   const bad = r.stdout
