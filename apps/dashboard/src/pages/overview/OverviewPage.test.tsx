@@ -521,7 +521,7 @@ describe('OverviewPage', () => {
       await screen.findAllByTestId('arriving-row')
       act(() => ws.drop())
       await waitFor(() => expect(screen.getAllByText('Reconnecting…').length).toBe(2)) // tile 1 + card
-      expect(screen.getByTestId('arriving-rows').className).toContain('opacity-50')
+      expect(screen.getByTestId('arriving-rows').dataset.stale).toBe('true')
     })
   })
 })

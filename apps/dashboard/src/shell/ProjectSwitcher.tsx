@@ -47,11 +47,12 @@ export function ProjectSwitcher({
 
   return (
     <MenuTrigger>
-      <Button
-        aria-label="Switch project"
-        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[9px] border border-line bg-surface px-3 py-1.5 text-left"
-      >
-        <span className="min-w-0">{label}</span>
+      {/* The name must contain the visible text (WCAG 2.5.3), so it reads "Switch project: <name> <role>". */}
+      <Button className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[9px] border border-line bg-surface px-3 py-1.5 text-left">
+        <span className="min-w-0">
+          <span className="sr-only">Switch project: </span>
+          {label}
+        </span>
         <svg
           width="12"
           height="12"

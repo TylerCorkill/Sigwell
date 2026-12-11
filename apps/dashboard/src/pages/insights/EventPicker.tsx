@@ -44,7 +44,7 @@ function Chip({
   return (
     <span
       data-testid="event-chip"
-      className={`inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-[#f7f7f5] pl-2.5 ${removable ? 'pr-1' : 'pr-2.5'} ${dim ? 'opacity-60' : ''}`}
+      className={`inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-[#f7f7f5] pl-2.5 ${removable ? 'pr-1' : 'pr-2.5'} ${dim ? 'opacity-70' : ''}`}
     >
       <span
         aria-hidden="true"

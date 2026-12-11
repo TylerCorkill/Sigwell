@@ -3,7 +3,8 @@ import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react
 export type ButtonVariant = 'primary' | 'secondary' | 'danger'
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-white border border-accent',
+  // accent-ink, not accent: white on #257de0 is 4.1:1, under WCAG AA's 4.5:1.
+  primary: 'bg-accent-ink text-white border border-accent-ink',
   secondary: 'bg-surface text-ink border border-line',
   danger: 'bg-surface text-bad border border-bad',
 }

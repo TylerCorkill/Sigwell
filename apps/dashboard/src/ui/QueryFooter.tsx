@@ -46,11 +46,12 @@ export function QueryFooter({
   return (
     <div className="mt-2.5 border-t border-[#ecece8] pt-2" data-testid="query-footer">
       {onClick ? (
+        // The name must contain the visible text (WCAG 2.5.3): "Show query and SQL: <footer text>".
         <Button
-          aria-label="Show query and SQL"
           onPress={onClick}
           className={`${cls} min-h-9 w-full cursor-pointer border-0 bg-transparent p-0 text-left`}
         >
+          <span className="sr-only">Show query and SQL: </span>
           {content}
         </Button>
       ) : (

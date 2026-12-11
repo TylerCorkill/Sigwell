@@ -170,7 +170,7 @@ export function SnippetCard({
             to={'/p/$projectId/live' as never}
             params={{ projectId } as never}
             search={((prev: { range?: string }) => ({ range: prev.range })) as never}
-            className="text-accent-ink"
+            className="text-accent-ink underline underline-offset-2"
           >
             Live events
           </Link>{' '}
