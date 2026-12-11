@@ -14,6 +14,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "test:visual": "node scripts/visual.mjs",
+    "test:visual:update": "node scripts/visual.mjs --update-snapshots",
     "deploy": "wrangler pages deploy dist --project-name pulse-dashboard"
   },
   "dependencies": {
@@ -38,7 +40,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@clerk/testing": "^2.3.16",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "1.65.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",

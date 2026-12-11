@@ -82,6 +82,9 @@ export default defineConfig(({ mode, command }) => {
         },
       },
     },
+    // `pnpm test:visual`: the browser in the Playwright Docker image loads the preview through
+    // host.docker.internal, which Vite's host check blocks unless it is listed.
+    preview: process.env.DASHBOARD_VISUAL === '1' ? { allowedHosts: ['host.docker.internal'] } : {},
     // T08 uploads the maps to Sentry and deletes them before deploy.
     build: { sourcemap: 'hidden' as const },
     test: {

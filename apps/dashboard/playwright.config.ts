@@ -13,13 +13,19 @@ try {
   // no file: CI provides the variables
 }
 
+// `pnpm test:visual` runs the browser in the Playwright Docker image, which reaches the host's
+// `vite preview` through PW_BASE_URL; vite then has to listen on every interface (--host).
+const visual = process.env.DASHBOARD_VISUAL === '1'
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  use: { baseURL: 'http://localhost:4173' },
+  // One baseline per screenshot, no OS suffix: they are only generated and compared in Docker.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+  use: { baseURL: process.env.PW_BASE_URL ?? 'http://localhost:4173' },
   // Runs against `vite preview` (the production bundle), started by Playwright itself.
   webServer: {
-    command: 'pnpm build && pnpm preview --port 4173 --strictPort',
+    command: `pnpm build && pnpm preview --port 4173 --strictPort${visual ? ' --host' : ''}`,
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
   },

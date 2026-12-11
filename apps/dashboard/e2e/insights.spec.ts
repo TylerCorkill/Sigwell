@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { clerk, setupClerkTestingToken } from '@clerk/testing/playwright'
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { stubApi } from './fixtures'
+import { freezeClockForVisual, now, stubApi } from './fixtures'
 
 // Needs a Clerk DEVELOPMENT instance: see apps/dashboard/README.md ("E2E tests"). The Query Worker
 // is not needed: /api/** is stubbed (projects, event names and POST /api/query).
@@ -31,7 +31,7 @@ const CODES = ['US', 'DE', 'FR', 'GB', 'IN', 'BR', 'JP', 'CA', 'AU', 'NL']
 function timestamps(body: Body): number[] {
   const step = { minute: 60, hour: 3600, day: DAY, week: 7 * DAY }[body.interval]!
   const n = body.interval === 'week' ? 5 : 8
-  const end = Math.floor(Date.now() / 1000 / step) * step
+  const end = Math.floor(now() / 1000 / step) * step
   return Array.from({ length: n }, (_, i) => end - (n - 1 - i) * step)
 }
 
@@ -240,14 +240,15 @@ test('insights: a 503 shows the busy message, keeps the previous chart, Retry re
 })
 
 // Visual baseline: generated and compared only in the pinned Playwright Docker image of T26 §7
-// (fonts and GPU emulation must match), Chromium only. Run with `INSIGHTS_VISUAL=1`.
+// (fonts and GPU emulation must match), Chromium only. Run with `pnpm test:visual` (sets `DASHBOARD_VISUAL=1`).
 test('insights: visual snapshot 1440x1500', async ({ page }) => {
-  test.skip(process.env.INSIGHTS_VISUAL !== '1', 'run in the pinned Playwright Docker image only')
+  test.skip(process.env.DASHBOARD_VISUAL !== '1', 'run in the pinned Playwright Docker image only')
   await page.setViewportSize({ width: 1440, height: 1500 })
   await stubApi(page)
   await stubEvents(page)
   await stubQuery(page, (b) => resultFor(b))
   await signIn(page)
+  await freezeClockForVisual(page)
   await page.goto('/p/prj_a/insights?events=signed_up&breakdown=country&chart=bar&range=7d')
   await expect(page.getByTestId('query-footer')).toBeVisible()
   await expect(page).toHaveScreenshot('insights.png', {
