@@ -33,7 +33,10 @@ export default defineConfig({
   webServer: [
     {
       command: 'bash tests/e2e/setup/start-workers.sh',
-      url: 'http://localhost:8788/api/healthz',
+      // Ready only when the collector can reach LiveDO in the query process (503 until then). Waiting
+      // for the query Worker alone let the first SDK batch hit a collector whose link to LiveDO was
+      // not up yet: "Network connection lost", 503 on a cold start.
+      url: 'http://localhost:8787/healthz/do',
       cwd: ROOT,
       reuseExistingServer,
       timeout: 120_000,
