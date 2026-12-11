@@ -30,10 +30,12 @@ function selectForLayout(
 ): string {
   const s = (f: string) => slotOf(layout, f)
   const time = s('eventTimeMs')
+  // Analytics Engine SQL has no toUInt64/toInt64 (only toUInt8/toUInt32, too small for epoch
+  // ms), so floor the float division instead of casting.
   const bucket =
     q.interval === 'week'
-      ? `intDiv(toUInt64(${time}) - ${sqlInt(WEEK_OFFSET_MS)}, ${sqlInt(WEEK_MS)}) * ${sqlInt(WEEK_MS)} + ${sqlInt(WEEK_OFFSET_MS)}`
-      : `intDiv(toUInt64(${time}), ${sqlInt(r.bucketMs)}) * ${sqlInt(r.bucketMs)}`
+      ? `floor((${time} - ${sqlInt(WEEK_OFFSET_MS)}) / ${sqlInt(WEEK_MS)}) * ${sqlInt(WEEK_MS)} + ${sqlInt(WEEK_OFFSET_MS)}`
+      : `floor(${time} / ${sqlInt(r.bucketMs)}) * ${sqlInt(r.bucketMs)}`
   const value =
     q.aggregation === 'total'
       ? `SUM(_sample_interval * ${s('countWeight')})`

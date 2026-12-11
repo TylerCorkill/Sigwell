@@ -37,7 +37,7 @@ describe('compileInsightsAe', () => {
   it('hour/country example is byte-identical to the ticket', () => {
     const c = compileInsightsAe(cases['total country hour 7d']!, opts)
     expect(c.sql).toBe(`SELECT
-  intDiv(toUInt64(double1), 3600000) * 3600000 AS t,
+  floor(double1 / 3600000) * 3600000 AS t,
   blob1 AS event,
   blob6 AS dim,
   SUM(_sample_interval * double4) AS value,
@@ -56,7 +56,7 @@ ORDER BY t`)
   it('total/none/day/30d', () => {
     expect(compileInsightsAe(cases['total none day 30d']!, opts).sql).toMatchInlineSnapshot(`
       "SELECT
-        intDiv(toUInt64(double1), 86400000) * 86400000 AS t,
+        floor(double1 / 86400000) * 86400000 AS t,
         blob1 AS event,
         SUM(_sample_interval * double4) AS value,
         MAX(_sample_interval) AS max_si
@@ -74,7 +74,7 @@ ORDER BY t`)
   it('unique_users/none/day/7d', () => {
     expect(compileInsightsAe(cases['unique_users none day 7d']!, opts).sql).toMatchInlineSnapshot(`
       "SELECT
-        intDiv(toUInt64(double1), 86400000) * 86400000 AS t,
+        floor(double1 / 86400000) * 86400000 AS t,
         blob1 AS event,
         COUNT(DISTINCT blob2) AS value,
         MAX(_sample_interval) AS max_si
@@ -92,7 +92,7 @@ ORDER BY t`)
   it('total/os/week/90d', () => {
     expect(compileInsightsAe(cases['total os week 90d']!, opts).sql).toMatchInlineSnapshot(`
       "SELECT
-        intDiv(toUInt64(double1) - 345600000, 604800000) * 604800000 + 345600000 AS t,
+        floor((double1 - 345600000) / 604800000) * 604800000 + 345600000 AS t,
         blob1 AS event,
         blob8 AS dim,
         SUM(_sample_interval * double4) AS value,
@@ -111,7 +111,7 @@ ORDER BY t`)
   it('total/none/minute/today', () => {
     expect(compileInsightsAe(cases['total none minute today']!, opts).sql).toMatchInlineSnapshot(`
       "SELECT
-        intDiv(toUInt64(double1), 60000) * 60000 AS t,
+        floor(double1 / 60000) * 60000 AS t,
         blob1 AS event,
         SUM(_sample_interval * double4) AS value,
         MAX(_sample_interval) AS max_si
@@ -129,7 +129,7 @@ ORDER BY t`)
   it('2 events + browser breakdown', () => {
     expect(compileInsightsAe(cases['two events browser']!, opts).sql).toMatchInlineSnapshot(`
       "SELECT
-        intDiv(toUInt64(double1), 86400000) * 86400000 AS t,
+        floor(double1 / 86400000) * 86400000 AS t,
         blob1 AS event,
         blob9 AS dim,
         SUM(_sample_interval * double4) AS value,
@@ -164,5 +164,21 @@ ORDER BY t`)
     const lit = (s: string) => `'${s.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`
     expect(sql).toContain(`blob1 IN (${lit(name)}, 'ok')`)
     expect(sql.match(/ IN \(/g)).toHaveLength(1)
+  })
+})
+
+// Functions the Analytics Engine SQL reference documents and that the compiler uses. AE rejects
+// anything else at run time (422 "unknown function call"), and these string tests can't catch
+// that, so every function call in the compiled SQL must be on this list. Add a name only after
+// checking https://developers.cloudflare.com/analytics/analytics-engine/sql-reference/.
+const AE_FUNCTIONS = new Set(['floor', 'sum', 'count', 'max', 'todatetime'])
+
+describe('compileInsightsAe uses only Analytics Engine functions', () => {
+  it.each(Object.entries(cases))('%s', (_name, query) => {
+    const { sql } = compileInsightsAe(query, opts)
+    const calls = [...sql.matchAll(/\b([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)]
+      .map((m) => m[1].toLowerCase())
+      .filter((f) => f !== 'in')
+    expect(calls.filter((f) => !AE_FUNCTIONS.has(f))).toEqual([])
   })
 })
