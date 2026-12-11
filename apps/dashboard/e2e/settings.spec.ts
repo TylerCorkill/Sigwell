@@ -168,7 +168,9 @@ test.describe('owner', () => {
   test('create then revoke a key', async ({ page }) => {
     await page.getByRole('button', { name: 'New write key' }).click()
     await page.getByLabel('Name').fill('iOS app')
-    await page.getByRole('radio', { name: 'Staging' }).check()
+    // React Aria hides the native input under a styled dot: click the label, as a user would.
+    await page.getByRole('radiogroup', { name: 'Environment' }).getByText('Staging').click()
+    await expect(page.getByRole('radio', { name: 'Staging' })).toBeChecked()
     await page.getByRole('button', { name: 'Create key' }).click()
     await expect(page.getByText('wk_test_e2enew')).toBeVisible()
 

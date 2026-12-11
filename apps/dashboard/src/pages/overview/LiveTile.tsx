@@ -68,7 +68,8 @@ export function LiveTile({
       }
       extra={
         forbidden ? null : (
-          <div className={`mt-1 text-xs text-muted ${ready && !open ? 'opacity-70' : ''}`}>
+          // Already muted; the status line says the count is stale (no opacity: it breaks contrast).
+          <div className="mt-1 text-xs text-muted" data-stale={ready && !open}>
             <span data-testid="live-counter-value">{ready ? n : '—'}</span>{' '}
             {ready && n === '1' ? 'event' : 'events'} in the last 60 s
           </div>

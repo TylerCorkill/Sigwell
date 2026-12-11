@@ -119,7 +119,7 @@ describe('shell', () => {
     const user = userEvent.setup()
     await mount(signedIn, '/p/prj_a/insights?range=90d')
     await screen.findByRole('heading', { name: 'Insights' })
-    await user.click(await screen.findByRole('button', { name: 'Switch project' }))
+    await user.click(await screen.findByRole('button', { name: /^Switch project/ }))
     const items = await screen.findAllByRole('menuitem')
     expect(items.map((i) => i.textContent)).toEqual(['Acme✓', 'Beta', 'New project'])
     await user.click(screen.getByRole('menuitem', { name: 'Beta' }))

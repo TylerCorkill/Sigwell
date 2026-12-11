@@ -34,7 +34,8 @@ export function CopyButton({
   return (
     <Button
       variant="secondary"
-      aria-label={ariaLabel}
+      // Only while idle: afterwards the name is the visible "Copied" / "Copy failed", so it is announced.
+      aria-label={state === 'idle' ? ariaLabel : undefined}
       onPress={() => void copy()}
       className={`min-h-[30px] px-2.5 text-[12.5px] ${className}`}
     >

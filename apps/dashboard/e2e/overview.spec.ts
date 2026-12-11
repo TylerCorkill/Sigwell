@@ -200,6 +200,9 @@ test('overview: tiles, legend, arriving now, test ids, unknown frame, axe, snaps
   expect(queries.length - before4).toBe(3)
   expect(queries.slice(before4).some((q) => q.aggregation === 'unique_users')).toBe(false)
   await page.getByRole('radio', { name: '30d' }).click()
+  // Let the 30-day refetch settle: loading placeholders are greyed out and would fail contrast.
+  await expect(tiles.getByText('Page views, 30 days')).toBeVisible()
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
 
   const results = await new AxeBuilder({ page }).analyze()
   expect(

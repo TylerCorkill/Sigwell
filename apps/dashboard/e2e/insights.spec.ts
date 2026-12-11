@@ -101,7 +101,7 @@ test('insights: defaults, every control, URL + request bodies, table, details, a
   await signIn(page)
 
   await page.goto('/p/prj_a/insights')
-  await expect(page.getByText('Total of signed_up', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Total of signed_up', exact: true })).toBeVisible()
   expect(bodies).toHaveLength(1)
   expect(bodies[0]).toEqual({
     kind: 'insights',
@@ -174,6 +174,10 @@ test('insights: defaults, every control, URL + request bodies, table, details, a
   // the URL reproduces the chart in a new tab
   const url = page.url()
   const page2 = await page.context().newPage()
+  // Routes are per page: the new tab needs its own stubs.
+  await stubApi(page2)
+  await stubEvents(page2)
+  await stubQuery(page2, (b) => resultFor(b, { sampled: b.aggregation === 'total' }))
   await setupClerkTestingToken({ page: page2 })
   await page2.goto(url)
   await expect(page2.getByText('Total of signed_up by Country', { exact: true })).toBeVisible()
@@ -192,7 +196,7 @@ test('insights: invalid params are cleaned and fall back to defaults', async ({ 
   await page.goto(
     '/p/prj_a/insights?events=signed_up&measure=p90&breakdown=property%3Aplan&interval=hour&chart=pie',
   )
-  await expect(page.getByText('Total of signed_up', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Total of signed_up', exact: true })).toBeVisible()
   expect(bodies[0]).toMatchObject({ aggregation: 'total', breakdown: 'none', interval: 'day' })
   for (const k of ['measure', 'breakdown', 'interval', 'chart']) {
     await expect.poll(() => params(page).get(k)).toBeNull()
@@ -221,7 +225,7 @@ test('insights: a 503 shows the busy message, keeps the previous chart, Retry re
   })
   await signIn(page)
   await page.goto('/p/prj_a/insights?events=signed_up')
-  await expect(page.getByText('Total of signed_up', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Total of signed_up', exact: true })).toBeVisible()
   failing = true
   await page.getByRole('radio', { name: 'Unique users' }).click()
   await expect(

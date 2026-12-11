@@ -16,7 +16,9 @@ import {
 
 const EVENTS = 200
 
-test('archive: 200 seeded events become one Parquet part with manifest and metadata', async (_fixtures, testInfo) => {
+// Playwright requires an object pattern as the first argument, even when no fixture is used.
+// eslint-disable-next-line no-empty-pattern
+test('archive: 200 seeded events become one Parquet part with manifest and metadata', async ({}, testInfo) => {
   const writeKey = process.env.E2E_WRITE_KEY
   expect(writeKey, 'E2E_WRITE_KEY must be set').toBeTruthy()
 

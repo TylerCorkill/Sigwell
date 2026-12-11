@@ -103,10 +103,9 @@ export function ArrivingNow({
         ) : events.length === 0 ? (
           <p className="m-0 text-[13px] text-muted">Waiting for events…</p>
         ) : (
-          <ul
-            className={`m-0 list-none p-0 ${open ? '' : 'opacity-50'}`}
-            data-testid="arriving-rows"
-          >
+          // Stale rows (socket not open) go muted rather than translucent: opacity pushes the
+          // already-muted detail text under WCAG AA contrast. The header says "Reconnecting…".
+          <ul className="m-0 list-none p-0" data-testid="arriving-rows" data-stale={!open}>
             {events.map((e) => {
               const detail = [e.who, e.country, e.os].filter(Boolean).join(' · ')
               return (
@@ -120,7 +119,7 @@ export function ArrivingNow({
                     className="size-2 shrink-0 rounded-full"
                     style={{ background: color(e.event, 'event') }}
                   />
-                  <span className="font-mono text-ink">{e.event}</span>
+                  <span className={`font-mono ${open ? 'text-ink' : 'text-muted'}`}>{e.event}</span>
                   <span className="min-w-0 flex-1 truncate text-muted">{detail}</span>
                   <span className="shrink-0 tabular-nums text-muted">
                     {Math.floor(secs(serverNowMs - receivedMs(e)))} s ago

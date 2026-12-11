@@ -253,7 +253,7 @@ describe('InsightsPage', () => {
     // the other chip stays, dimmed
     const chips = screen.getAllByTestId('event-chip')
     expect(chips).toHaveLength(2)
-    expect(chips[1]!.className).toContain('opacity-60')
+    expect(chips[1]!.className).toContain('opacity-70')
     expect(sp().get('events')).toBe('signup,login')
 
     // unique users must not stack
@@ -365,7 +365,7 @@ describe('InsightsPage', () => {
     await screen.findByText('Total of signup')
     const details = screen.getByTestId('query-details') as HTMLDetailsElement
     expect(details.open).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Show query and SQL' }))
+    await user.click(screen.getByRole('button', { name: /^Show query and SQL/ }))
     await waitFor(() => expect(details.open).toBe(true))
     const pre = details.querySelector('pre')!
     expect(pre.textContent).toContain('"events": [\n    "signup"\n  ]')

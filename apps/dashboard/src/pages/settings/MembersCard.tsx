@@ -40,8 +40,9 @@ function Avatar({ member }: { member: Member }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-[34px] items-center justify-center rounded-full text-[13px] font-bold"
-      style={{ background: `${color}26`, color }}
+      className="flex size-[34px] items-center justify-center rounded-full text-[13px] font-bold text-ink"
+      // The member's colour tints the circle; text in the entity colour on its own tint is ~3.4:1.
+      style={{ background: `${color}26`, boxShadow: `inset 0 0 0 1.5px ${color}` }}
     >
       {initials(member)}
     </span>
