@@ -115,6 +115,13 @@ test('stress: 1,000 table rows and a CSV with 130,001 lines', async ({ page, con
   await expect(table.locator('caption')).toHaveText(
     'Stress: 20 series x 130,000 points (showing 1,000 of 130,000 rows)',
   )
+  // 'ready' is emitted before the first draw: with software GL the draws of 2.6M points then hold the main thread
+  // for one to two minutes. Clicking before them queues the copy's status update behind them, past the expect
+  // timeout, so wait until two frames have run (the evaluate itself waits for the main thread).
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  )
   await page.evaluate(() =>
     document.querySelector<HTMLElement>('#line-chart [data-copy-csv]')!.click(),
   )
