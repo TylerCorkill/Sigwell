@@ -2,44 +2,39 @@
 
 Cloudflare resources, wrangler config and runbook for Pulse (T03). D1 migrations live in `migrations/` (T07 adds the SQL).
 
-## Status: placeholders, nothing is provisioned yet
+## Status: provisioned (2026-12-10)
 
-This repo was built without access to a Cloudflare account. Every id in the wrangler files is a placeholder, and the `routes` entries are commented out (`# TODO(T03): enable once the real domain zone exists`). The domain is still the placeholder `example.com`. Config parses and `wrangler deploy --dry-run` passes for both Workers in `preview` and `production`; local dev works.
+Pulse runs on the owner's Free-plan Cloudflare account on `zeep.ooo`. `pnpm infra:cloudflare` (`scripts/setup/cloudflare.mjs`, which runs `scripts/cf-bootstrap.sh`) created the buckets, D1 databases and Pages project and filled the real ids into both `wrangler.toml` files. Every route is enabled, and both environments are deployed by CI (T02).
 
-### Needs account (checklist, in order)
+Checked on 2026-12-10:
 
-- [ ] Owner: Cloudflare account on the **Free** plan; you are a member (Super Administrator) or the owner runs `wrangler login`. No payment method, Workers plan stays Free. If enabling R2 asks for a card, stop and tell the owner.
-- [ ] Owner: the real domain added as a Free zone, nameservers pointed at Cloudflare.
-- [ ] `pnpm exec wrangler login`, then `bash scripts/cf-bootstrap.sh` (creates `pulse-events`, `pulse-events-preview`, `pulse-meta`, `pulse-meta-preview`, applies lifecycle, creates Pages project `pulse-dashboard`). Re-run it: exits 0, no changes.
-- [ ] Paste the printed D1 ids into `apps/collector/wrangler.toml` and `apps/query/wrangler.toml` (`[env.preview]`, `[env.production]`, all `database_id` lines marked `TODO(T03)`).
-- [ ] Put the real account id (`wrangler whoami`; not secret) in `CF_ACCOUNT_ID` in all three blocks of `apps/query/wrangler.toml`.
-- [ ] Replace `example.com` with the real domain in both `wrangler.toml` files (`APP_ORIGIN`, commented `routes`, `zone_name`) and in this README, then uncomment the `routes` lines. `grep -rn "example.com" apps/*/wrangler.toml infra/README.md` must return nothing.
-- [ ] Verify `wrangler r2 bucket lifecycle list pulse-events` (and `pulse-events-preview`) shows the three rules; `wrangler r2 bucket dev-url get <bucket>` reports disabled; no custom domain on the buckets.
-- [ ] Create the `CF_AE_API_TOKEN` token (below) and set all secrets (below).
-- [ ] Deploy in order (below), then deploy the Pages placeholder and add Pages custom domains.
-- [ ] Cloudflare Access on previews (owner does Zero Trust onboarding; skip if it requires a card).
-- [ ] Run the production and preview curl checks from the T03 ticket.
+- `bash scripts/smoke.sh preview` and `production` (with `PUBLIC_DOMAIN=zeep.ooo`) pass all six checks.
+- `pulse-events` and `pulse-events-preview` have the lifecycle rules (abort incomplete multipart uploads after 7 days, expire `incoming/` after 30 days).
+- Pages custom domains `app.zeep.ooo` and `app-preview.zeep.ooo` serve the dashboard (the project's host is `pulse-dashboard-9bi.pages.dev`).
+- Cloudflare Access is **not** set up: Zero Trust onboarding asks for a payment method (T04 C2). Previews are protected only by Clerk sign-in, and `PREVIEW_ACCESS_ENABLED=false`.
+
+To set up a new account, follow `docs/11-setup-guide.md`.
 
 ## Resources
 
-| Resource                | Binding                              | dev (local)                                               | preview                                                   | production                                            |
-| ----------------------- | ------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- |
-| Collector Worker        | -                                    | `pulse-collector-dev` on `localhost:8787`                 | `pulse-collector-preview` on `ingest-preview.example.com` | `pulse-collector` on `ingest.example.com`             |
-| Query Worker            | -                                    | `pulse-query-dev` on `localhost:8788`                     | `pulse-query-preview` on `app-preview.example.com/api/*`  | `pulse-query` on `app.example.com/api/*`              |
-| R2 bucket (private)     | `EVENTS_BUCKET`                      | `pulse-events-dev` (local only)                           | `pulse-events-preview`                                    | `pulse-events`                                        |
-| Durable Object          | `LIVE_DO` -> `LiveDO`                | collector `script_name = pulse-query-dev`                 | `pulse-query-preview`                                     | `pulse-query`                                         |
-| Analytics Engine        | `EVENTS_AE`                          | `pulse_events_dev`                                        | `pulse_events_preview`                                    | `pulse_events`                                        |
-| D1 database             | `DB`                                 | `pulse-meta-dev` (`00000000-0000-0000-0000-000000000000`) | `pulse-meta-preview`, id: **TODO (bootstrap)**            | `pulse-meta`, id: **TODO (bootstrap)**                |
-| Rate limiter, collector | `INGEST_RL_LOW` (10 / 10 s)          | ns `9003`                                                 | ns `1103`                                                 | ns `1003`                                             |
-| Rate limiter, collector | `INGEST_RL_STANDARD` (100 / 10 s)    | ns `9001`                                                 | ns `1101`                                                 | ns `1001`                                             |
-| Rate limiter, collector | `INGEST_RL_HIGH` (500 / 10 s)        | ns `9004`                                                 | ns `1104`                                                 | ns `1004`                                             |
-| Rate limiter, collector | `INGEST_AUTH_RL` (60 / 10 s, per IP) | ns `9005`                                                 | ns `1105`                                                 | ns `1005`                                             |
-| Rate limiter, query     | `API_RATE_LIMITER`                   | ns `9002`                                                 | ns `1102`                                                 | ns `1002` (300 / 60 s, placeholder, T17/T19)          |
-| Pages project           | -                                    | Vite on `localhost:5173`                                  | branch `preview` -> `app-preview.example.com`             | `pulse-dashboard`, branch `main` -> `app.example.com` |
+| Resource                | Binding                              | dev (local)                                               | preview                                                       | production                                            |
+| ----------------------- | ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------- |
+| Collector Worker        | -                                    | `pulse-collector-dev` on `localhost:8787`                 | `pulse-collector-preview` on `ingest-preview.zeep.ooo`        | `pulse-collector` on `ingest.zeep.ooo`                |
+| Query Worker            | -                                    | `pulse-query-dev` on `localhost:8788`                     | `pulse-query-preview` on `app-preview.zeep.ooo/api/*`         | `pulse-query` on `app.zeep.ooo/api/*`                 |
+| R2 bucket (private)     | `EVENTS_BUCKET`                      | `pulse-events-dev` (local only)                           | `pulse-events-preview`                                        | `pulse-events`                                        |
+| Durable Object          | `LIVE_DO` -> `LiveDO`                | collector `script_name = pulse-query-dev`                 | `pulse-query-preview`                                         | `pulse-query`                                         |
+| Analytics Engine        | `EVENTS_AE`                          | `pulse_events_dev`                                        | `pulse_events_preview`                                        | `pulse_events`                                        |
+| D1 database             | `DB`                                 | `pulse-meta-dev` (`00000000-0000-0000-0000-000000000000`) | `pulse-meta-preview` (`2f0a97dd-2e49-4cc8-86c9-59550f8aa870`) | `pulse-meta` (`538c30d6-36cd-4345-8ad3-cd7f8a933d87`) |
+| Rate limiter, collector | `INGEST_RL_LOW` (10 / 10 s)          | ns `9003`                                                 | ns `1103`                                                     | ns `1003`                                             |
+| Rate limiter, collector | `INGEST_RL_STANDARD` (100 / 10 s)    | ns `9001`                                                 | ns `1101`                                                     | ns `1001`                                             |
+| Rate limiter, collector | `INGEST_RL_HIGH` (500 / 10 s)        | ns `9004`                                                 | ns `1104`                                                     | ns `1004`                                             |
+| Rate limiter, collector | `INGEST_AUTH_RL` (60 / 10 s, per IP) | ns `9005`                                                 | ns `1105`                                                     | ns `1005`                                             |
+| Rate limiter, query     | `API_RATE_LIMITER`                   | ns `9002`                                                 | ns `1102`                                                     | ns `1002` (300 / 60 s, placeholder, T17/T19)          |
+| Pages project           | -                                    | Vite on `localhost:5173`                                  | branch `preview` -> `app-preview.zeep.ooo`                    | `pulse-dashboard`, branch `main` -> `app.zeep.ooo`    |
 
 Rate-limit namespace ids are arbitrary and only need to be unique within the Cloudflare account. AE datasets are created on first `writeDataPoint`. Top-level wrangler config (no `--env`) is **dev**; never run `wrangler deploy` without `--env` (use `pnpm --filter @analytics/<app> deploy:preview` / `deploy:production`). Bindings are not inherited by `[env.*]`, so each env repeats them.
 
-Account id: **TODO (`wrangler whoami`)**. `app.` routing option in use: **Worker route `app.example.com/api/*` (not yet verified)**; fallback if it does not win over Pages: a Pages Function `apps/dashboard/functions/api/[[path]].ts` forwarding to a service binding `QUERY` -> `pulse-query`.
+Account id: **TODO (`wrangler whoami`)**. `app.` routing option in use: **Worker route `app.zeep.ooo/api/*` (not yet verified)**; fallback if it does not win over Pages: a Pages Function `apps/dashboard/functions/api/[[path]].ts` forwarding to a service binding `QUERY` -> `pulse-query`.
 
 ## Local development
 
@@ -84,15 +79,15 @@ pnpm exec wrangler pages deploy infra/pages-placeholder --project-name pulse-das
 
 ## Domains
 
-- `ingest.example.com` / `ingest-preview.example.com`: Worker custom domains (wrangler creates DNS on deploy once `routes` is enabled).
-- `app.example.com`: Pages custom domain on `pulse-dashboard` (dashboard -> Workers & Pages -> Custom domains) plus the query Worker route `app.example.com/api/*`.
-- `app-preview.example.com`: add as a Pages custom domain, point its DNS CNAME at the project's own `*.pages.dev` host (Cloudflare may add a suffix: this account's is `pulse-dashboard-9bi.pages.dev`) until it is Active, then change the target to `preview.<that host>`, proxied. Plus route `app-preview.example.com/api/*`.
-- `clerk.example.com` DNS is T17.
+- `ingest.zeep.ooo` / `ingest-preview.zeep.ooo`: Worker custom domains (wrangler creates DNS on deploy once `routes` is enabled).
+- `app.zeep.ooo`: Pages custom domain on `pulse-dashboard` (dashboard -> Workers & Pages -> Custom domains) plus the query Worker route `app.zeep.ooo/api/*`.
+- `app-preview.zeep.ooo`: add as a Pages custom domain, point its DNS CNAME at the project's own `*.pages.dev` host (Cloudflare may add a suffix: this account's is `pulse-dashboard-9bi.pages.dev`) until it is Active, then change the target to `preview.<that host>`, proxied. Plus route `app-preview.zeep.ooo/api/*`.
+- `clerk.zeep.ooo` DNS is T17.
 - Buckets stay private: do not enable the `r2.dev` URL or attach a custom domain to a bucket.
 
 ## Cloudflare Access (preview only)
 
-One Access application for `app-preview.example.com` and `*.pulse-dashboard-9bi.pages.dev`, policy Allow / Emails / owner's login email. The owner does Zero Trust onboarding. If it needs a payment method, skip it and note here: "previews protected only by Clerk sign-in". `ingest-preview` stays public. Production has no Access.
+One Access application for `app-preview.zeep.ooo` and `*.pulse-dashboard-9bi.pages.dev`, policy Allow / Emails / owner's login email. The owner does Zero Trust onboarding. It needed a payment method, so it was skipped: previews protected only by Clerk sign-in. `ingest-preview` stays public. Production has no Access.
 
 ## R2 lifecycle
 
