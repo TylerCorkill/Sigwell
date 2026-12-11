@@ -49,7 +49,9 @@ pub struct DashSplit {
     pub dashed: u32,
 }
 
-/// `n` points, `k` = first index with `x >= dashFromX`. A single point is always one solid dot.
+/// `n` points, `k` = first index with `x >= dashFromX`. Every segment that ends at or after point `k` is dashed, so
+/// the segment leading into the open bucket is dashed too (the open bucket is usually the last point, so dashing only
+/// segments that *start* at `k` would dash nothing). A single point is always one solid dot.
 pub fn dash_split(n: usize, k: usize) -> DashSplit {
     if n < 2 {
         return DashSplit {
@@ -59,24 +61,12 @@ pub fn dash_split(n: usize, k: usize) -> DashSplit {
         };
     }
     let segs = n - 1;
-    if k == 0 {
-        DashSplit {
-            solid: 0,
-            dashed_from: 0,
-            dashed: segs as u32,
-        }
-    } else if k >= segs {
-        DashSplit {
-            solid: segs as u32,
-            dashed_from: segs as u32,
-            dashed: 0,
-        }
-    } else {
-        DashSplit {
-            solid: k as u32,
-            dashed_from: k as u32,
-            dashed: (segs - k) as u32,
-        }
+    // Segment `i` joins points `i` and `i + 1`: the first one ending at point `k` is `k - 1`.
+    let first = k.saturating_sub(1).min(segs);
+    DashSplit {
+        solid: first as u32,
+        dashed_from: first as u32,
+        dashed: (segs - first) as u32,
     }
 }
 
@@ -990,6 +980,7 @@ mod tests {
     #[test]
     fn dash_split_indices() {
         let n = 5; // 4 segments
+        // dashFromX at or before the first point: the whole line is dashed.
         assert_eq!(
             dash_split(n, 0),
             DashSplit {
@@ -998,24 +989,34 @@ mod tests {
                 dashed: 4
             }
         );
+        assert_eq!(dash_split(n, 1).dashed, 4);
+        // Point 2 is the first open one: segment 1 (points 1 -> 2) and later are dashed.
         assert_eq!(
             dash_split(n, 2),
             DashSplit {
-                solid: 2,
-                dashed_from: 2,
-                dashed: 2
+                solid: 1,
+                dashed_from: 1,
+                dashed: 3
             }
         );
-        assert_eq!(dash_split(n, 3).dashed, 1);
+        // The open bucket is the last point (the normal case): only the last segment is dashed.
         assert_eq!(
             dash_split(n, 4),
+            DashSplit {
+                solid: 3,
+                dashed_from: 3,
+                dashed: 1
+            }
+        );
+        // dashFromX after every point: all solid.
+        assert_eq!(
+            dash_split(n, 5),
             DashSplit {
                 solid: 4,
                 dashed_from: 4,
                 dashed: 0
             }
         );
-        assert_eq!(dash_split(n, 5).dashed, 0);
         assert_eq!(dash_split(n, 99).solid, 4);
         assert_eq!(
             dash_split(1, 0),
@@ -1177,20 +1178,25 @@ mod tests {
         assert_eq!((calls[0].vertex_count, calls[0].instance_count), (4, 4));
         assert_eq!(calls[0].scissor, Some([0, 0, 100, 100]));
 
-        // dash from x = 0.5 -> k = 2: solid segments 0..2, dashed 2..4 with offsets 16 / 24
+        // dash from x = 0.5 -> k = 2: the segment into point 2 is dashed too, so solid 0..1 and dashed 1..4 with
+        // offsets 8 / 16
         let calls = c.draw_calls(&PIPES, &ctx(Kind::Line, Some(0.5)));
         assert_eq!(calls.len(), 6);
-        assert_eq!(calls[0].instance_count, 2);
+        assert_eq!(calls[0].instance_count, 1);
         assert_eq!(calls[0].uniforms[11] as u32 & FLAG_DASHED, 0);
         assert_eq!(
             calls[1].buffers,
-            vec![(0, BufferId(1), 16), (1, BufferId(1), 24)]
+            vec![(0, BufferId(1), 8), (1, BufferId(1), 16)]
         );
-        assert_eq!(calls[1].instance_count, 2);
+        assert_eq!(calls[1].instance_count, 3);
         assert_eq!(calls[1].uniforms[11] as u32 & FLAG_DASHED, FLAG_DASHED);
         // dashFromX = 0 -> only the dashed draw
         assert_eq!(c.draw_calls(&PIPES, &ctx(Kind::Line, Some(0.0))).len(), 3);
-        // beyond the last segment -> only the solid draw
+        // dashFromX = the last point (the usual open bucket) -> solid 0..3, the last segment dashed
+        let calls = c.draw_calls(&PIPES, &ctx(Kind::Line, Some(1.0)));
+        assert_eq!(calls.len(), 6);
+        assert_eq!((calls[0].instance_count, calls[1].instance_count), (3, 1));
+        // beyond the last point -> only the solid draw
         assert_eq!(c.draw_calls(&PIPES, &ctx(Kind::Line, Some(5.0))).len(), 3);
 
         // highlight: others dimmed, highlighted last

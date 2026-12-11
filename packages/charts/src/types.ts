@@ -33,7 +33,8 @@ export interface ChartSpec {
   margins?: { top: number; right: number; bottom: number; left: number }
   /** Line width in CSS px, default 2. */
   lineWidth?: number
-  /** Line segments starting at x >= this draw dashed (the "Open period" state). Never affects area fills. */
+  /** Line segments ending at a point with x >= this draw dashed (the "Open period" state), so the segment into the
+   *  open bucket is dashed. Never affects area fills. */
   dashFromX?: number
   /** Required; becomes the canvas aria-label (T26 adds the hidden table). */
   ariaLabel: string
