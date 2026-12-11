@@ -108,7 +108,7 @@ pub struct ChartSpec {
     /// CSS px, default 2.
     #[serde(default)]
     pub line_width: Option<f64>,
-    /// Segments whose start x >= this draw dashed (the "Open period" state).
+    /// Segments that end at a point with x >= this draw dashed (the "Open period" state).
     #[serde(default)]
     pub dash_from_x: Option<f64>,
     /// Labels of a `category` axis (T25).
