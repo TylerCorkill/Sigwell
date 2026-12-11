@@ -1,6 +1,6 @@
 # 10 — v0 end-to-end test, load test and free-tier budget check (T32)
 
-**Status: harness built and run locally; the deployed `preview` load runs have not happened.** They need a Cloudflare account (not available when this was written), so every Cloudflare number below is **pending**, not estimated. Nothing here is a measurement unless it says where it came from. Fill the "Pending" cells from the commands in "Needs account".
+**Status (2026-12-11): harness built, end-to-end specs pass locally with real Clerk keys, and the preview account exists. The preview load runs A and B are done by hand with the runbook in section 3; T32 closed on 2026-12-11 with those runs left to the owner. Cloudflare numbers below stay **pending** until a run fills them in; nothing here is a measurement unless it says where it came from.**
 
 | Field | Value |
 |---|---|
@@ -39,22 +39,99 @@ writer = pulse-live-do hyparquet-writer@0.18.6
 
 Collector `200` (`accepted: 1`) to the first `all:1s` tick containing `e2e_ping` on `/api/live`, Node-side clock, **local only**:
 
-`63, 23, 20, 15, 8 ms` (all < 2000 ms). 5 of 5 events found in local R2 `incoming/` with DuckDB. This did **not** include the dashboard DOM or Clerk sign-in, so the Playwright pipeline spec itself has **not been run** (needs Clerk dev keys). The deployed figure belongs to the out-of-scope preview smoke run.
+`63, 23, 20, 15, 8 ms` (all < 2000 ms). 5 of 5 events found in local R2 `incoming/` with DuckDB. This did **not** include the dashboard DOM or Clerk sign-in, so it was not the Playwright pipeline spec (that one is below, run later with Clerk dev keys). The deployed figure belongs to the out-of-scope preview smoke run.
+
+### Pipeline spec with real Clerk dev keys (`pnpm --filter @analytics/e2e test`): passed
+
+2026-12-11, two cold runs (no Workers running beforehand), pipeline and archive specs 2 of 2 each time. Live latency from `flush()` to the `all:1s` tick, local Miniflare: `57, 29, 22, 20, 22 ms` and `63, 21, 21, 22, 22 ms` (all < 2000 ms). Before PR #12 every cold run failed with a `503` on the first SDK batch: Playwright waited only for the query Worker, while `dev:workers` starts the collector 6 s later, so the collector could not reach LiveDO yet. The Workers `webServer` now waits for the collector's `/healthz/do`.
 
 ### Load script against local Miniflare (smoke only)
 
 `--minutes 1 --no-time-guard`: 70 events, 6 batches, `{"200": 6}`, `acceptedNew` 70, client latency p50 33 ms / p99 62 ms (local, not a Cloudflare figure). Ctrl-C after 25 s wrote the results JSON with `"interrupted": true` and exited 130. `--dry-run --minutes 5`: 337 events in 28 batches (1.12 events/s; the 10 s timer flushes most batches at this rate, about 12 events each).
 
-## 3. Needs account: run order
+## 3. Runbook: preview load runs by hand
 
-1. Deploy `preview` at the commit to measure; record SHA here. Apply the seed to preview D1 (`scripts/load/README.md`).
-2. Day 1, 00:30-22:30 UTC: `pnpm --filter @analytics/scripts load -- --minutes 60` (run A). Then `cf-metrics` for its window. Evening: `wrangler tail pulse-query-preview --env preview --format json >> scripts/load/results/<dt>-alarm-tail.jsonl` until 01:30 UTC.
-3. Day 2, after 01:30 UTC: `alarm-cpu`, `verify-archive` (run A). Same day: run B (`--burst-multiplier 10 --burst-minutes 5`), then the same steps the following day.
-4. Paste outputs into section 4 and fill the table in section 5.
+Two runs on two different UTC days: **run A** (normal traffic, 60 min) and **run B** (the same plus a 10x burst in minutes 30-35). Each run needs three days of steps: the run itself on day 1, the overnight archive capture between day 1 and day 2, and the archive checks on day 2 after 01:30 UTC. Run B can start on run A's day 2, after run A's checks.
+
+Free-plan limits are per account, so a run uses the same daily quota as production. At most **one load run per UTC day**, started between 00:30 and 22:30 UTC (the script refuses otherwise).
+
+### 3.1 One-time setup
+
+1. `cp scripts/load/.env.example scripts/load/.env` and fill in every value (the file is git-ignored):
+   - `LOAD_INGEST_URL=https://ingest-preview.zeep.ooo`
+   - `LOAD_PROJECT_ID=prj_LOAD0000000000000000000A`; `LOAD_WRITE_KEY` = the `display_key` of `key_LOAD…` in `tests/e2e/setup/seed-dev.sql` (write keys are public by design).
+   - `CF_ACCOUNT_ID` = the account id (`pnpm exec wrangler whoami`).
+   - `CF_ANALYTICS_TOKEN`: a Cloudflare API token with **Account → Account Analytics → Read** (dashboard → My Profile → API Tokens → Create Token → Custom token). The `pulse-ae-read` token used for `CF_AE_API_TOKEN` already has exactly this permission and can be reused.
+   - `CF_COLLECTOR_SCRIPT=pulse-collector-preview`, `CF_QUERY_SCRIPT=pulse-query-preview`, `AE_DATASET=pulse_events_preview`. `CF_DO_NAMESPACE_ID` is optional.
+   - `R2_BUCKET=pulse-events-preview`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: dashboard → R2 Object Storage → Manage API tokens → Create API token, permission **Object Read only**, scoped to `pulse-events-preview`.
+2. The `load` project must exist in preview's D1. It is in the same seed as the e2e project, so if `pnpm infra:preview-seed` already ran, skip this. Otherwise (writes to preview D1, so the owner runs it):
+   ```sh
+   sed "s/__E2E_CLERK_USER_ID__/<the e2e Clerk user id>/g" tests/e2e/setup/seed-dev.sql > .wrangler/e2e-seed.sql
+   pnpm exec wrangler d1 execute pulse-meta-preview --env preview --remote -c apps/query/wrangler.toml --file .wrangler/e2e-seed.sql
+   ```
+3. Check: `curl https://ingest-preview.zeep.ooo/healthz` returns `"env":"preview"`, and `pnpm --filter @analytics/scripts load -- --dry-run --minutes 1` prints a batch count.
+
+### 3.2 Day 1: the run
+
+1. Note the SHA deployed to preview (`gh run list --branch main --limit 1`, the last green `ci` run deploys preview) and write it in the table at the top of this doc.
+2. Start the run and **write down the start time in UTC** (`date -u`):
+   - Run A: `pnpm --filter @analytics/scripts load -- --minutes 60`
+   - Run B: `pnpm --filter @analytics/scripts load -- --minutes 60 --burst-multiplier 10 --burst-minutes 5`
+
+   The machine has to stay awake for the 60 minutes. Ctrl-C ends early and still writes results (`"interrupted": true`); an interrupted run doesn't count for the budget table.
+3. When it ends, note the results file it prints (`scripts/load/results/<ISO start>.json`). From it, write down `loadRunId`, `acceptedNew`, the status counts and the client latency.
+4. Cloudflare metrics for the run window (start and end in UTC, ISO format), any time in the next few days:
+   ```sh
+   pnpm --filter @analytics/scripts cf-metrics -- --from <start ISO> --to <end ISO> --ae-new-events <acceptedNew>
+   ```
+   On the first real run, if a GraphQL field is rejected, `--introspect <Type>` lists that type's real field names; fix `cf-metrics.ts` and rerun.
+
+### 3.3 Night after day 1: archive alarm capture
+
+LiveDO archives the previous UTC day shortly after 00:00 UTC. To measure its CPU, capture the query Worker's live log **from the evening of day 1 until 01:30 UTC** on a machine that stays awake (a laptop with sleep disabled: macOS `caffeinate -i` in front of the command, or any always-on box with the repo and `wrangler login`):
+
+```sh
+mkdir -p scripts/load/results
+pnpm exec wrangler tail pulse-query-preview --format json >> scripts/load/results/<day 1>-alarm-tail.jsonl
+```
+
+Pass the full Worker name and **no** `--env` / `-c` (with `--env preview` wrangler appends `-preview` again and tails a Worker that doesn't exist). If the tail drops, start it again; `>>` appends. Stop it with Ctrl-C after 01:30 UTC.
+
+If the capture is missed, the archive still happens; only the CPU row of section 5 stays "Not measured" for that run (note it and move on, or repeat the run another day).
+
+### 3.4 Day 2, after 01:30 UTC: archive checks
+
+```sh
+pnpm --filter @analytics/scripts alarm-cpu -- --tail "$PWD/scripts/load/results/<day 1>-alarm-tail.jsonl" --day <day 1>
+pnpm --filter @analytics/scripts verify-archive -- --dt <day 1> --run-id <loadRunId> --results "$PWD/scripts/load/results/<results file>.json"
+```
+
+Run these from the repo root: `pnpm --filter` runs the script inside `scripts/`, so file paths are given absolute (`$PWD/…`).
+
+`--day` / `--dt` are the run's UTC day (`YYYY-MM-DD`). `alarm-cpu` sums the CPU of the archive runs for the load project and that day. `verify-archive` reads the Parquet archive in R2 with DuckDB and compares event counts with the results file: they must be equal (no data loss).
+
+### 3.5 Filling in this doc
+
+Paste each run's results summary, `cf-metrics`, `alarm-cpu` and `verify-archive` output into section 4, then fill the section 5 table. Per-day numbers come from run A only (1 h x 24); run B is for CPU p99 under burst and the error checks. A row passes when the extrapolated value is under its limit; for collector CPU p99 the limit is the Free 10 ms per request.
 
 ## 4. Load results (run A / run B): pending
 
-Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archive` output for each run go here. None exist yet.
+Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archive` output for each run go here (section 3.5).
+
+- **Run A, attempt 1 (2026-12-11): load done, archive checks pending.** Preview at `3317334`, target `https://ingest-preview.zeep.ooo`, `load_run_id` `load_20261211_5311f03b`, results file `scripts/load/results/2026-12-11T17-37-14.595Z.json` (git-ignored, on the owner's machine).
+
+  | Field | Value |
+  | --- | --- |
+  | Window (UTC) | 2026-12-11 17:37:14 to 18:37:14 (60 min, not interrupted) |
+  | Config | 1.157 events/s, batch size 20, no burst, seed `3613746204` |
+  | Events generated | 4,264 |
+  | Batches sent / requests sent | 325 / 329 (the 2% deliberate resends) |
+  | Responses | `200`: 329; no `429`, `503` or other errors |
+  | `acceptedNew` / `acceptedDuplicate` | 4,264 / 54 |
+  | Rejected events, unacked events | 0, 0 |
+  | Client latency p50 / p95 / p99 | 643 / 844 / 1,182 ms (from the owner's network to Cloudflare, includes TLS and the durable R2 write) |
+
+  Every generated event was accepted once, and no request returned an error. The overnight `wrangler tail` capture runs until 01:35 UTC into `scripts/load/results/2026-12-11-alarm-tail.jsonl`. Still to do for this run: `cf-metrics` for the window above (3.2 step 4, with `--ae-new-events 4264`), then `alarm-cpu --day 2026-12-11` and `verify-archive --dt 2026-12-11 --run-id load_20261211_5311f03b` after 01:30 UTC on 2026-12-12 (3.4). `verify-archive` must find 4,264 distinct `messageId`s.
 
 ## 5. Measured vs budget
 
