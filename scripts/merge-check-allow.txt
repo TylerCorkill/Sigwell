@@ -1,4 +1,3 @@
 TODO(T03)  placeholder Cloudflare IDs (D1, KV, AE); replaced once the Cloudflare account exists
-TODO(T17)  Clerk production publishable key; set when the production Clerk instance exists
 deprecated eslint  9.x is out of support; move to eslint 10 (found 2026-12-09, not yet scheduled)
 deprecated @cloudflare/vitest-pool-workers  renamed to @cloudflare/vitest-plugin; switch packages (found 2026-12-09, not yet scheduled)

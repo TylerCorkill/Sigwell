@@ -106,7 +106,7 @@ ENVIRONMENT = "production"
 APP_ORIGIN = "https://app.zeep.ooo"
 CF_ACCOUNT_ID = "c17f06289911012fa72179fd5b21ea25"
 AE_DATASET = "pulse_events"
-CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuZXhhbXBsZS5jb20k" # TODO(T17): replace with the Clerk production publishable key (not secret)
+CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuemVlcC5vb28k"
 
 [env.production.observability]
 enabled = true
