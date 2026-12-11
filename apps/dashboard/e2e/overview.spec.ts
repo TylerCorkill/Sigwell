@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { clerk, setupClerkTestingToken } from '@clerk/testing/playwright'
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
-import { stubApi } from './fixtures'
+import { freezeClockForVisual, now, stubApi } from './fixtures'
 
 // Needs a Clerk DEVELOPMENT instance: see apps/dashboard/README.md ("E2E tests"). The Query Worker
 // is not needed: /api/** (event names, POST /api/query) and the /api/live WebSocket are stubbed.
@@ -34,7 +34,7 @@ interface QuerySpec {
 
 /** An InsightsResult (T18 shape) for the stub: zero-filled buckets from the range start to now. */
 function resultFor(spec: QuerySpec) {
-  const nowSec = Math.floor(Date.now() / 1000)
+  const nowSec = Math.floor(now() / 1000)
   const size = BUCKET[spec.interval]!
   const offset = spec.interval === 'week' ? 4 * DAY : 0
   const startSec =
@@ -90,7 +90,7 @@ async function stubOverview(page: Page, names: string[]) {
 }
 
 function evt(id: string, event: string, ageMs: number) {
-  const received = new Date(Date.now() - ageMs).toISOString()
+  const received = new Date(now() - ageMs).toISOString()
   return {
     messageId: id,
     event,
@@ -112,7 +112,7 @@ test('overview: tiles, legend, arriving now, test ids, unknown frame, axe, snaps
   let socket: WebSocketRoute | undefined
   await page.routeWebSocket('**/api/live**', (ws) => {
     socket = ws
-    const serverSec = Math.floor(Date.now() / 1000)
+    const serverSec = Math.floor(now() / 1000)
     const buckets: [number, number][] = []
     for (let b = Math.floor((serverSec - 900) / 10) * 10; b < serverSec - 10; b += 10) {
       buckets.push([b, 40])
@@ -120,12 +120,13 @@ test('overview: tiles, legend, arriving now, test ids, unknown frame, axe, snaps
     send(ws, {
       type: 'hello',
       projectId: 'prj_a',
-      serverTime: new Date().toISOString(),
+      serverTime: new Date(now()).toISOString(),
       backfill: { channel: 'all:10s', buckets },
     })
   })
 
   await signIn(page)
+  await freezeClockForVisual(page)
   await page.goto('/p/prj_a/overview')
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
   await expect(page.getByText('Acme · all times UTC')).toBeVisible()
@@ -157,14 +158,14 @@ test('overview: tiles, legend, arriving now, test ids, unknown frame, axe, snaps
   send(socket!, {
     type: 'tick',
     channel: 'all:1s',
-    t: Math.floor(Date.now() / 1000),
+    t: Math.floor(now() / 1000),
     counts: { signed_up: 7 },
   })
   await expect(counter).not.toHaveText(before ?? '', { timeout: 500 })
   send(socket!, {
     type: 'tick',
     channel: 'all:1s',
-    t: Math.floor(Date.now() / 1000) + 1,
+    t: Math.floor(now() / 1000) + 1,
     counts: { signed_up: 2 },
   })
 
@@ -209,8 +210,11 @@ test('overview: tiles, legend, arriving now, test ids, unknown frame, axe, snaps
     results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
   ).toEqual([])
 
-  // Baseline PNG is generated with `playwright test overview --update-snapshots` (not committed yet).
-  await expect(page).toHaveScreenshot('overview.png', { maxDiffPixelRatio: 0.02, fullPage: true })
+  // Baseline: generated and compared only in the pinned Playwright Docker image (`pnpm test:visual`),
+  // so fonts and GPU emulation match across machines.
+  if (process.env.DASHBOARD_VISUAL === '1') {
+    await expect(page).toHaveScreenshot('overview.png', { maxDiffPixelRatio: 0.02, fullPage: true })
+  }
 })
 
 test('overview: empty project and a failing event list', async ({ page }) => {
