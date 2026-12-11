@@ -39,7 +39,7 @@ writer = pulse-live-do hyparquet-writer@0.18.6
 
 Collector `200` (`accepted: 1`) to the first `all:1s` tick containing `e2e_ping` on `/api/live`, Node-side clock, **local only**:
 
-`63, 23, 20, 15, 8 ms` (all < 2000 ms). 5 of 5 events found in local R2 `incoming/` with DuckDB. This did **not** include the dashboard DOM or Clerk sign-in, so the Playwright pipeline spec itself has **not been run** (needs Clerk dev keys). The deployed figure belongs to the out-of-scope preview smoke run.
+`63, 23, 20, 15, 8 ms` (all < 2000 ms). 5 of 5 events found in local R2 `incoming/` with DuckDB. This did **not** include the dashboard DOM or Clerk sign-in, so it was not the Playwright pipeline spec (that one is below, run later with Clerk dev keys). The deployed figure belongs to the out-of-scope preview smoke run.
 
 ### Pipeline spec with real Clerk dev keys (`pnpm --filter @analytics/e2e test`): passed
 
@@ -118,7 +118,20 @@ Paste each run's results summary, `cf-metrics`, `alarm-cpu` and `verify-archive`
 
 Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archive` output for each run go here (section 3.5).
 
-- **Run A, attempt 1 (2026-12-11):** started about 17:39 UTC against preview at `3317334`; the collector answered `200` to its batches. Its results file and an overnight tail capture are on the owner's machine (`scripts/load/results/`, git-ignored). The archive checks (3.4) were not run before T32 was closed: fill them in from those files on 2026-12-12 after 01:30 UTC, or repeat run A.
+- **Run A, attempt 1 (2026-12-11): load done, archive checks pending.** Preview at `3317334`, target `https://ingest-preview.zeep.ooo`, `load_run_id` `load_20261211_5311f03b`, results file `scripts/load/results/2026-12-11T17-37-14.595Z.json` (git-ignored, on the owner's machine).
+
+  | Field | Value |
+  | --- | --- |
+  | Window (UTC) | 2026-12-11 17:37:14 to 18:37:14 (60 min, not interrupted) |
+  | Config | 1.157 events/s, batch size 20, no burst, seed `3613746204` |
+  | Events generated | 4,264 |
+  | Batches sent / requests sent | 325 / 329 (the 2% deliberate resends) |
+  | Responses | `200`: 329; no `429`, `503` or other errors |
+  | `acceptedNew` / `acceptedDuplicate` | 4,264 / 54 |
+  | Rejected events, unacked events | 0, 0 |
+  | Client latency p50 / p95 / p99 | 643 / 844 / 1,182 ms (from the owner's network to Cloudflare, includes TLS and the durable R2 write) |
+
+  Every generated event was accepted once, and no request returned an error. The overnight `wrangler tail` capture runs until 01:35 UTC into `scripts/load/results/2026-12-11-alarm-tail.jsonl`. Still to do for this run: `cf-metrics` for the window above (3.2 step 4, with `--ae-new-events 4264`), then `alarm-cpu --day 2026-12-11` and `verify-archive --dt 2026-12-11 --run-id load_20261211_5311f03b` after 01:30 UTC on 2026-12-12 (3.4). `verify-archive` must find 4,264 distinct `messageId`s.
 
 ## 5. Measured vs budget
 
