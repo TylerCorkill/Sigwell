@@ -12,7 +12,7 @@
   - D1 for metadata and auth, and Pages for the dashboard.
   - Sign-in with GitHub or Google OAuth via **Clerk** (Hobby plan, $0). Passkeys are deferred to Clerk Pro (~$25/mo) ([06](./06-auth.md)).
   - Stack choices are recorded in [08 — Stack Decisions](./08-stack-decisions.md).
-  - No servers, nothing that sleeps, no card on file.
+  - No servers, nothing that sleeps. Workers Free plan; a card is on file only because activating R2 requires one (doc 10-free-tier-verification C1), so R2 is the one product that bills past its free tier.
 - **The design's structure is unchanged:** one durable write before the client is acknowledged, then three reads (live push, interactive queries, an archive kept forever in open formats). Doc 02's components map one-to-one onto Cloudflare products ([§1](#1-what-stays-the-same)).
 - **Funnels, retention and paths run in DuckDB-WASM in the browser**, over the R2 archive. They are exact (no sampling) and cost us no compute.
 - **Ceiling: ~3M events/month**, set by Analytics Engine's 100K writes/day. The next step is **Workers Paid at $5/month**, not a rebuild. Past that, the same R2 layout loads directly into ClickHouse (doc 05 Stack 2, then doc 04).
@@ -208,7 +208,7 @@ React + TypeScript + Vite, TanStack Router + Query, Tailwind + React Aria Compon
 - **Analytics Engine as the ack point**: `writeDataPoint` is fire-and-forget, so it can't be.
 - **Raw PII in Analytics Engine**: it can't be deleted, so we store only HMAC ids.
 - **D1 for event rows**: it's row-oriented and has daily write caps. D1 holds metadata only.
-- **A card on file without a spend cap**: v0 keeps no card on file, so hitting a limit returns `429`, never a bill.
+- **Paying for overages**: the account stays on Workers Free, so hitting a Workers, Durable Object or D1 limit returns an error (`429`), never a bill. R2 is the exception: activating it required a card (C1), and it bills past its free tier, so R2 storage and operations must stay well under it (lifecycle rules, T32 budget check).
 
 ---
 

@@ -18,10 +18,12 @@ Deploy `pulse-collector-preview` and `pulse-query-preview` (hosts `LiveDO`) at t
 | `alarm-cpu.ts`      | `pnpm --filter @analytics/scripts alarm-cpu -- --tail results/<dt>-alarm-tail.jsonl --project <id> --day <dt>`     | Sums CPU of the archive alarm runs from a `wrangler tail --format json` capture.                                                                                                                                                                                                                                                                                                                                                                                   |
 | `verify-archive.ts` | `pnpm --filter @analytics/scripts verify-archive -- --dt <day> --run-id <loadRunId> --results results/<file>.json` | Data-loss check against the Parquet archive (DuckDB over `r2://`). Run after 01:30 UTC the next day.                                                                                                                                                                                                                                                                                                                                                               |
 
-Archive alarm capture (evening of the load day, on a machine that stays awake; restart and append with `>>` if it drops; stop after 01:30 UTC):
+Step-by-step instructions for a whole run (setup, the run, the overnight capture, the next-day checks) are in `docs/10-v0-load-test.md` section 3.
+
+Archive alarm capture (pass the full Worker name and no `--env`: wrangler would append `-preview` again; evening of the load day, on a machine that stays awake; restart and append with `>>` if it drops; stop after 01:30 UTC):
 
 ```sh
-pnpm exec wrangler tail pulse-query-preview --env preview --format json >> scripts/load/results/<dt>-alarm-tail.jsonl
+pnpm exec wrangler tail pulse-query-preview --format json >> scripts/load/results/<dt>-alarm-tail.jsonl
 ```
 
 Results JSON notes: `batchesSent` counts distinct batches; `requestsSent` counts every POST (retries and the 2 % identical resends included). A `duplicate: true` answer to a batch whose earlier attempt never got a 200 is counted in `acceptedNew` (and in `duplicateAfterLostAck`); only the deliberate resends go to `acceptedDuplicate`. The wire `identify` call has no `properties`, so for `$identify` rows `load_run_id` is in `traits`; `verify-archive.ts` counts both.
