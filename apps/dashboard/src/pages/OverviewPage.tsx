@@ -151,7 +151,7 @@ function OverviewView({ projectId }: { projectId: string }) {
               title={none ? 'No events yet' : 'No page views or custom events yet'}
               body={
                 none
-                  ? 'Send your first event with the SDK; the Live events page shows it within 2 seconds.'
+                  ? 'Send your first event with the SDK; the Live events page shows it within about 10 seconds.'
                   : `So far this project only received: ${names.data.join(', ')}. Send page() or track() calls to fill this page.`
               }
               action={

@@ -383,7 +383,7 @@ describe('OverviewPage', () => {
     expect(await screen.findByText('No events yet')).toBeTruthy()
     expect(
       screen.getByText(
-        'Send your first event with the SDK; the Live events page shows it within 2 seconds.',
+        'Send your first event with the SDK; the Live events page shows it within about 10 seconds.',
       ),
     ).toBeTruthy()
     const link = screen.getByRole('link', { name: 'Get your write key' })

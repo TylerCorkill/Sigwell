@@ -174,7 +174,7 @@ export function SnippetCard({
           >
             Live events
           </Link>{' '}
-          page within 2 seconds.
+          page within about 10 seconds (the SDK sends in batches).
         </p>
       </div>
     </Card>
