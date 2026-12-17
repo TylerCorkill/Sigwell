@@ -76,7 +76,7 @@ ok('CLOUDFLARE_API_TOKEN')
 
 if (await confirm('Set up Sentry for the dashboard and source maps now?', false)) {
   const dsn = await getSecret({
-    label: 'pulse-dashboard DSN',
+    label: 'sigwell-dashboard DSN',
     envName: 'PULSE_SECRET_DASHBOARD_DSN',
     required: false,
   })

@@ -22,7 +22,7 @@ Scripts: `dev`, `build` (typecheck + `vite build` into `dist/`, hidden sourcemap
 | ---------------------------- | -------------------------------------------------------------------- |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk (`pk_test_...` dev / `pk_live_...` prod)                       |
 | `VITE_INGEST_HOST`           | Shown in the SDK snippet (T31); empty = "Ingest host not configured" |
-| `VITE_SENTRY_DSN`            | Sentry DSN of `pulse-dashboard` (T08). Empty = Sentry off            |
+| `VITE_SENTRY_DSN`            | Sentry DSN of `sigwell-dashboard` (T08). Empty = Sentry off          |
 | `VITE_SENTRY_RELEASE`        | Commit SHA, set by CI                                                |
 | `VITE_API_PROXY_TARGET`      | Dev only: where `vite dev` proxies `/api`                            |
 
