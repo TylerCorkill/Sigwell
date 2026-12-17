@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { summariseTail } from './alarm-cpu.ts'
+import { splitJsonObjects, summariseTail } from './alarm-cpu.ts'
 
 const PROJECT = 'prj_LOAD0000000000000000000A'
 const DAY = '2026-12-09'
@@ -81,5 +81,30 @@ describe('summariseTail', () => {
     const e = JSON.parse(ev(9, mine, 5)) as { logs: unknown[] }
     e.logs.push(e.logs[1])
     expect(() => summariseTail(JSON.stringify(e), PROJECT, DAY)).toThrow(/2 archive_run lines/)
+  })
+
+  it('reads pretty-printed events, as `wrangler tail --format json` writes them', () => {
+    // the 2026-12-11 capture: each event spans many lines, and log messages hold braces in strings
+    const pretty = [ev(1000, mine, 812.5), ev(2000, { ...mine, projectId: 'prj_other' }, 50)]
+      .map((e) => JSON.stringify(JSON.parse(e), null, 4))
+      .join('\n')
+    const r = summariseTail(pretty, PROJECT, DAY)
+    expect(r.runs).toHaveLength(1)
+    expect(r.runs[0]!.cpuTimeMs).toBe(812.5)
+    expect(r.warnings).toEqual([])
+  })
+})
+
+describe('splitJsonObjects', () => {
+  it('splits one-per-line and multi-line objects, ignoring braces in strings', () => {
+    const text = '{"a":"}{"}\n{\n  "b": {"c": "\\"}"}\n}\n'
+    expect(splitJsonObjects(text).map((c) => JSON.parse(c) as unknown)).toEqual([
+      { a: '}{' },
+      { b: { c: '"}' } },
+    ])
+  })
+
+  it('returns stray text and a cut-off last event as chunks, so they are reported', () => {
+    expect(splitJsonObjects('oops\n{"a":1}\n{"b":')).toEqual(['oops', '{"a":1}', '{"b":'])
   })
 })

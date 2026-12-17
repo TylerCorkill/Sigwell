@@ -118,7 +118,7 @@ Paste each run's results summary, `cf-metrics`, `alarm-cpu` and `verify-archive`
 
 Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archive` output for each run go here (section 3.5).
 
-- **Run A, attempt 1 (2026-12-11): load done, archive checks pending.** Preview at `3317334`, target `https://ingest-preview.zeep.ooo`, `load_run_id` `load_20261211_5311f03b`, results file `scripts/load/results/2026-12-11T17-37-14.595Z.json` (git-ignored, on the owner's machine).
+- **Run A, attempt 1 (2026-12-11): load and archive checks done; `cf-metrics` pending.** Preview at `3317334`, target `https://ingest-preview.zeep.ooo`, `load_run_id` `load_20261211_5311f03b`, results file `scripts/load/results/2026-12-11T17-37-14.595Z.json` (git-ignored, on the owner's machine).
 
   | Field | Value |
   | --- | --- |
@@ -131,7 +131,25 @@ Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archiv
   | Rejected events, unacked events | 0, 0 |
   | Client latency p50 / p95 / p99 | 643 / 844 / 1,182 ms (from the owner's network to Cloudflare, includes TLS and the durable R2 write) |
 
-  Every generated event was accepted once, and no request returned an error. The overnight `wrangler tail` capture runs until 01:35 UTC into `scripts/load/results/2026-12-11-alarm-tail.jsonl`. Still to do for this run: `cf-metrics` for the window above (3.2 step 4, with `--ae-new-events 4264`), then `alarm-cpu --day 2026-12-11` and `verify-archive --dt 2026-12-11 --run-id load_20261211_5311f03b` after 01:30 UTC on 2026-12-12 (3.4). `verify-archive` must find 4,264 distinct `messageId`s.
+  Every generated event was accepted once, and no request returned an error.
+
+  **Archive alarm** (`alarm-cpu --day 2026-12-11`, from the `wrangler tail` capture of 2026-12-11 evening to 01:35 UTC): one `day_done` run for the load project at 2026-12-12 00:05:01 UTC, no follow-up parts.
+
+  ```json
+  { "cpuTimeMs": 476, "source": "tail", "archive_cpu_ms": 1857, "archive_rows": 4264,
+    "archive_bytes": 233298, "archive_sql_rows_written": 708 }
+  ```
+
+  Cloudflare's CPU time (476 ms) is lower than the isolate-visible `archive_cpu_ms` (1,857 ms, which includes time waiting on R2 and SQLite). The same night archived the e2e project's 521 rows in a separate invocation, not counted here.
+
+  **Data loss** (`verify-archive --dt 2026-12-11 --run-id load_20261211_5311f03b`): pass.
+
+  ```json
+  { "parquetFiles": 1, "rowsWithRunId": 4264, "distinctMessageIds": 4264, "manifestEvents": 4264,
+    "acceptedNew": 4264, "unackedEvents": 0, "pass": true, "interrupted": false }
+  ```
+
+  Still to do for this run: `cf-metrics` for the window above (3.2 step 4, with `--ae-new-events 4264`).
 
 ## 5. Measured vs budget
 
@@ -147,10 +165,10 @@ Limits are the values currently in doc 00 section 8 (T04 confirmed DO duration 1
 | DO duration/day | 13K GB-s | pending | pending | pending | Pending |
 | DO SQLite rows written/day (run window x 24 + archive run) | 100K | pending | pending | pending | Pending |
 | AE data points (written = new accepted events, +-1 %) | 100K/day (ceiling, not pass/fail) | pending | pending | pending | Pending |
-| Archive alarm CPU, run A's day | DO CPU per invocation (doc 00 section 8; 30 s per request/alarm, no lower Free value found) | pending | as measured | pending | Pending (will be "Not measured" if only `archive_cpu_ms` is available) |
+| Archive alarm CPU, run A's day | DO CPU per invocation (doc 00 section 8; 30 s per request/alarm, no lower Free value found) | 476 ms, 1 invocation (`tail`); 708 SQLite rows written, 4,264 rows, 233 KB Parquet | as measured | 1.6 % | Pass |
 | Archive alarm CPU, run B's day | same | pending | as measured | pending | Pending |
-| Data loss (`verify-archive`), A and B | equal | pending | n/a | n/a | Pending |
-| Live latency, 5 pings (local Miniflare) | < 2000 ms | 63, 23, 20, 15, 8 ms (Clerk-free partial run, section 2) | n/a | n/a | Pass for the partial run; the Playwright pipeline spec is not yet run |
+| Data loss (`verify-archive`), A and B | equal | A: 4,264 distinct = 4,264 accepted = manifest 4,264; B: pending | n/a | n/a | A: Pass; B: Pending |
+| Live latency, 5 pings (local Miniflare) | < 2000 ms | 63, 23, 20, 15, 8 ms (Clerk-free partial run, section 2) | n/a | n/a | Pass; the Playwright pipeline spec with Clerk also passed (57, 29, 22, 20, 22 ms and 63, 21, 21, 22, 22 ms, section 2) |
 
 ## 6. Follow-up tickets proposed
 

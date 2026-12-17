@@ -46,17 +46,60 @@ interface TailEvent {
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
+// `wrangler tail --format json` pretty-prints each event over many lines; older captures (and the test
+// fixtures) have one event per line. Split the text into top-level `{...}` objects either way, tracking
+// strings so braces inside log messages don't count. Non-whitespace text outside an object is returned
+// as its own chunk, so the caller warns about it.
+export function splitJsonObjects(text: string): string[] {
+  const out: string[] = []
+  let depth = 0
+  let start = -1
+  let inString = false
+  let escaped = false
+  let stray = ''
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!
+    if (depth === 0 && c !== '{') {
+      if (c === '\n') {
+        if (stray.trim() !== '') out.push(stray)
+        stray = ''
+      } else stray += c
+      continue
+    }
+    if (inString) {
+      if (escaped) escaped = false
+      else if (c === '\\') escaped = true
+      else if (c === '"') inString = false
+      continue
+    }
+    if (c === '"') inString = true
+    else if (c === '{') {
+      if (depth === 0) {
+        if (stray.trim() !== '') out.push(stray)
+        stray = ''
+        start = i
+      }
+      depth++
+    } else if (c === '}') {
+      depth--
+      if (depth === 0) out.push(text.slice(start, i + 1))
+    }
+  }
+  if (depth > 0) out.push(text.slice(start)) // cut off mid-event (tail stopped): reported as not JSON
+  if (stray.trim() !== '') out.push(stray)
+  return out
+}
+
 export function summariseTail(jsonl: string, project: string, day: string): AlarmCpuResult {
   const seen = new Set<string>()
   const runs: AlarmRun[] = []
   const warnings: string[] = []
-  for (const line of jsonl.split('\n')) {
-    if (line.trim() === '') continue
+  for (const chunk of splitJsonObjects(jsonl)) {
     let ev: TailEvent
     try {
-      ev = JSON.parse(line) as TailEvent
+      ev = JSON.parse(chunk) as TailEvent
     } catch {
-      warnings.push('skipped a line that is not JSON')
+      warnings.push('skipped text that is not a JSON object')
       continue
     }
     // overlapping tail sessions after a restart repeat events
