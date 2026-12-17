@@ -137,7 +137,7 @@ First 5 run durations: not recorded yet (no workflow has run).
 
 ## Observability (T08)
 
-Status: code is in place; every account step below is still open (no Cloudflare or Sentry account yet).
+Status (2026-12-17): Sentry org `sigwell` with projects `pulse-workers` and `pulse-dashboard`. Set: `SENTRY_DSN` on all four Workers, `SENTRY_DEBUG_TOKEN` on the two preview Workers, the GitHub variables `SENTRY_ORG`, `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN` and the secret `SENTRY_AUTH_TOKEN`. A local `wrangler dev` error reached `pulse-workers` with tags `service` and `environment: dev`. Production debug URLs answer `404` (step 4). Still open: the per-project settings in the Sentry section below, steps 2, 3, 5 and 6.
 
 ### Workers Logs
 
