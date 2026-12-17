@@ -55,6 +55,19 @@ app.get('/api/__debug/sentry', (ctx) => {
   }
   throw new Error('sentry debug')
 })
+// TEMPORARY (T08 step 3, revert): throws inside LiveDO, through RPC (default) or fetch (?via=fetch).
+app.get('/api/__debug/sentry-do', async (ctx) => {
+  if (!sentryDebugAllowed(ctx.request, ctx.env)) {
+    return jsonError({ status: 404, code: 'not_found', message: 'no route' })
+  }
+  const stub = ctx.env.LIVE_DO.get(ctx.env.LIVE_DO.idFromName('sentry-debug'))
+  if (ctx.url.searchParams.get('via') === 'fetch') {
+    const res = await stub.fetch('https://live-do/__debug/throw')
+    return json({ ok: true, status: res.status })
+  }
+  await (stub as unknown as { debugThrow(): Promise<never> }).debugThrow()
+  return json({ ok: true })
+})
 registerE2eRoutes(app) // T32: dev-only (404 unless ENVIRONMENT === 'dev'), no auth
 app.get('/api/healthz', (ctx) => json({ ok: true, service: 'query', env: ctx.env.ENVIRONMENT }))
 app.get('/api/me', requireAuth(), (ctx) => json({ ok: true, userId: ctx.state.auth?.userId }))

@@ -61,6 +61,11 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
     return 'pong'
   }
 
+  /** TEMPORARY (T08 step 3, revert): throws so the Sentry LiveDO wrapper can be checked. */
+  async debugThrow(): Promise<never> {
+    throw new Error('sentry debug live-do rpc')
+  }
+
   dbBytes(): number {
     return this.ctx.storage.sql.databaseSize
   }
@@ -71,6 +76,9 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
   }
 
   override fetch(request: Request): Response {
+    // TEMPORARY (T08 step 3, revert)
+    if (new URL(request.url).pathname === '/__debug/throw')
+      throw new Error('sentry debug live-do fetch')
     return ws.handleUpgrade(this.ctx, request)
   }
 
