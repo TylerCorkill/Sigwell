@@ -176,7 +176,7 @@ curl -H "x-pulse-debug: $SENTRY_DEBUG_TOKEN" https://ingest-preview.<domain>/__d
 
 ### CI
 
-The deploy jobs pass `--outdir dist-deploy` to wrangler (`upload_source_maps = true` in the wrangler files makes it write the `.map` files), then run `sentry-cli sourcemaps upload --project pulse-workers --release $GITHUB_SHA` (skipped while `SENTRY_AUTH_TOKEN` is empty). Dashboard (once `vite.config.ts` exists): built with `VITE_SENTRY_RELEASE=$GITHUB_SHA` and `build.sourcemap: 'hidden'`, maps uploaded to `pulse-dashboard`, then `dist/**/*.map` deleted before `wrangler pages deploy`.
+Each Worker's `deploy:<env>` script builds with `wrangler deploy --dry-run --outdir dist-deploy` (`upload_source_maps = true` in the wrangler files makes it write the `.map` files), runs `sentry-cli sourcemaps inject dist-deploy` to add Sentry debug IDs, then deploys that same bundle with `--no-bundle`, so the running code and the uploaded maps match by debug ID (query and collector both emit `index.js`, so name-based matching would collide). The deploy jobs then run `SENTRY_PROJECT=$SENTRY_ORG/pulse-workers sentry-cli sourcemaps upload --release $GITHUB_SHA apps/<app>/dist-deploy` (skipped while `SENTRY_AUTH_TOKEN` is empty). Dashboard (once `vite.config.ts` exists): built with `VITE_SENTRY_RELEASE=$GITHUB_SHA` and `build.sourcemap: 'hidden'`, maps uploaded to `pulse-dashboard`, then `dist/**/*.map` deleted before `wrangler pages deploy`.
 
 ### Needs account (T08)
 
