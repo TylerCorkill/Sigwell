@@ -43,7 +43,7 @@ if (!only) {
       prod
         ? 'Clerk PRODUCTION secret key (sk_live_…) and its webhook signing secret (guide Part 9).'
         : 'Clerk DEVELOPMENT secret key (sk_test_…): read from 1Password if op is signed in.',
-      'Optional: the Sentry pulse-workers DSN, the Clerk webhook signing secret (after Part 8).',
+      'Optional: the Sentry sigwell-workers DSN, the Clerk webhook signing secret (after Part 8).',
     ],
   )
   await pause('Press Enter to start (empty answers skip optional secrets)')
@@ -89,7 +89,7 @@ if (want('CLERK_WEBHOOK_SECRET')) {
 let dsn = ''
 if (want('SENTRY_DSN')) {
   dsn = await getSecret({
-    label: 'SENTRY_DSN (pulse-workers)',
+    label: 'SENTRY_DSN (sigwell-workers)',
     envName: 'PULSE_SECRET_SENTRY_DSN',
     required: false,
   })

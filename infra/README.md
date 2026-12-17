@@ -137,7 +137,7 @@ First 5 run durations: not recorded yet (no workflow has run).
 
 ## Observability (T08)
 
-Status: code is in place; every account step below is still open (no Cloudflare or Sentry account yet).
+Status (2026-12-17): Sentry org `sigwell` with projects `sigwell-workers` and `sigwell-dashboard` (display names still `pulse-workers` / `pulse-dashboard`). Set: `SENTRY_DSN` on all four Workers, `SENTRY_DEBUG_TOKEN` on the two preview Workers, the GitHub variables `SENTRY_ORG`, `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN` and the secret `SENTRY_AUTH_TOKEN`. A local `wrangler dev` error reached `pulse-workers` with tags `service` and `environment: dev`. Production debug URLs answer `404` (step 4). Step 2 on preview (PR #18): Worker source maps uploaded, and both debug errors resolve to `apps/query/src/index.ts:56` and `apps/collector/src/index.ts:19` with `service`, `environment: preview` and `release` = commit; no cookie, authorization or debug header in the event. Prevent Storing of IP Addresses is on for both projects (2026-12-17); after it, events have no `user.ip_address`, only a country-level `geo`. Still open: the other per-project settings in the Sentry section below, steps 3, 5 and 6.
 
 ### Workers Logs
 
@@ -149,20 +149,20 @@ After the first preview deploy, open one request in the Logs UI and check that n
 
 ### Sentry
 
-Two projects in one org (free Developer plan): `pulse-workers` (platform Cloudflare Workers; both Workers and LiveDO, told apart by the `service` tag `collector` / `query` / `live-do` and by `environment`) and `pulse-dashboard` (platform React). In each: Security & Privacy -> Data Scrubber on, Use Default Scrubbers on, Prevent Storing of IP Addresses on; Spike Protection on; alert rule "A new issue is created" -> email the owner; on `pulse-dashboard` also Inbound Filters for browser extensions and legacy browsers. Quota: record the current free-plan number from sentry.io/pricing here with the date (at ticket writing, about 5K errors per month, 1 user): not recorded yet.
+Two projects in one org (free Developer plan): `sigwell-workers` (platform Cloudflare Workers; both Workers and LiveDO, told apart by the `service` tag `collector` / `query` / `live-do` and by `environment`) and `sigwell-dashboard` (platform React). In each: Security & Privacy -> Data Scrubber on, Use Default Scrubbers on, Prevent Storing of IP Addresses on; Spike Protection on; alert rule "A new issue is created" -> email the owner; on `pulse-dashboard` also Inbound Filters for browser extensions and legacy browsers. Quota: record the current free-plan number from sentry.io/pricing here with the date (at ticket writing, about 5K errors per month, 1 user): not recorded yet.
 
 Errors only: `tracesSampleRate: 0`, transactions dropped. Events pass through `scrubEvent` (no user, cookies, body, query string, most headers, frame vars; write keys replaced with `[key]`).
 
 ### Secrets and variables
 
-| Where                                                   | Name                                                      | Value                                                            |
-| ------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| `pulse-collector`, `pulse-query` (preview + production) | `SENTRY_DSN` (Worker secret, replaces `unset`)            | DSN of `pulse-workers` (same for both Workers)                   |
-| `pulse-collector`, `pulse-query` (**preview only**)     | `SENTRY_DEBUG_TOKEN` (Worker secret)                      | `openssl rand -hex 16`; keep in the password manager             |
-| Worker var, set by the deploy scripts                   | `SENTRY_RELEASE`                                          | `${GITHUB_SHA:-local}` via `wrangler deploy --var`               |
-| GitHub variables                                        | `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN`         | DSN of `pulse-dashboard` (DSNs are public by design)             |
-| GitHub secret / variable                                | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG`                        | Sentry organization token `pulse-ci` (scope `org:ci`) / org slug |
-| local `apps/*/.dev.vars`                                | `SENTRY_DSN=` (empty = Sentry off), `SENTRY_DEBUG_TOKEN=` |                                                                  |
+| Where                                                   | Name                                                      | Value                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| `pulse-collector`, `pulse-query` (preview + production) | `SENTRY_DSN` (Worker secret, replaces `unset`)            | DSN of `sigwell-workers` (same for both Workers)                   |
+| `pulse-collector`, `pulse-query` (**preview only**)     | `SENTRY_DEBUG_TOKEN` (Worker secret)                      | `openssl rand -hex 16`; keep in the password manager               |
+| Worker var, set by the deploy scripts                   | `SENTRY_RELEASE`                                          | `${GITHUB_SHA:-local}` via `wrangler deploy --var`                 |
+| GitHub variables                                        | `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN`         | DSN of `sigwell-dashboard` (DSNs are public by design)             |
+| GitHub secret / variable                                | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG`                        | Sentry organization token `sigwell-ci` (scope `org:ci`) / org slug |
+| local `apps/*/.dev.vars`                                | `SENTRY_DSN=` (empty = Sentry off), `SENTRY_DEBUG_TOKEN=` |                                                                    |
 
 Set a Worker secret with `pnpm exec wrangler secret put SENTRY_DSN --env <env> -c apps/<app>/wrangler.toml`. If `sentry-cli sourcemaps upload` returns 403 with the organization token, create a personal token with scopes `project:releases` and `project:write`, store it in the same secret, and note here which kind is used.
 
@@ -176,13 +176,13 @@ curl -H "x-pulse-debug: $SENTRY_DEBUG_TOKEN" https://ingest-preview.<domain>/__d
 
 ### CI
 
-Each Worker's `deploy:<env>` script builds with `wrangler deploy --dry-run --outdir dist-deploy` (`upload_source_maps = true` in the wrangler files makes it write the `.map` files), runs `sentry-cli sourcemaps inject dist-deploy` to add Sentry debug IDs, then deploys that same bundle with `--no-bundle`, so the running code and the uploaded maps match by debug ID (query and collector both emit `index.js`, so name-based matching would collide). The deploy jobs then run `SENTRY_PROJECT=$SENTRY_ORG/pulse-workers sentry-cli sourcemaps upload --release $GITHUB_SHA apps/<app>/dist-deploy` (skipped while `SENTRY_AUTH_TOKEN` is empty). Dashboard (once `vite.config.ts` exists): built with `VITE_SENTRY_RELEASE=$GITHUB_SHA` and `build.sourcemap: 'hidden'`, maps uploaded to `pulse-dashboard`, then `dist/**/*.map` deleted before `wrangler pages deploy`.
+Each Worker's `deploy:<env>` script builds with `wrangler deploy --dry-run --outdir dist-deploy` (`upload_source_maps = true` in the wrangler files makes it write the `.map` files), runs `sentry-cli sourcemaps inject dist-deploy` to add Sentry debug IDs, then deploys that same bundle with `--no-bundle`, so the running code and the uploaded maps match by debug ID (query and collector both emit `index.js`, so name-based matching would collide). The deploy jobs then run `SENTRY_PROJECT=$SENTRY_ORG/sigwell-workers sentry-cli sourcemaps upload --release $GITHUB_SHA apps/<app>/dist-deploy` (skipped while `SENTRY_AUTH_TOKEN` is empty). Dashboard (once `vite.config.ts` exists): built with `VITE_SENTRY_RELEASE=$GITHUB_SHA` and `build.sourcemap: 'hidden'`, maps uploaded to `sigwell-dashboard`, then `dist/**/*.map` deleted before `wrangler pages deploy`.
 
 ### Needs account (T08)
 
-1. Create the two Sentry projects and apply the settings above; create `pulse-ci` token; set the GitHub secret/variables and the Worker secrets.
+1. Create the two Sentry projects and apply the settings above; create `sigwell-ci` token; set the GitHub secret/variables and the Worker secrets.
 2. Deploy preview; run both debug curls; check tags `service` / `environment`, `release` = commit, source-mapped stack trace, and that the event JSON has no cookie, authorization, IP or user.
 3. Temporarily make a LiveDO method throw on preview, confirm the `service: live-do` issue, revert.
 4. Deploy production; both debug URLs answer `404`.
 5. Check the Workers Logs UI (filter by `requestId`; no IP / cookie / authorization / key in any field); record the Workers Logs and Sentry quotas.
-6. After a merge: release named after the commit SHA with source maps in `pulse-workers`; `curl -I https://app.<domain>/assets/<any>.js.map` is 404 once the dashboard exists.
+6. After a merge: release named after the commit SHA with source maps in `sigwell-workers`; `curl -I https://app.<domain>/assets/<any>.js.map` is 404 once the dashboard exists.
