@@ -44,11 +44,11 @@ Write keys, server keys, PATs, `Authorization` and `Cookie` headers, Clerk JWTs,
 
 Later tickets emit these (T09 collector, T14/T11 LiveDO, T17 query).
 
-| Service   | When                                      | Fields                                                                                                                                            |
-| --------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| collector | once per request (end)                    | `requestId`, `route`, `status`, `durationMs`, `projectId`?, `writeKeyId`?, `events`, `bytes`, `batchKey`?, `accepted`?, `rejected`?, `errorCode`? |
-| query     | once per request (end)                    | `requestId`, `route`, `method`, `status`, `durationMs`, `projectId`?, `clerkUserId`?, `engine`?, `errorCode`?                                     |
-| live-do   | per `ingest()` / alarm run / socket error | `op` (`ingest` \| `alarm` \| `ws`), `projectId`, `batchKey`?, `isNew`?, `dbSizeBytes`?, `attempt`?, `errorCode`?                                  |
+| Service   | When                                      | Fields                                                                                                                                                                                                            |
+| --------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| collector | once per request (end)                    | `requestId`, `route`, `method`, `status`, `durationMs`; on `/v1/batch` (its own line, `routes/batch.ts`) also `projectId`?, `writeKeyId`?, `events`, `bytes`, `batchKey`?, `accepted`?, `rejected`?, `errorCode`? |
+| query     | once per request (end)                    | `requestId`, `route`, `method`, `status`, `durationMs`, `projectId`?, `clerkUserId`?, `engine`?, `errorCode`?                                                                                                     |
+| live-do   | per `ingest()` / alarm run / socket error | `op` (`ingest` \| `alarm` \| `ws`), `projectId`, `batchKey`?, `isNew`?, `dbSizeBytes`?, `attempt`?, `errorCode`?                                                                                                  |
 
 `requestId` is the id T06's router puts on `ctx.requestId` (the `cf-ray` value or a UUID).
 
