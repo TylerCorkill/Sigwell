@@ -155,14 +155,14 @@ Errors only: `tracesSampleRate: 0`, transactions dropped. Events pass through `s
 
 ### Secrets and variables
 
-| Where                                                   | Name                                                      | Value                                                            |
-| ------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| `pulse-collector`, `pulse-query` (preview + production) | `SENTRY_DSN` (Worker secret, replaces `unset`)            | DSN of `sigwell-workers` (same for both Workers)                 |
-| `pulse-collector`, `pulse-query` (**preview only**)     | `SENTRY_DEBUG_TOKEN` (Worker secret)                      | `openssl rand -hex 16`; keep in the password manager             |
-| Worker var, set by the deploy scripts                   | `SENTRY_RELEASE`                                          | `${GITHUB_SHA:-local}` via `wrangler deploy --var`               |
-| GitHub variables                                        | `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN`         | DSN of `sigwell-dashboard` (DSNs are public by design)           |
-| GitHub secret / variable                                | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG`                        | Sentry organization token `pulse-ci` (scope `org:ci`) / org slug |
-| local `apps/*/.dev.vars`                                | `SENTRY_DSN=` (empty = Sentry off), `SENTRY_DEBUG_TOKEN=` |                                                                  |
+| Where                                                   | Name                                                      | Value                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| `pulse-collector`, `pulse-query` (preview + production) | `SENTRY_DSN` (Worker secret, replaces `unset`)            | DSN of `sigwell-workers` (same for both Workers)                   |
+| `pulse-collector`, `pulse-query` (**preview only**)     | `SENTRY_DEBUG_TOKEN` (Worker secret)                      | `openssl rand -hex 16`; keep in the password manager               |
+| Worker var, set by the deploy scripts                   | `SENTRY_RELEASE`                                          | `${GITHUB_SHA:-local}` via `wrangler deploy --var`                 |
+| GitHub variables                                        | `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN`         | DSN of `sigwell-dashboard` (DSNs are public by design)             |
+| GitHub secret / variable                                | `SENTRY_AUTH_TOKEN` / `SENTRY_ORG`                        | Sentry organization token `sigwell-ci` (scope `org:ci`) / org slug |
+| local `apps/*/.dev.vars`                                | `SENTRY_DSN=` (empty = Sentry off), `SENTRY_DEBUG_TOKEN=` |                                                                    |
 
 Set a Worker secret with `pnpm exec wrangler secret put SENTRY_DSN --env <env> -c apps/<app>/wrangler.toml`. If `sentry-cli sourcemaps upload` returns 403 with the organization token, create a personal token with scopes `project:releases` and `project:write`, store it in the same secret, and note here which kind is used.
 
@@ -180,7 +180,7 @@ Each Worker's `deploy:<env>` script builds with `wrangler deploy --dry-run --out
 
 ### Needs account (T08)
 
-1. Create the two Sentry projects and apply the settings above; create `pulse-ci` token; set the GitHub secret/variables and the Worker secrets.
+1. Create the two Sentry projects and apply the settings above; create `sigwell-ci` token; set the GitHub secret/variables and the Worker secrets.
 2. Deploy preview; run both debug curls; check tags `service` / `environment`, `release` = commit, source-mapped stack trace, and that the event JSON has no cookie, authorization, IP or user.
 3. Temporarily make a LiveDO method throw on preview, confirm the `service: live-do` issue, revert.
 4. Deploy production; both debug URLs answer `404`.

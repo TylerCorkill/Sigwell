@@ -87,7 +87,7 @@ if (await confirm('Set up Sentry for the dashboard and source maps now?', false)
   const org = await prompt('Sentry organization slug')
   if (org) variable('SENTRY_ORG', org)
   const tok = await getSecret({
-    label: 'SENTRY_AUTH_TOKEN (pulse-ci org token)',
+    label: 'SENTRY_AUTH_TOKEN (sigwell-ci org token)',
     envName: 'PULSE_SECRET_SENTRY_AUTH_TOKEN',
     required: false,
   })
