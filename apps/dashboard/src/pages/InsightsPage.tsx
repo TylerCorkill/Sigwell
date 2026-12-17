@@ -129,7 +129,7 @@ function InsightsView({ projectId }: { projectId: string }) {
         <section className="rounded-xl border border-line bg-surface px-5 py-[18px]">
           <EmptyState
             title="No events yet"
-            body="Send your first event with the SDK; the Live events page shows it within 2 seconds."
+            body="Send your first event with the SDK; the Live events page shows it within about 10 seconds."
             action={
               <Link
                 to="/p/$projectId/settings"
