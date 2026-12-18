@@ -34,4 +34,12 @@ describe('sentryOptions', () => {
     expect(o.beforeSend).toBe(scrubEvent)
     expect((o.beforeSendTransaction as () => unknown)()).toBeNull()
   })
+  it('wraps LiveDO RPC methods so their errors are reported as live-do', () => {
+    const o = sentryOptions({ ENVIRONMENT: 'preview' }, 'live-do')
+    expect(o.enableRpcTracePropagation).toBe(true)
+    expect(o.rpcTracePropagationBindings).toEqual([])
+    expect(
+      sentryOptions({ ENVIRONMENT: 'preview' }, 'query').enableRpcTracePropagation,
+    ).toBeUndefined()
+  })
 })
