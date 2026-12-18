@@ -170,8 +170,8 @@ Limits are the values currently in doc 00 section 8 (T04 confirmed DO duration 1
 
 | Resource | Doc 00 section 8 limit | Measured in 1 h | Extrapolated to 24 h at 3M/mo | % of limit | Pass? |
 |---|---|---|---|---|---|
-| Collector CPU p99 per request, run A | 10 ms | p99 68.3 ms, p50 12.0 ms (345 requests) | n/a | 683 % | **Fail** (no request was stopped: 0 errors, but even the median is over the limit) |
-| Collector CPU p99 per request, run B (burst) | 10 ms | pending | n/a | pending | Pending |
+| Collector CPU p99 per request, run A | 10 ms (accepted over, see 5.1) | p99 68.3 ms, p50 12.0 ms (345 requests) | n/a | 683 % | **Over, accepted** (0 errors; decision 2026-12-17, 5.1) |
+| Collector CPU p99 per request, run B (burst) | 10 ms (accepted over, see 5.1) | pending | n/a | pending | Pending: passes if collector errors stay 0 |
 | Collector errors (A: no status >= 500; B: only `503` retryable; no non-success invocations) | 0 | A: 0 errors, 345/345 invocations `success`, all 329 client responses `200`; B: pending | n/a | n/a | A: Pass; B: Pending |
 | Worker requests/day (collector + query) | 100K | 345 + 3 = 348 | 8,352 | 8.4 % | Pass |
 | DO requests/day | 100K | 330 | 7,920 | 7.9 % | Pass |
@@ -183,6 +183,25 @@ Limits are the values currently in doc 00 section 8 (T04 confirmed DO duration 1
 | Archive alarm CPU, run B's day | same | pending | as measured | pending | Pending |
 | Data loss (`verify-archive`), A and B | equal | A: 4,264 distinct = 4,264 accepted = manifest 4,264; B: pending | n/a | n/a | A: Pass; B: Pending |
 | Live latency, 5 pings (local Miniflare) | < 2000 ms | 63, 23, 20, 15, 8 ms (Clerk-free partial run, section 2) | n/a | n/a | Pass; the Playwright pipeline spec with Clerk also passed (57, 29, 22, 20, 22 ms and 63, 21, 21, 22, 22 ms, section 2) |
+
+### 5.1 Collector CPU: stay on Free, accept going over 10 ms (2026-12-17)
+
+Run A's collector CPU (p50 12 ms, p99 68 ms) is over the Free plan's 10 ms per request, yet none of its 345 requests failed. To find where the time goes, a do-not-merge build on preview (PR #24, closed) let a request header skip steps. Median `wrangler tail` cpuTime, 15 warm 20-event batches per variant, 2026-12-18 UTC:
+
+| Request | Median | p90 |
+|---|---|---|
+| Full batch | 8 ms | 12 ms |
+| Sentry wrapper skipped | 8 | 10 |
+| AE write skipped | 7 | 9 |
+| R2 write skipped | 6 | 8 |
+| LiveDO call skipped | 6 | 11 |
+| All three writes skipped | 5 | 8 |
+| Everything after the key check skipped | 3 | 4 |
+| `/healthz` | 1 | 2 |
+
+So a warm batch is about 1 ms runtime, 2 ms body/key/rate limits, 2 ms normalise + batch key + gzip and 3 ms for the three writes; Sentry costs about nothing. No one step can be cut to get under 10 ms. The 30 to 69 ms requests (run A's p99) are first requests on a fresh isolate, which at ~5.5 batches a minute is common.
+
+**Decision:** v0 stays on Workers Free (ADR 0002) and accepts collector requests over 10 ms CPU. Cloudflare did not stop any of them, but that leeway is not documented, so the risk is that ingest starts failing with CPU-limit errors without warning. The collector CPU rows above pass while collector errors stay at 0; watch the collector's error count and `exceededCpu` outcomes (Workers Logs, Sentry). If they appear, move the collector to Workers Paid ($5/month, doc 00 section 8 item 1).
 
 ## 6. Follow-up tickets proposed
 
