@@ -123,14 +123,16 @@ jobs:
       - name: D1 migrations (preview)
         run: pnpm exec wrangler d1 migrations apply DB --remote --env preview -c apps/query/wrangler.toml
       - name: Deploy query Worker (owns LiveDO)
-        run: pnpm --filter @analytics/query run deploy:preview --outdir dist-deploy
+        run: pnpm --filter @analytics/query run deploy:preview
       - name: Deploy collector Worker
-        run: pnpm --filter @analytics/collector run deploy:preview --outdir dist-deploy
+        run: pnpm --filter @analytics/collector run deploy:preview
+      # The deploy:* scripts inject Sentry debug IDs into dist-deploy before deploying it,
+      # so the deployed bundle and the uploaded maps match by debug ID.
       - name: Upload Worker source maps to Sentry
         if: env.SENTRY_AUTH_TOKEN != ''
         run: |
           for app in query collector; do
-            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-workers --release "$GITHUB_SHA" "apps/$app/dist-deploy"
+            SENTRY_PROJECT="$SENTRY_ORG/sigwell-workers" pnpm exec sentry-cli sourcemaps upload --release "$GITHUB_SHA" "apps/$app/dist-deploy"
           done
 
       - name: Build dashboard
@@ -145,7 +147,7 @@ jobs:
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         run: |
           if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-dashboard --release "$GITHUB_SHA" apps/dashboard/dist
+            SENTRY_PROJECT="$SENTRY_ORG/sigwell-dashboard" pnpm exec sentry-cli sourcemaps upload --release "$GITHUB_SHA" apps/dashboard/dist
           fi
           find apps/dashboard/dist -name '*.map' -delete
       - name: Deploy dashboard (per-PR branch)
@@ -221,14 +223,16 @@ jobs:
       - name: D1 migrations (production)
         run: pnpm exec wrangler d1 migrations apply DB --remote --env production -c apps/query/wrangler.toml
       - name: Deploy query Worker (owns LiveDO)
-        run: pnpm --filter @analytics/query run deploy:production --outdir dist-deploy
+        run: pnpm --filter @analytics/query run deploy:production
       - name: Deploy collector Worker
-        run: pnpm --filter @analytics/collector run deploy:production --outdir dist-deploy
+        run: pnpm --filter @analytics/collector run deploy:production
+      # The deploy:* scripts inject Sentry debug IDs into dist-deploy before deploying it,
+      # so the deployed bundle and the uploaded maps match by debug ID.
       - name: Upload Worker source maps to Sentry
         if: env.SENTRY_AUTH_TOKEN != ''
         run: |
           for app in query collector; do
-            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-workers --release "$GITHUB_SHA" "apps/$app/dist-deploy"
+            SENTRY_PROJECT="$SENTRY_ORG/sigwell-workers" pnpm exec sentry-cli sourcemaps upload --release "$GITHUB_SHA" "apps/$app/dist-deploy"
           done
 
       - name: Build dashboard
@@ -243,7 +247,7 @@ jobs:
         if: hashFiles('apps/dashboard/vite.config.ts') != ''
         run: |
           if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-            pnpm exec sentry-cli sourcemaps upload --org "$SENTRY_ORG" --project pulse-dashboard --release "$GITHUB_SHA" apps/dashboard/dist
+            SENTRY_PROJECT="$SENTRY_ORG/sigwell-dashboard" pnpm exec sentry-cli sourcemaps upload --release "$GITHUB_SHA" apps/dashboard/dist
           fi
           find apps/dashboard/dist -name '*.map' -delete
       - name: Deploy dashboard

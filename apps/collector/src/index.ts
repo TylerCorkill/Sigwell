@@ -1,6 +1,6 @@
 // Collector Worker: POST /v1/batch (T09). /v1/import comes with T48.
 import * as Sentry from '@sentry/cloudflare'
-import { sentryDebugAllowed, sentryOptions } from '@analytics/obs'
+import { createLogger, sentryDebugAllowed, sentryOptions } from '@analytics/obs'
 import { Router, cors, jsonError, json } from '@analytics/http'
 import { createPipeline, DEFAULT_SINKS, type RunPipeline } from './pipeline'
 import type { EventSink } from './sinks/types'
@@ -11,6 +11,25 @@ export function createApp(
 ) {
   const runPipeline = deps.runPipeline ?? createPipeline(deps.sinks ?? DEFAULT_SINKS)
   const app = new Router<Env>({ onError: (err) => void Sentry.captureException(err) })
+  // T08: one structured line per request (same shape as the query Worker's). /v1/batch writes its
+  // own fuller line (batchKey, counts) in routes/batch.ts, so it is skipped here.
+  app.use(async (ctx, next) => {
+    const started = Date.now()
+    const res = await next()
+    if (ctx.url.pathname !== '/v1/batch') {
+      createLogger({
+        service: 'collector',
+        env: ctx.env.ENVIRONMENT,
+        requestId: ctx.requestId,
+      }).info('request', {
+        route: ctx.url.pathname,
+        method: ctx.request.method,
+        status: res.status,
+        durationMs: Date.now() - started,
+      })
+    }
+    return res
+  })
   app.use(cors()) // wraps everything, incl. 404/405; answers preflights
   app.get('/__debug/sentry', (ctx) => {
     if (!sentryDebugAllowed(ctx.request, ctx.env)) {

@@ -419,10 +419,10 @@ Preview uses the **development** Clerk keys. `CLERK_WEBHOOK_SECRET` comes in A8;
 
 Errors are only collected if a DSN is set; everything works without one.
 
-1. At sentry.io (free Developer plan) create two projects: `pulse-workers` (platform *Cloudflare Workers*) and `pulse-dashboard` (platform *React*).
+1. At sentry.io (free Developer plan) create two projects: `sigwell-workers` (platform *Cloudflare Workers*) and `sigwell-dashboard` (platform *React*).
 2. In each, under **Security & Privacy**: turn on Data Scrubber, default scrubbers and "Prevent storing of IP addresses". Turn on Spike Protection.
-3. Copy both DSNs. Create an organization token `pulse-ci` (scope `org:ci`) for source-map uploads.
-4. Put the `pulse-workers` DSN into both Workers for preview (and production later):
+3. Copy both DSNs. Create an organization token `sigwell-ci` (scope `org:ci`) for source-map uploads.
+4. Put the `sigwell-workers` DSN into both Workers for preview (and production later):
 
    ```bash
    pnpm exec wrangler secret put SENTRY_DSN --env preview -c apps/query/wrangler.toml
@@ -450,7 +450,7 @@ gh variable set PREVIEW_VITE_CLERK_PUBLISHABLE_KEY --body pk_test_…
 gh variable set PREVIEW_ACCESS_ENABLED --body false
 ```
 
-Optional, with Sentry: `PREVIEW_VITE_SENTRY_DSN` and `PROD_VITE_SENTRY_DSN` (variables, the `pulse-dashboard` DSN), `SENTRY_ORG` (variable, org slug) and `SENTRY_AUTH_TOKEN` (secret, the `pulse-ci` token).
+Optional, with Sentry: `PREVIEW_VITE_SENTRY_DSN` and `PROD_VITE_SENTRY_DSN` (variables, the `sigwell-dashboard` DSN), `SENTRY_ORG` (variable, org slug) and `SENTRY_AUTH_TOKEN` (secret, the `sigwell-ci` token).
 
 **Last**, turn the deploy jobs on. They stay skipped until this variable exists:
 

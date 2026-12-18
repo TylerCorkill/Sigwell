@@ -194,8 +194,8 @@ describe('ingest', () => {
     )
     const names = async (t: string) =>
       (await rows(stub, `SELECT event FROM ${t} ORDER BY event`)).map((r) => r.event)
-    expect(await names('live_10s')).toEqual(['a'])
-    expect(await names('rollup_5m')).toEqual(['a', 'b'])
+    expect(await names('live_10s')).toEqual(['']) // one total row per bucket, from 'a' only
+    expect(await names('rollup_5m')).toEqual([]) // not written since T04
     expect(await names('rollup_day')).toEqual(['a', 'b', 'c'])
     const d = await dump(stub)
     expect(d.seconds).toEqual([[1796742185, [['a', 1]]]])
@@ -205,7 +205,6 @@ describe('ingest', () => {
     const stub = newStub()
     await stub.ingest(keyOf(1), await gzip('x'), summary([ev({ ts: 1796742187999 })]))
     expect(await rows(stub, `SELECT bucket FROM live_10s`)).toEqual([{ bucket: 1796742180 }])
-    expect(await rows(stub, `SELECT bucket FROM rollup_5m`)).toEqual([{ bucket: 1796742000 }])
     expect(await rows(stub, `SELECT day FROM rollup_day`)).toEqual([{ day: '2026-12-08' }])
     expect((await dump(stub)).seconds).toEqual([[1796742187, [['$page', 1]]]])
   })
@@ -213,8 +212,8 @@ describe('ingest', () => {
   it('clamps future timestamps and logs live_ts_clamped', async () => {
     const stub = newStub()
     await stub.ingest(keyOf(1), await gzip('x'), summary([ev({ ts: RECEIVED + 2 * 3_600_000 })]))
-    expect(await rows(stub, `SELECT bucket FROM rollup_5m`)).toEqual([
-      { bucket: Math.floor((RECEIVED + 3_600_000) / 300_000) * 300 },
+    expect(await rows(stub, `SELECT bucket FROM live_10s`)).toEqual([
+      { bucket: Math.floor((RECEIVED + 3_600_000) / 10_000) * 10 },
     ])
     expect(logs(logSpy)).toContainEqual({ msg: 'live_ts_clamped', projectId: PROJECT, count: 1 })
   })
@@ -222,24 +221,27 @@ describe('ingest', () => {
   it('weights add up', async () => {
     const stub = newStub()
     await stub.ingest(keyOf(1), await gzip('x'), summary([ev({ weight: 10 })]))
-    for (const t of ['live_10s', 'rollup_5m', 'rollup_day']) {
+    for (const t of ['live_10s', 'rollup_day']) {
       expect(await rows(stub, `SELECT count FROM ${t}`)).toEqual([{ count: 10 }])
     }
     expect((await dump(stub)).seconds).toEqual([[1796742185, [['$page', 10]]]])
   })
 
-  it('aggregates 20 events / 4 names into 1 + 4 + 4 + 4 rows and logs rowsWritten', async () => {
+  it('aggregates 20 events / 4 names into 1 + 1 + 4 rows and logs rowsWritten', async () => {
     const stub = newStub()
     const events = Array.from({ length: 20 }, (_, i) => ev({ event: `e${i % 4}` }))
     await stub.ingest(keyOf(1), await gzip('x'), summary(events))
     expect(await rows(stub, `SELECT count(*) AS c FROM batches`)).toEqual([{ c: 1 }])
-    for (const t of ['live_10s', 'rollup_5m', 'rollup_day']) {
-      expect(await rows(stub, `SELECT count(*) AS c FROM ${t}`)).toEqual([{ c: 4 }])
-    }
+    // T04 (rows written): live_10s keeps one total per 10 s bucket, rollup_5m is not written.
+    expect(await rows(stub, `SELECT event, count FROM live_10s`)).toEqual([
+      { event: '', count: 20 },
+    ])
+    expect(await rows(stub, `SELECT count(*) AS c FROM rollup_5m`)).toEqual([{ c: 0 }])
+    expect(await rows(stub, `SELECT count(*) AS c FROM rollup_day`)).toEqual([{ c: 4 }])
     const line = logs(logSpy).find((l) => l.msg === 'live_ingest')!
     expect(line).toMatchObject({ projectId: PROJECT, batchKey: keyOf(1), isNew: true, events: 20 })
-    // meta project_id + batches + 12 aggregate rows
-    expect(line.rowsWritten).toBeGreaterThanOrEqual(14)
+    // meta project_id + batches + 5 aggregate rows
+    expect(line.rowsWritten).toBeGreaterThanOrEqual(7)
     expect(typeof line.dbBytes).toBe('number')
     expect(typeof line.ms).toBe('number')
   })
@@ -336,7 +338,7 @@ describe('ingest', () => {
 })
 
 describe('prune', () => {
-  it('ingest 16 min later drops old live_10s and 31 d old rollup_5m, keeps rollup_day', async () => {
+  it('ingest 16 min later drops old live_10s, keeps rollup_day', async () => {
     const stub = newStub()
     await stub.ingest(keyOf(1), await gzip('x'), summary([ev({ ts: RECEIVED - 5000 })]))
     await stub.ingest(
@@ -351,7 +353,6 @@ describe('prune', () => {
       summary([], { receivedAt: RECEIVED + 16 * 60_000 }),
     )
     expect(await rows(stub, `SELECT * FROM live_10s`)).toEqual([])
-    expect(await rows(stub, `SELECT count(*) AS c FROM rollup_5m`)).toEqual([{ c: 2 }])
     expect(await rows(stub, `SELECT count(*) AS c FROM rollup_day`)).toEqual([{ c: 2 }])
     vi.setSystemTime(RECEIVED + 2 * 86_400_000 + 120_000)
     await stub.ingest(
@@ -359,7 +360,6 @@ describe('prune', () => {
       await gzip('x'),
       summary([], { receivedAt: Date.now(), day: '2026-12-10' }),
     )
-    expect(await rows(stub, `SELECT event FROM rollup_5m`)).toEqual([{ event: '$page' }])
     expect(await rows(stub, `SELECT count(*) AS c FROM rollup_day`)).toEqual([{ c: 2 }])
   })
 
