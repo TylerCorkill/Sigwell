@@ -9,7 +9,7 @@ There are two paths:
 
 Appendix A has the same steps done by hand, if a script fails or you want to see what it does.
 
-**Never commit** `.dev.vars`, `.env`, `.env.local`, `.env.e2e.local`, `scripts/load/.env`, `.pulse-setup.json` or any key, token or PEM. They are all git-ignored; keep it that way.
+**Never commit** `.dev.vars`, `.env`, `.env.local`, `.env.e2e.local`, `scripts/load/.env`, `.sigwell-setup.json` (or the older `.pulse-setup.json`) or any key, token or PEM. They are all git-ignored; keep it that way.
 
 ---
 
@@ -76,7 +76,7 @@ Both work on preview.
 
 ## Owner, one time
 
-Each script below is a step. Do them in order; each one tells you what to do next. The non-secret answers (domain, account id, D1 ids) are saved in `.pulse-setup.json` (git-ignored) so later scripts don't ask again. Secrets are typed into a hidden prompt and passed straight to `wrangler` or `gh` on stdin. They are never written to disk, except `scripts/load/.env` in step 7, which the load scripts read.
+Each script below is a step. Do them in order; each one tells you what to do next. The non-secret answers (domain, account id, D1 ids) are saved in `.sigwell-setup.json` (git-ignored; an older `.pulse-setup.json` is still read) so later scripts don't ask again. Secrets are typed into a hidden prompt and passed straight to `wrangler` or `gh` on stdin. They are never written to disk, except `scripts/load/.env` in step 7, which the load scripts read.
 
 Add `--dry-run` to `infra:cloudflare`, `infra:secrets`, `infra:github` or `infra:preview-seed` to print what they would do without changing anything.
 

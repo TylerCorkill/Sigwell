@@ -68,7 +68,7 @@ ok(`account ${accountId}`)
 const domain = flags.domain || settings.domain || (await prompt('Your domain (e.g. pulse.dev)'))
 if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain ?? '')) fail(`"${domain}" is not a domain.`)
 saveSettings({ accountId, domain })
-ok(`domain ${domain}, saved to .pulse-setup.json`)
+ok(`domain ${domain}, saved to .sigwell-setup.json`)
 
 step('2/5 Buckets, databases, lifecycle rules, Pages project (scripts/cf-bootstrap.sh)')
 run('bash', ['scripts/cf-bootstrap.sh'], { env: { CLOUDFLARE_ACCOUNT_ID: accountId } })

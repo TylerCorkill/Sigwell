@@ -59,7 +59,7 @@ Choices within the decision:
   - The JWT key and user ids are derived from it, never copied by hand.
 - **Owner secrets are prompted for each time** with hidden input and passed on stdin to `wrangler secret bulk` and `gh secret set`. They are never written to disk or printed.
   - The one exception is `scripts/load/.env`, which the existing load scripts read.
-  - Non-secret answers (domain, account id, D1 ids) go in a git-ignored `.pulse-setup.json`.
+  - Non-secret answers (domain, account id, D1 ids) go in a git-ignored `.sigwell-setup.json` (an older `.pulse-setup.json` is still read).
 - **Node built-ins only, plain `.mjs`**, so `pnpm onboard` can run before `pnpm install`. The pure helpers in `scripts/setup/lib.mjs` (env-file editing, PEM and JWK conversion, wrangler.toml patching) are unit-tested in `lib.test.mjs` against the real configs.
 - **Safety defaults:**
   - `infra:*` scripts take `--dry-run`.
