@@ -114,7 +114,7 @@ Run these from the repo root: `pnpm --filter` runs the script inside `scripts/`,
 
 Paste each run's results summary, `cf-metrics`, `alarm-cpu` and `verify-archive` output into section 4, then fill the section 5 table. Per-day numbers come from run A only (1 h x 24); run B is for CPU p99 under burst and the error checks. A row passes when the extrapolated value is under its limit; for collector CPU p99 the limit is the Free 10 ms per request.
 
-## 4. Load results (run A / run B): pending
+## 4. Load results (run A done; run B pending)
 
 Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archive` output for each run go here (section 3.5).
 
@@ -149,7 +149,20 @@ Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archiv
     "acceptedNew": 4264, "unackedEvents": 0, "pass": true, "interrupted": false }
   ```
 
-  Still to do for this run: `cf-metrics` for the window above (3.2 step 4, with `--ae-new-events 4264`).
+  **Cloudflare metrics** (`cf-metrics --from 2026-12-11T17:37:14Z --to 2026-12-11T18:37:14Z --ae-new-events 4264`, run 2026-12-18 with a new Account Analytics: Read token; the first token in `.env` was invalid):
+
+  ```json
+  { "collector": { "requests": 345, "errors": 0, "byStatus": { "success": 345 }, "cpuTimeP50Ms": 11.99, "cpuTimeP99Ms": 68.332 },
+    "query": { "requests": 3, "errors": 0, "cpuTimeP50Ms": 8.577, "cpuTimeP99Ms": 17.959 },
+    "durableObjectInvocations": { "requests": 330, "errors": 0, "wallTimeP99Us": 294168 },
+    "durableObjectPeriodic": { "namespaceFilter": "", "activeTimeMicros": 55412712, "gbSeconds": 6.926589,
+      "cpuTimeMicros": 1000363, "sqliteRowsRead": 5560, "sqliteRowsWritten": 7312 },
+    "durableObjectStorage": { "maxStoredBytes": 0 },
+    "r2": { "classA": 329, "classB": 12, "byAction": { "HeadBucket": 12, "PutObject": 329 } },
+    "analyticsEngine": { "newEventsFromLoadResults": 4264, "points": 4267 } }
+  ```
+
+  Notes: the collector saw 345 requests against the 329 the script sent; the other 16 are health checks and other traffic in the window. The DO numbers are not filtered by namespace (`CF_DO_NAMESPACE_ID` empty), so they cover every Durable Object in the account for that hour; nothing else was under load then. `maxStoredBytes: 0` looks like a query that returned no rows, not a real size; DO storage is not in the budget table.
 
 ## 5. Measured vs budget
 
@@ -157,14 +170,15 @@ Limits are the values currently in doc 00 section 8 (T04 confirmed DO duration 1
 
 | Resource | Doc 00 section 8 limit | Measured in 1 h | Extrapolated to 24 h at 3M/mo | % of limit | Pass? |
 |---|---|---|---|---|---|
-| Collector CPU p99 per request, run A | 10 ms | pending | n/a | pending | Pending |
+| Collector CPU p99 per request, run A | 10 ms | p99 68.3 ms, p50 12.0 ms (345 requests) | n/a | 683 % | **Fail** (no request was stopped: 0 errors, but even the median is over the limit) |
 | Collector CPU p99 per request, run B (burst) | 10 ms | pending | n/a | pending | Pending |
-| Collector errors (A: no status >= 500; B: only `503` retryable; no non-success invocations) | 0 | pending | n/a | n/a | Pending |
-| Worker requests/day (collector + query) | 100K | pending | pending | pending | Pending |
-| DO requests/day | 100K | pending | pending | pending | Pending |
-| DO duration/day | 13K GB-s | pending | pending | pending | Pending |
-| DO SQLite rows written/day (run window x 24 + archive run) | 100K | pending | pending | pending | Pending |
-| AE data points (written = new accepted events, +-1 %) | 100K/day (ceiling, not pass/fail) | pending | pending | pending | Pending |
+| Collector errors (A: no status >= 500; B: only `503` retryable; no non-success invocations) | 0 | A: 0 errors, 345/345 invocations `success`, all 329 client responses `200`; B: pending | n/a | n/a | A: Pass; B: Pending |
+| Worker requests/day (collector + query) | 100K | 345 + 3 = 348 | 8,352 | 8.4 % | Pass |
+| DO requests/day | 100K | 330 | 7,920 | 7.9 % | Pass |
+| DO duration/day | 13K GB-s | 6.93 GB-s (55.4 s active) | 166 GB-s | 1.3 % | Pass |
+| DO SQLite rows written/day (run window x 24 + archive run) | 100K | 7,312 (about 22 per batch, 1.7 per event) + 708 for the archive run | 175,488 + 708 = 176,196 | 176 % | **Fail** (doc 00 section 8 estimated about 35K/day at 3M/month) |
+| AE data points (written = new accepted events, +-1 %) | 100K/day (ceiling, not pass/fail) | 4,267 points for 4,264 new events (+0.07 %) | 102,408 | 102 % | Pass (written = new events within 1 %); at the 3M/month design rate AE is at its ceiling, as doc 00 section 8 predicts |
+| R2 Class A per month (not in doc 00's row set; added) | 1M/month | 329 `PutObject` | 236,880 (x 24 x 30) | 23.7 % | Pass |
 | Archive alarm CPU, run A's day | DO CPU per invocation (doc 00 section 8; 30 s per request/alarm, no lower Free value found) | 476 ms, 1 invocation (`tail`); 708 SQLite rows written, 4,264 rows, 233 KB Parquet | as measured | 1.6 % | Pass |
 | Archive alarm CPU, run B's day | same | pending | as measured | pending | Pending |
 | Data loss (`verify-archive`), A and B | equal | A: 4,264 distinct = 4,264 accepted = manifest 4,264; B: pending | n/a | n/a | A: Pass; B: Pending |
