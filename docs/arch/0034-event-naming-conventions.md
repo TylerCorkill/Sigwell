@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Event names are snake_case object_action in the past tense, names starting with $ are reserved for platform events, and display names and renames live in the D1 tracking plan, applied at query time."
 status: accepted
 date: 2026-12-08

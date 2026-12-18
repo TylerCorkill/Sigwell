@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulse v0 Simulator</title>
+<title>Sigwell v0 Simulator</title>
 <meta name="claude:search" content="An interactive simulator of a small product-analytics pipeline on Cloudflare's free plan: a web SDK batches events, a collector Worker writes each batch to R2 and a Durable Object before acknowledging, then Analytics Engine, a live WebSocket push and a daily archive feed a dashboard. You fire events, change traffic, and break pieces (offline device, storage outage, lost acks, a revoked key) to watch retries, deduplication and free-tier budgets react. It looks like a pipeline diagram above three panels: client, Cloudflare storage and dashboard.">
 <style>
 /* VOICE work: an engineering mock a team pokes at before building
    IDEA a pipeline readout, each station counting what passed through it
    PICTURE the Cloudflare route diagram with batches travelling it, red where a fault stops them
-   COLOUR white surfaces, Cloudflare orange as the zone field, Pulse blue for data, green/red status
-   TYPE system UI stack, matching the Pulse dashboard prototype
+   COLOUR white surfaces, Cloudflare orange as the zone field, Sigwell blue for data, green/red status
+   TYPE system UI stack, matching the Sigwell dashboard prototype
    LAYOUT title and four figures, diagram full width, three panels (client, Cloudflare, dashboard), budget band; one column on phones */
 :root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121314);--sf:light-dark(#ffffff,#1c1d1f);--ink:light-dark(#191919,#ececea);--ink2:light-dark(#5e5e5e,#a6a6a2);--line:light-dark(rgba(0,0,0,.11),rgba(255,255,255,.13));--blue:light-dark(#257de0,#5ea2f0);--wash:light-dark(#eef4fc,#1a2838);--or:#f48120;--zone:light-dark(#fff3e8,#2a1e14);--good:light-dark(#0b8a22,#3fcf5b);--bad:light-dark(#d23a3a,#ff6b6b);--warn:light-dark(#b87800,#f2b33d);--grey:light-dark(#9c9c9c,#77776f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -107,7 +107,7 @@ pre{overflow-x:auto;background:light-dark(#f4f4f2,#151617);border-radius:8px;pad
 <div class="band"><div class="wrap">
   <div class="top">
     <div>
-      <h1>Pulse v0: one durable write, three reads</h1>
+      <h1>Sigwell v0: one durable write, three reads</h1>
       <p class="lede">A working mock of the MVP in <code>docs/00-build-plan-cloudflare.md</code>. Each SDK batch goes to R2 and the Live Durable Object before the client gets its <code>200</code>. It is then read three ways: live push, Analytics Engine trends, and DuckDB over the daily archive. Break things below and watch nothing get lost.</p>
     </div>
     <div class="kpis">

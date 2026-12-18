@@ -1,10 +1,10 @@
 [package]
-name = "pulse-charts"
+name = "sigwell-charts"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.85"
 publish = false
-description = "Pulse chart renderer: WebGPU / WebGL2 backends, scales and ticks (T23)"
+description = "Sigwell chart renderer: WebGPU / WebGL2 backends, scales and ticks (T23)"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

@@ -1,6 +1,6 @@
 # @analytics/dashboard
 
-The Pulse dashboard: Vite + React 19 + TypeScript, TanStack Router (code-based) + Query, Tailwind v4 + React Aria Components, Clerk for sign-in. Deployed to Cloudflare Pages project `pulse-dashboard`, on the same hostname as the Query Worker's `/api/*`.
+The Sigwell dashboard: Vite + React 19 + TypeScript, TanStack Router (code-based) + Query, Tailwind v4 + React Aria Components, Clerk for sign-in. Deployed to Cloudflare Pages project `pulse-dashboard`, on the same hostname as the Query Worker's `/api/*`.
 
 ## Run locally
 
@@ -50,7 +50,7 @@ Shared search params live in `src/search.ts` (`range`: `today | 7d | 30d | 90d`,
 
 ## Layout
 
-- `src/api/`: `endpoints.ts` (the only file that knows URLs), `http.ts` (`ApiError`, Bearer token, 401 handling), `client.ts` (`createApi`, `useApi`), `hooks.ts` (`useProjects`, `useProject`, `useInsights`, `useEventNames`), `types.ts` (`PulseApi`).
+- `src/api/`: `endpoints.ts` (the only file that knows URLs), `http.ts` (`ApiError`, Bearer token, 401 handling), `client.ts` (`createApi`, `useApi`), `hooks.ts` (`useProjects`, `useProject`, `useInsights`, `useEventNames`), `types.ts` (`SigwellApi`).
 - `src/live/`: `LiveClient` (one reference-counted WebSocket per project, reconnect/backoff/rotation), `LiveProvider` + `useLiveStatus()` / `useLiveFrames(channels, onFrame)`, and `liveBuckets.ts` (server clock, `Buckets10s`, `PerSecond`, `useNow`; shared by Overview and Live).
 - `src/pages/overview/`: the Overview parts (T28). `useLiveRate.ts` holds the live numbers in a plain `LiveRateModel` (unit-tested with a fake clock); `periods.ts` the period split / delta maths; `AeTiles`, `TopEventsCard`, `CountryCard` run queries A, B, C, D (at most 4 per load). Test ids for T32: `live-tile` (`data-state`), `live-counter-value`, `trend-tile` (`data-today-total`).
 - `src/ui/ChartPanel.tsx`: the only wrapper around `@analytics/charts` (`ChartCard`); lazy, so the charts package and WASM glue load only on pages with a chart (tests of other pages never import it). `ChartPanelImpl.tsx` maps the props onto `ChartCard` and calls `wireChartsPanics()` on mount. T30 reuses it.

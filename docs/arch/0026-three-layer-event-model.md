@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Events exist as wire, stored and derived shapes, each versioned separately; a stored row keeps the client event verbatim plus an immutable ingest block and a recomputable, versioned enriched block."
 status: accepted
 date: 2026-12-08

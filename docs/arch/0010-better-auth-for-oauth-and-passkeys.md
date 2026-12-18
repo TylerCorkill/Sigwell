@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Superseded by 0011: sign-in was first designed with the Better Auth library inside the query Worker, giving GitHub/Google OAuth and passkeys at $0 with users and sessions in D1."
 status: superseded
 date: 2026-12-08

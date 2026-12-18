@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Each project gets one SQLite-backed Durable Object that dedupes batches, keeps live windows and rollups, pushes to dashboards over hibernating WebSockets only from ingest(), and writes the daily archive, with a 500 MB size guard."
 status: accepted
 date: 2026-12-08

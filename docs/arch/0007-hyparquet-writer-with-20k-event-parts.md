@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The archive alarm encodes Parquet with pure-JS hyparquet-writer 0.18.6 and node:zlib zstd, splitting a day into events-NNN.parquet parts of at most 20,000 events to stay within the Durable Object's 128 MB memory."
 status: accepted
 date: 2026-12-08

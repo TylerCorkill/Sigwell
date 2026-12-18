@@ -2,7 +2,7 @@ export function Spinner({ size = 24, label = 'Loading' }: { size?: 16 | 24 | 32;
   return (
     <span role="status" className="inline-flex">
       <svg
-        className="pulse-spinner"
+        className="sigwell-spinner"
         width={size}
         height={size}
         viewBox="0 0 24 24"

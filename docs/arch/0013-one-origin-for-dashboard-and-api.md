@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The dashboard and /api/* share app.example.com so the session cookie is first-party with no CORS, the collector lives on ingest.example.com and never sees the cookie, and Cloudflare Access guards only previews."
 status: accepted
 date: 2026-12-08

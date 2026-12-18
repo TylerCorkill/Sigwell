@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The repo is a pnpm + Turborepo monorepo (apps/, packages/, infra/), with Turborepo also running the wasm-pack build for the chart renderer."
 status: accepted
 date: 2026-12-08

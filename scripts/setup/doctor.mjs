@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm onboard:check: read-only health check of a local Pulse setup. Changes nothing.
+// pnpm onboard:check: read-only health check of a local Sigwell setup. Changes nothing.
 // Prints each problem with the command that fixes it. Exit code 1 if anything failed.
 import { existsSync } from 'node:fs'
 import {

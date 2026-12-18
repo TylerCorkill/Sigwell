@@ -201,14 +201,14 @@ test('add member error: user_not_found shows the server message', async ({ page 
     failMemberAdd: [
       404,
       'user_not_found',
-      'no Pulse user with that email; ask them to sign in once, then add them',
+      'no Sigwell user with that email; ask them to sign in once, then add them',
     ],
   })
   await signIn(page)
   await page.goto('/p/prj_a/settings')
   await page.getByLabel('Add a member by email').fill('ghost@example.com')
   await page.getByRole('button', { name: 'Add as viewer' }).click()
-  await expect(page.getByText(/no Pulse user with that email/)).toBeVisible()
+  await expect(page.getByText(/no Sigwell user with that email/)).toBeVisible()
 })
 
 test('viewer: read-only, copy still works', async ({ context, page }) => {

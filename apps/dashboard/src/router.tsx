@@ -7,7 +7,7 @@ import {
   stripSearchParams,
 } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
-import type { PulseApi, ProjectSummary } from './api/types'
+import type { SigwellApi, ProjectSummary } from './api/types'
 import { queryKeys } from './api/hooks'
 import { validateGlobalSearch } from './search'
 import { validateInsightsSearch } from './pages/insights/search'
@@ -31,7 +31,7 @@ export interface RouterAuth {
 export interface RouterContext {
   auth: RouterAuth
   queryClient: QueryClient
-  api: PulseApi
+  api: SigwellApi
 }
 
 export const LAST_PROJECT_KEY = 'pulse.lastProject'

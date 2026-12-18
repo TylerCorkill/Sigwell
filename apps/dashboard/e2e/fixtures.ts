@@ -23,7 +23,7 @@ const json = (status: number, body: unknown) => ({
   body: JSON.stringify(body),
 })
 
-/** Stubs every /api/** request with the PulseApi shapes (no Query Worker needed). */
+/** Stubs every /api/** request with the SigwellApi shapes (no Query Worker needed). */
 export async function stubApi(page: Page, opts: { projects?: typeof PROJECTS } = {}) {
   const projects = opts.projects ?? PROJECTS
   await page.route('**/api/**', async (route) => {

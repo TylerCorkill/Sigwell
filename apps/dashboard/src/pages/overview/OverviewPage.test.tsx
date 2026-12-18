@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../App'
 import { ApiProvider } from '../../api/client'
 import { ApiError } from '../../api/http'
-import type { ProjectSummary, PulseApi } from '../../api/types'
+import type { ProjectSummary, SigwellApi } from '../../api/types'
 import { router, type RouterAuth } from '../../router'
 import { __resetColorsForTests } from '../../theme'
 import { floorBucket } from './periods'
@@ -157,7 +157,7 @@ function makeApi(fx: Fx) {
     if (fx.names instanceof Error) throw fx.names
     return fx.names
   })
-  const api: PulseApi = {
+  const api: SigwellApi = {
     listProjects: async () => [project],
     createProject: async () => project,
     getProject: async () => project,

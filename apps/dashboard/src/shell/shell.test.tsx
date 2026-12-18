@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../App'
 import { ApiProvider } from '../api/client'
 import { ApiError } from '../api/http'
-import type { ProjectSummary, PulseApi } from '../api/types'
+import type { ProjectSummary, SigwellApi } from '../api/types'
 import { router, type RouterAuth } from '../router'
 
 // Clerk is mocked: tests never reach the Clerk network.
@@ -24,7 +24,7 @@ const projects: ProjectSummary[] = [
   { id: 'prj_b', name: 'Beta', role: 'viewer', createdAt: '2026-12-02T00:00:00Z' },
 ]
 
-const api: PulseApi = {
+const api: SigwellApi = {
   listProjects: async () => projects,
   createProject: async (name) => ({ ...projects[0]!, name }),
   getProject: async (id) => {

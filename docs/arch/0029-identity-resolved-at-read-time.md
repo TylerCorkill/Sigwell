@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Stored rows keep anonymousId and userId as sent, identify/alias calls are stored as rows, and anonymous-to-known merges are computed at query time in DuckDB, never written into history."
 status: accepted
 date: 2026-12-08

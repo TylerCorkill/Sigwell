@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "v0 runs entirely on Cloudflare's free plan (Workers, R2, Durable Objects, Analytics Engine, D1, Pages) with a ~3M events/month ceiling, and doc 02's Kafka/ClickHouse design stays the scale-out target."
 status: accepted
 date: 2026-12-08

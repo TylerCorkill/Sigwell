@@ -34,7 +34,7 @@ const want = (name) => !only || only.includes(name)
 const prod = env === 'production'
 const { accountId } = loadSettings()
 
-console.log(bold(`Pulse Worker secrets: ${env}${isDryRun() ? ' (dry run)' : ''}`))
+console.log(bold(`Sigwell Worker secrets: ${env}${isDryRun() ? ' (dry run)' : ''}`))
 if (!only) {
   checklist(
     'Have these ready (Cloudflare → My Profile → API Tokens → Create Token → Custom token):',

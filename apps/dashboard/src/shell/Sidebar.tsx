@@ -87,7 +87,7 @@ export function Sidebar({ projectId, onNavigate }: { projectId: string; onNaviga
     <aside className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col border-r border-line bg-surface px-3 py-[18px]">
       <div className="mb-4 flex items-center gap-2 px-1">
         <Logo />
-        <span className="font-display text-[19px] font-bold">Pulse</span>
+        <span className="font-display text-[19px] font-bold">Sigwell</span>
       </div>
       <ProjectSwitcher projectId={projectId} onNavigate={onNavigate} />
       <nav aria-label="Main" className="mt-4 flex flex-1 flex-col gap-4 overflow-y-auto">

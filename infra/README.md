@@ -1,10 +1,10 @@
 # infra
 
-Cloudflare resources, wrangler config and runbook for Pulse (T03). D1 migrations live in `migrations/` (T07 adds the SQL).
+Cloudflare resources, wrangler config and runbook for Sigwell (T03). D1 migrations live in `migrations/` (T07 adds the SQL).
 
 ## Status: provisioned (2026-12-10)
 
-Pulse runs on the owner's Free-plan Cloudflare account on `zeep.ooo`. `pnpm infra:cloudflare` (`scripts/setup/cloudflare.mjs`, which runs `scripts/cf-bootstrap.sh`) created the buckets, D1 databases and Pages project and filled the real ids into both `wrangler.toml` files. Every route is enabled, and both environments are deployed by CI (T02).
+Sigwell runs on the owner's Free-plan Cloudflare account on `zeep.ooo`. `pnpm infra:cloudflare` (`scripts/setup/cloudflare.mjs`, which runs `scripts/cf-bootstrap.sh`) created the buckets, D1 databases and Pages project and filled the real ids into both `wrangler.toml` files. Every route is enabled, and both environments are deployed by CI (T02).
 
 Checked on 2026-12-10:
 

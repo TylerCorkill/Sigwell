@@ -23,7 +23,7 @@ import {
   writeEnvFile,
 } from './lib.mjs'
 
-console.log(bold('Pulse end-to-end test setup'))
+console.log(bold('Sigwell end-to-end test setup'))
 
 step('1/4 Clerk keys')
 const pk = devPublishableKey()

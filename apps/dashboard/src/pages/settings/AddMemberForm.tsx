@@ -73,7 +73,7 @@ export function AddMemberForm({ projectId }: { projectId: string }) {
         <FieldError className="text-[13px] text-bad">{fieldError}</FieldError>
       </TextField>
       <p className="m-0 text-xs text-muted">
-        They must have signed in to Pulse once. Members are added as viewers.
+        They must have signed in to Sigwell once. Members are added as viewers.
       </p>
       {done ? (
         <p role="status" className="m-0 text-xs text-good">

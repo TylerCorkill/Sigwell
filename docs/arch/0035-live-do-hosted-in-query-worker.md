@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The LiveDO class is defined and migrated in the query Worker (pulse-query), and the collector reaches it through a cross-script Durable Object binding (script_name)."
 status: accepted
 date: 2026-12-09

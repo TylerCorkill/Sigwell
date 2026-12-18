@@ -5,7 +5,7 @@ import { RouterProvider, defaultParseSearch } from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../App'
 import { ApiProvider } from '../../api/client'
-import type { ProjectSummary, PulseApi } from '../../api/types'
+import type { ProjectSummary, SigwellApi } from '../../api/types'
 import { router, type RouterAuth } from '../../router'
 import { validateLiveSearch } from './format'
 
@@ -44,7 +44,7 @@ const project: ProjectSummary = {
   role: 'owner',
   createdAt: '2026-12-01T00:00:00Z',
 }
-const api: PulseApi = {
+const api: SigwellApi = {
   listProjects: async () => [project],
   createProject: async () => project,
   getProject: async () => project,

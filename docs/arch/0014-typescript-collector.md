@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The collector Worker is written in TypeScript; Go was considered and dropped because it would need experimental TinyGo/WASM bindings or paid Containers."
 status: accepted
 date: 2026-12-08

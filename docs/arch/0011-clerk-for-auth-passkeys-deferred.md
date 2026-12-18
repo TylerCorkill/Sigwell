@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Dashboard sign-in uses hosted Clerk on the free Hobby plan with GitHub and Google OAuth and networkless JWT checks in the Worker; passkeys wait for Clerk Pro (~$25/month)."
 status: accepted
 date: 2026-12-08

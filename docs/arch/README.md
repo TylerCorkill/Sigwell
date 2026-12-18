@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Each ADR is also kept in the brain vault at `Projects/pulse/decisions/`, with the same filename and content. Write and change ADRs with the `adr` skill (`/adr <topic>`).
+Each ADR is also kept in the brain vault at `Projects/sigwell/decisions/`, with the same filename and content. Write and change ADRs with the `adr` skill (`/adr <topic>`).
 
 | ADR | Status | Date | Decision |
 |---|---|---|---|

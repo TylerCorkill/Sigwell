@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The dashboard is a React + Vite single-page app served as static files from Cloudflare Pages, using no Worker CPU per page view."
 status: accepted
 date: 2026-12-08

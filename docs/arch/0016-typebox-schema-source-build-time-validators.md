@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Event schemas are written once in TypeBox in packages/spec, which emits the published JSON Schemas (CI checks they are current) and validators generated at build time, because Workers block eval."
 status: accepted
 date: 2026-12-08

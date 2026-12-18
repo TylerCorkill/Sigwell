@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The collector returns 200 only after a batch is written to R2 (keyed by a hash of its messageIds) and to the project's Durable Object (INSERT OR IGNORE), so retries are idempotent and no acknowledged event is lost."
 status: accepted
 date: 2026-12-08

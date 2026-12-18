@@ -1,6 +1,6 @@
-# Pulse
+# Sigwell
 
-Pulse is a self-hosted product analytics platform that runs entirely on the Cloudflare free tier: a TypeScript collector, Workers Analytics Engine for trends, a Durable Object for the live view and daily Parquet archive on R2, and a React dashboard with DuckDB-WASM and a Rust-to-WASM chart renderer. The design lives in [docs/README.md](docs/README.md); the current build plan is [docs/00-build-plan-cloudflare.md](docs/00-build-plan-cloudflare.md).
+Sigwell is a self-hosted product analytics platform that runs entirely on the Cloudflare free tier: a TypeScript collector, Workers Analytics Engine for trends, a Durable Object for the live view and daily Parquet archive on R2, and a React dashboard with DuckDB-WASM and a Rust-to-WASM chart renderer. The design lives in [docs/README.md](docs/README.md); the current build plan is [docs/00-build-plan-cloudflare.md](docs/00-build-plan-cloudflare.md).
 
 ## Prerequisites
 

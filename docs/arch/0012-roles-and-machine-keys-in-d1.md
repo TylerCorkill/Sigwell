@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Per-project owner/admin/viewer roles, invites, the audit log and all machine credentials (write keys, server keys, personal access tokens, stored hashed) live in our D1, and machines never authenticate through Clerk."
 status: accepted
 date: 2026-12-08

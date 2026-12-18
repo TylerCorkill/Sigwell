@@ -31,7 +31,7 @@ const { flags } = parseArgs()
 setDryRun(flags['dry-run'])
 const W = ['exec', 'wrangler']
 
-console.log(bold(`Pulse Cloudflare setup${isDryRun() ? ' (dry run)' : ''}`))
+console.log(bold(`Sigwell Cloudflare setup${isDryRun() ? ' (dry run)' : ''}`))
 checklist('Before this script (in the Cloudflare dashboard):', [
   'Create a Cloudflare account on the Free plan. Do not add a payment method.',
   'Add a site for your domain (Free plan) and change the nameservers at your registrar.',

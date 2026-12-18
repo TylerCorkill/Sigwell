@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The collector validates per event, quarantines invalid events to rejected/ with a reason and returns 200 with a per-event rejected list, and SDKs retry based on error.retryable/split, not on status codes."
 status: accepted
 date: 2026-12-08

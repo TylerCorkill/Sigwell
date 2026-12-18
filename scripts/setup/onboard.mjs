@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// pnpm onboard: sets up a team member's laptop to run Pulse locally with real Clerk sign-in.
+// pnpm onboard: sets up a team member's laptop to run Sigwell locally with real Clerk sign-in.
 // Idempotent: run it again after `git pull`, or any time something seems off.
 // Never touches Cloudflare. Writes only git-ignored files and the local .wrangler/state.
 //
 // Flags: --email <addr>  your Clerk sign-in email (default: git config user.email)
 //        --skip-install  don't run `pnpm install`
 // Env:   PULSE_CLERK_SECRET_KEY  use this sk_test_ instead of 1Password or a prompt
-//        PULSE_OP_CLERK_SK       1Password reference (default op://Pulse/Clerk dev/secret key)
+//        PULSE_OP_CLERK_SK       1Password reference (default op://Sigwell/Clerk dev/secret key)
 //        PULSE_YES=1             answer yes to every question
 import { readFileSync } from 'node:fs'
 import {
@@ -37,21 +37,21 @@ import {
 const { flags } = parseArgs()
 const PORTS = { 5173: 'dashboard', 8787: 'collector', 8788: 'query Worker' }
 
-console.log(bold('Pulse local setup'))
+console.log(bold('Sigwell local setup'))
 
 // 1. Tools ---------------------------------------------------------------------------------
 step('1/7 Tools')
 const nodeMajor = Number(process.versions.node.split('.')[0])
 if (nodeMajor < 26)
   fail(
-    `Node ${process.versions.node} is too old; Pulse needs 26+. Run: nvm install 26 (or fnm use).`,
+    `Node ${process.versions.node} is too old; Sigwell needs 26+. Run: nvm install 26 (or fnm use).`,
   )
 ok(`node ${process.versions.node}`)
 const pnpmV = read('pnpm', ['--version']).stdout?.trim()
 if (!pnpmV) fail('pnpm is not installed. Run: corepack enable')
 if (!pnpmV.startsWith('10.'))
   fail(
-    `pnpm ${pnpmV} found; Pulse needs 10.x. Run: corepack enable && corepack prepare pnpm@10 --activate`,
+    `pnpm ${pnpmV} found; Sigwell needs 10.x. Run: corepack enable && corepack prepare pnpm@10 --activate`,
   )
 ok(`pnpm ${pnpmV}`)
 if (hasCommand('op')) ok('1Password CLI (op)')
@@ -74,7 +74,7 @@ for (const [port, what] of Object.entries(PORTS)) {
     ok(`stopped ${desc}`)
   } else {
     info(
-      'Leaving it. If it is an old Pulse dev server that is fine; stop it before `pnpm dev:all`.',
+      'Leaving it. If it is an old Sigwell dev server that is fine; stop it before `pnpm dev:all`.',
     )
   }
 }

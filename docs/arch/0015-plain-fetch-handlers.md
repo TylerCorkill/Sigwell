@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Workers use plain fetch handlers with a small in-house router and auth/CORS/rate-limit middleware in packages/http, instead of an HTTP framework."
 status: accepted
 date: 2026-12-08

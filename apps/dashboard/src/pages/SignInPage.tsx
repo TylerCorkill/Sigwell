@@ -6,7 +6,7 @@ export function SignInPage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-page p-6">
       <div className="mb-6 flex items-center gap-3">
         <Logo size={40} />
-        <span className="font-display text-[28px] font-bold">Pulse</span>
+        <span className="font-display text-[28px] font-bold">Sigwell</span>
       </div>
       <SignIn routing="path" path="/sign-in" fallbackRedirectUrl="/" />
     </main>

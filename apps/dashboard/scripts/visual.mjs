@@ -33,7 +33,7 @@ if (
 }
 
 const port = 3101
-const name = `pulse-dashboard-pw-${process.pid}`
+const name = `sigwell-dashboard-pw-${process.pid}`
 const server = spawnSync(
   'docker',
   [
