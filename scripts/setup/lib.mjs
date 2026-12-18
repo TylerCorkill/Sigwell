@@ -9,7 +9,9 @@ import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-export const SETTINGS_FILE = join(ROOT, '.pulse-setup.json')
+export const SETTINGS_FILE = join(ROOT, '.sigwell-setup.json')
+// Read when SETTINGS_FILE is missing; the next save writes SETTINGS_FILE.
+export const LEGACY_SETTINGS_FILE = join(ROOT, '.pulse-setup.json')
 export const E2E_TEST_EMAIL = 'e2e+clerk_test@example.com'
 export const LOCAL_WRITE_KEY = 'wk_test_localdev00000000000000000'
 export const DEFAULT_OP_CLERK_SK = 'op://Pulse/Clerk dev/secret key'
@@ -372,12 +374,17 @@ export function writeEnvFile(target, example, values, { keepFilled = true } = {}
   return { wrote, changed }
 }
 
-export function loadSettings() {
-  try {
-    return JSON.parse(readFileSync(SETTINGS_FILE, 'utf8'))
-  } catch {
-    return {}
+/** The saved setup answers: SETTINGS_FILE, else the pre-rename LEGACY_SETTINGS_FILE, else {}. */
+export function loadSettings(files = [SETTINGS_FILE, LEGACY_SETTINGS_FILE]) {
+  for (const file of files) {
+    if (!existsSync(file)) continue
+    try {
+      return JSON.parse(readFileSync(file, 'utf8'))
+    } catch {
+      return {}
+    }
   }
+  return {}
 }
 
 export function saveSettings(patch) {

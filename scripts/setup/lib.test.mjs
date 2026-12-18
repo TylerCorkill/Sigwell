@@ -1,9 +1,12 @@
 import { generateKeyPairSync, createPublicKey } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   frontendApiFromPk,
   jwkToPem,
+  loadSettings,
   pagesSubdomain,
   parseEnv,
   patchWrangler,
@@ -146,5 +149,33 @@ describe('pagesSubdomain', () => {
   it('returns null for a missing project or bad JSON', () => {
     expect(pagesSubdomain(list, 'nope')).toBeNull()
     expect(pagesSubdomain('not json')).toBeNull()
+  })
+})
+
+describe('loadSettings', () => {
+  const withFiles = (files, fn) => {
+    const dir = mkdtempSync(join(tmpdir(), 'setup-settings-'))
+    try {
+      for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text)
+      return fn((name) => join(dir, name))
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+  it('prefers the current file over the legacy one', () => {
+    withFiles({ 'new.json': '{"domain":"new.dev"}', 'old.json': '{"domain":"old.dev"}' }, (at) => {
+      expect(loadSettings([at('new.json'), at('old.json')])).toEqual({ domain: 'new.dev' })
+    })
+  })
+  it('falls back to the legacy file when the current one is missing', () => {
+    withFiles({ 'old.json': '{"domain":"old.dev"}' }, (at) => {
+      expect(loadSettings([at('new.json'), at('old.json')])).toEqual({ domain: 'old.dev' })
+    })
+  })
+  it('returns {} when no file exists or the first one found is bad JSON', () => {
+    withFiles({ 'new.json': 'not json', 'old.json': '{"domain":"old.dev"}' }, (at) => {
+      expect(loadSettings([at('missing.json')])).toEqual({})
+      expect(loadSettings([at('new.json'), at('old.json')])).toEqual({})
+    })
   })
 })
