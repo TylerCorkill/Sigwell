@@ -137,7 +137,14 @@ First 5 run durations: not recorded yet (no workflow has run).
 
 ## Observability (T08)
 
-Status (2026-12-17): Sentry org `sigwell` with projects `sigwell-workers` and `sigwell-dashboard` (display names still `pulse-workers` / `pulse-dashboard`). Set: `SENTRY_DSN` on all four Workers, `SENTRY_DEBUG_TOKEN` on the two preview Workers, the GitHub variables `SENTRY_ORG`, `PREVIEW_VITE_SENTRY_DSN`, `PROD_VITE_SENTRY_DSN` and the secret `SENTRY_AUTH_TOKEN`. A local `wrangler dev` error reached `pulse-workers` with tags `service` and `environment: dev`. Production debug URLs answer `404` (step 4). Step 2 on preview (PR #18): Worker source maps uploaded, and both debug errors resolve to `apps/query/src/index.ts:56` and `apps/collector/src/index.ts:19` with `service`, `environment: preview` and `release` = commit; no cookie, authorization or debug header in the event. Prevent Storing of IP Addresses is on for both projects (2026-12-17); after it, events have no `user.ip_address`, only a country-level `geo`. Still open: the other per-project settings in the Sentry section below, steps 3, 5 and 6.
+Status (2026-12-18): **done.** Sentry org `sigwell`, projects `sigwell-workers` and `sigwell-dashboard` (display names `pulse-workers` / `pulse-dashboard`), free Developer plan. All six account steps below pass:
+
+1. Projects and settings: Data Scrubber, Use Default Scrubbers and Prevent Storing of IP Addresses on in both projects; Spike Protection on; alert rule "A new issue is created" emails the owner in both projects; `sigwell-dashboard` filters browser-extension and legacy-browser errors. CI token `sigwell-ci` (organization token). Secrets and variables as in the table below; the preview `SENTRY_DEBUG_TOKEN` was regenerated on 2026-12-18 and is in the owner's password manager.
+2. Preview debug errors (PR #18): source-mapped frames `apps/query/src/index.ts:56` and `apps/collector/src/index.ts:19`, tags `service`, `environment: preview`, `release` = commit. The event JSON has no cookie, authorization, debug header or user; after IP storage was turned off, no `user.ip_address` either (only a country-level `geo`).
+3. LiveDO (PR #19, closed unmerged): a throw in LiveDO's `fetch` was reported as `service: live-do`, but a throw in an RPC method only as `service: query`, because `@sentry/cloudflare` wraps Durable Object RPC methods only with `enableRpcTracePropagation`. PR #21 sets it for `live-do` (with `rpcTracePropagationBindings: []`); after it, the RPC throw is reported as `service: live-do` at `src/live/live-do.ts:66`.
+4. Production: both debug URLs answer `404`.
+5. Workers Logs: the collector logged only `POST /v1/batch`; PR #20 added one `request` line per request. A preview batch line found by `requestId` holds `service`, `env`, `requestId`, route and counts, and no IP, cookie, authorization or write key (only `writeKeyId`).
+6. After merging PR #18: the production deploy uploaded Worker and dashboard source maps under release `82f881c`; dashboard `.map` URLs are not served (the SPA fallback answers instead). Sentry lists a release only once an event arrives for it.
 
 ### Workers Logs
 
@@ -145,11 +152,11 @@ Both Workers have `[observability] enabled = true`, `head_sampling_rate = 1` and
 
 Find logs: dashboard -> Workers & Pages -> `pulse-collector-preview` (or `pulse-query-preview`, `pulse-collector`, `pulse-query`) -> Logs. Filter on a JSON key: `requestId = <X-Request-Id response header>` follows one request; `batchKey = <key>` follows a batch from the collector line to the LiveDO line; `projectId`, `service`, `env`, `status` also work.
 
-After the first preview deploy, open one request in the Logs UI and check that no field holds an IP, `cookie`, `authorization` or a write key. If one does, fix the cause and note it here. Record the Workers Logs free allowance and retention from Cloudflare's Workers Logs pricing page here, with the date read: not recorded yet.
+After the first preview deploy, open one request in the Logs UI and check that no field holds an IP, `cookie`, `authorization` or a write key. If one does, fix the cause and note it here. Workers Logs on Workers Free (read 2026-12-18 from Cloudflare's Workers Logs limits and Observability pricing pages): 0.5 GB of Observability ingestion per day per account, shared across Observability products; at the limit new events are dropped until 00:00 UTC; 7 days retention. Workers Paid: 50 GB per billing cycle included, 7 days retention.
 
 ### Sentry
 
-Two projects in one org (free Developer plan): `sigwell-workers` (platform Cloudflare Workers; both Workers and LiveDO, told apart by the `service` tag `collector` / `query` / `live-do` and by `environment`) and `sigwell-dashboard` (platform React). In each: Security & Privacy -> Data Scrubber on, Use Default Scrubbers on, Prevent Storing of IP Addresses on; Spike Protection on; alert rule "A new issue is created" -> email the owner; on `pulse-dashboard` also Inbound Filters for browser extensions and legacy browsers. Quota: record the current free-plan number from sentry.io/pricing here with the date (at ticket writing, about 5K errors per month, 1 user): not recorded yet.
+Two projects in one org (free Developer plan): `sigwell-workers` (platform Cloudflare Workers; both Workers and LiveDO, told apart by the `service` tag `collector` / `query` / `live-do` and by `environment`) and `sigwell-dashboard` (platform React). In each: Security & Privacy -> Data Scrubber on, Use Default Scrubbers on, Prevent Storing of IP Addresses on; Spike Protection on; alert rule "A new issue is created" -> email the owner; on `sigwell-dashboard` also Inbound Filters for browser extensions and legacy browsers. Quota (read 2026-12-18 from sentry.io/pricing): 5,000 errors per month on the free Developer plan.
 
 Errors only: `tracesSampleRate: 0`, transactions dropped. Events pass through `scrubEvent` (no user, cookies, body, query string, most headers, frame vars; write keys replaced with `[key]`).
 
@@ -178,7 +185,7 @@ curl -H "x-pulse-debug: $SENTRY_DEBUG_TOKEN" https://ingest-preview.<domain>/__d
 
 Each Worker's `deploy:<env>` script builds with `wrangler deploy --dry-run --outdir dist-deploy` (`upload_source_maps = true` in the wrangler files makes it write the `.map` files), runs `sentry-cli sourcemaps inject dist-deploy` to add Sentry debug IDs, then deploys that same bundle with `--no-bundle`, so the running code and the uploaded maps match by debug ID (query and collector both emit `index.js`, so name-based matching would collide). The deploy jobs then run `SENTRY_PROJECT=$SENTRY_ORG/sigwell-workers sentry-cli sourcemaps upload --release $GITHUB_SHA apps/<app>/dist-deploy` (skipped while `SENTRY_AUTH_TOKEN` is empty). Dashboard (once `vite.config.ts` exists): built with `VITE_SENTRY_RELEASE=$GITHUB_SHA` and `build.sourcemap: 'hidden'`, maps uploaded to `sigwell-dashboard`, then `dist/**/*.map` deleted before `wrangler pages deploy`.
 
-### Needs account (T08)
+### Account steps (T08, all done 2026-12-18)
 
 1. Create the two Sentry projects and apply the settings above; create `sigwell-ci` token; set the GitHub secret/variables and the Worker secrets.
 2. Deploy preview; run both debug curls; check tags `service` / `environment`, `release` = commit, source-mapped stack trace, and that the event JSON has no cookie, authorization, IP or user.
