@@ -21,6 +21,7 @@ export function utcDay(ts: number): string {
 
 export interface Aggregated {
   live10s: Map<string, { bucket: number; event: string; count: number }>
+  /** Computed but not written since T04 (LiveDO.ingest); kept so readRollup5m can return. */
   rollup5m: Map<string, { bucket: number; event: string; count: number }>
   rollupDay: Map<string, { day: string; event: string; country: string; count: number }>
   /** unix second -> event -> weighted count (events with ts >= receivedAt - 120 s) */

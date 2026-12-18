@@ -15,6 +15,8 @@ export const DDL = [
     gz          BLOB NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS batches_day ON batches(day)`,
+  // live_10s: ingest writes one row per bucket with event = '' (all events); rows with an event
+  // name come only from objects written before that change and age out within 15 min.
   `CREATE TABLE IF NOT EXISTS live_10s (
     bucket INTEGER NOT NULL,
     event  TEXT NOT NULL,
@@ -22,6 +24,7 @@ export const DDL = [
     count  REAL NOT NULL,
     PRIMARY KEY (bucket, event, dim)
   ) WITHOUT ROWID`,
+  // rollup_5m: no longer written (T04, rows-written budget); kept for readRollup5m and old rows.
   `CREATE TABLE IF NOT EXISTS rollup_5m (
     bucket INTEGER NOT NULL,
     event  TEXT NOT NULL,

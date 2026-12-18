@@ -178,12 +178,18 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
         cur.toArray()
         rowsWritten += cur.rowsWritten
       }
+      // T04: one total row per 10 s bucket (event ''). Its only reader is the live backfill in
+      // ws.ts, which sums per bucket; per-event rows cost ~6 writes per batch plus their prune
+      // deletes (doc 10 section 5). Per-event 10 s counts still reach sockets via tenSeconds.
+      const live10sTotals = new Map<number, number>()
       for (const r of agg.live10s.values()) {
-        upsert('live_10s', ['bucket', 'event', 'dim', 'count'], [r.bucket, r.event, '', r.count])
+        live10sTotals.set(r.bucket, (live10sTotals.get(r.bucket) ?? 0) + r.count)
       }
-      for (const r of agg.rollup5m.values()) {
-        upsert('rollup_5m', ['bucket', 'event', 'count'], [r.bucket, r.event, r.count])
+      for (const [bucket, count] of live10sTotals) {
+        upsert('live_10s', ['bucket', 'event', 'dim', 'count'], [bucket, '', '', count])
       }
+      // T04: rollup_5m is no longer written (~4.4 rows per batch, nothing reads it; the query
+      // Worker uses AE up to 90 days and rollup_day beyond). Table and readRollup5m stay.
       for (const r of agg.rollupDay.values()) {
         upsert(
           'rollup_day',
@@ -280,6 +286,7 @@ export class LiveDO extends DurableObject<Env> implements LiveDOApi {
     }))
   }
 
+  /** Not written since T04 (see ingest): returns only rows from objects written before that. */
   async readRollup5m(q: {
     fromSec: number
     toSec: number
