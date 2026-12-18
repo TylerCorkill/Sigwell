@@ -16,5 +16,13 @@ export function sentryOptions(
     beforeSend: scrubEvent,
     beforeSendTransaction: () => null,
     initialScope: { tags: { service } },
+    // LiveDO's real traffic is RPC (ingest, readRollupDay). @sentry/cloudflare only wraps a
+    // Durable Object's RPC methods, and so only reports their errors as `live-do`, when this is
+    // set; without it they surface only in the caller (T08 step 3, 2026-12-17). The empty binding
+    // list keeps LiveDO from appending trace arguments to its own outgoing calls.
+    ...(service === 'live-do'
+      ? // enableRpcTracePropagation is deprecated for callers; receivers still use it (SDK docs).
+        { enableRpcTracePropagation: true, rpcTracePropagationBindings: [] }
+      : {}),
   }
 }
