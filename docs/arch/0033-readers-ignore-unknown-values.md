@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Every enum (event types, flags, reject and error codes, live message types) is open on read, so readers must have a default case, and each live WebSocket frame carries its own version v."
 status: accepted
 date: 2026-12-08

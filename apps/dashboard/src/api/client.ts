@@ -2,9 +2,9 @@ import { createContext, createElement, useContext, type ReactNode } from 'react'
 import type { InsightsQuery, InsightsResult } from '@analytics/query-spec'
 import { endpoints } from './endpoints'
 import { createApiFetch, type GetToken } from './http'
-import type { Member, ProjectSummary, PulseApi, WriteKey } from './types'
+import type { Member, ProjectSummary, SigwellApi, WriteKey } from './types'
 
-export function createApi(getToken: GetToken, fetchImpl?: typeof fetch): PulseApi {
+export function createApi(getToken: GetToken, fetchImpl?: typeof fetch): SigwellApi {
   const apiFetch = createApiFetch(getToken, fetchImpl)
   return {
     async listProjects() {
@@ -63,13 +63,13 @@ export function createApi(getToken: GetToken, fetchImpl?: typeof fetch): PulseAp
   }
 }
 
-const ApiContext = createContext<PulseApi | null>(null)
+const ApiContext = createContext<SigwellApi | null>(null)
 
-export function ApiProvider({ api, children }: { api: PulseApi; children: ReactNode }) {
+export function ApiProvider({ api, children }: { api: SigwellApi; children: ReactNode }) {
   return createElement(ApiContext.Provider, { value: api }, children)
 }
 
-export function useApi(): PulseApi {
+export function useApi(): SigwellApi {
   const api = useContext(ApiContext)
   if (!api) throw new Error('useApi() outside <ApiProvider>')
   return api

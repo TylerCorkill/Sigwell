@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The permanent archive is one zstd Parquet file per project per receive day at archive/project_id=<id>/dt=<day>/, written by the Durable Object's daily alarm; incoming/ and rejected/ stay NDJSON.gz."
 status: accepted
 date: 2026-12-08

@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Trend and breakdown queries run on Workers Analytics Engine (3-month retention, may sample) using a versioned, append-only slot layout where double4 = n / sampleRate weights counts."
 status: accepted
 date: 2026-12-08

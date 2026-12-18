@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Funnels, retention, paths and ad-hoc SQL run exactly in DuckDB-WASM in the user's browser over the Parquet archive, fetched through an authenticated query-Worker proxy with HTTP range requests."
 status: accepted
 date: 2026-12-08

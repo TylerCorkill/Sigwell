@@ -47,7 +47,7 @@ const pk = devPublishableKey()
 const variable = (name, value) => run('gh', ['variable', 'set', name, '--body', value])
 const secret = (name, value) => run('gh', ['secret', 'set', name], { input: value })
 
-console.log(bold(`Pulse GitHub setup${isDryRun() ? ' (dry run)' : ''}`))
+console.log(bold(`Sigwell GitHub setup${isDryRun() ? ' (dry run)' : ''}`))
 
 step('1/4 Variables')
 variable('PUBLIC_DOMAIN', domain)

@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Local onboarding and the one-time account setup are idempotent, dependency-free Node scripts in scripts/setup (pnpm onboard, pnpm infra:*), sharing one Clerk dev instance whose secret key comes from the 1Password CLI or a hidden prompt, with secrets never written to disk."
 status: accepted
 date: 2026-12-10

@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Tests use Vitest with @cloudflare/vitest-pool-workers (real Miniflare storage), Playwright for end-to-end and visual snapshots, and cargo test / wasm-bindgen-test for the chart renderer."
 status: accepted
 date: 2026-12-08

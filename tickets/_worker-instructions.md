@@ -29,5 +29,5 @@ As soon as a ticket reaches `NO QUESTIONS` (and only then), create it in Linear 
 - `links`: one `{url, title}` per artifact the ticket uses (Architecture https://claude.ai/artifact/WbMSHcoJnXZ5mbbdnfdhj4 , Dashboard mocks https://claude.ai/artifact/5j1NYJgYrAX3NzqiHQDC2c — title it with the artboard name(s), e.g. "Design mocks — Live events artboard", v0 Simulator https://claude.ai/artifact/SioDCcMPhRcyB1uJdTMzmX)
 - Do NOT set blockedBy/blocks — the lead adds dependency links after all issues exist.
 Before creating, `list_issues` with `project: "Pulse analytics platform"` and `query: "<ID> —"` to make sure it doesn't already exist.
-Then append one line to `tickets/_linear-map.md`: `<ID> <XTT-identifier> <url>` (create the file if missing; append with a shell `>>` so concurrent workers don't clobber each other).
-Include the XTT identifiers in your final report.
+Then append one line to `tickets/_linear-map.md`: `<ID> <SIG-identifier> <url>` (create the file if missing; append with a shell `>>` so concurrent workers don't clobber each other).
+Include the SIG identifiers in your final report.

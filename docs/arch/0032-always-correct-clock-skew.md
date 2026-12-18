@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Every event's timestamp is corrected as originalTimestamp + (receivedAt − sentAt), clamped to receivedAt + 1 h, with the original kept, rather than correcting only above a threshold."
 status: accepted
 date: 2026-12-08

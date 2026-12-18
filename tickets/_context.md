@@ -1,6 +1,6 @@
 # Ticket-writing context (shared by every ticket)
 
-Project: **Pulse** — the analytics & tracking platform designed in `docs/`. Linear team: **Xttqme** (key `XTT`). Linear project: **Pulse analytics platform**.
+Project: **Pulse** — the analytics & tracking platform designed in `docs/`. Linear team: **Sigwell** (key `SIG`, formerly `XTT`; issue numbers unchanged). Linear projects: **Pulse analytics platform** (v0) and, from 2026-12-17, one project per area for v1/v2 (see `tickets/_linear-map.md` and each ticket's `Milestone:` line). From 2026-12-17 Linear is the source of truth: new tickets (T43a–d, T47b, T51, T52) exist only in Linear, and the files here are not kept in step.
 
 ## Sources of truth (read these, cite section numbers in tickets)
 

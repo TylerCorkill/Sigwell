@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Every event carries context.groups keyed by group type, a client-generated session id and a sampling rate (1 today), because none of them can be added to historical events later."
 status: accepted
 date: 2026-12-08

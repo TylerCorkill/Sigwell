@@ -148,7 +148,7 @@ export interface Layout {
   y: AxisLayout
 }
 
-// ---- Minimal view of the wasm-bindgen output (pkg/pulse_charts.d.ts) ------------
+// ---- Minimal view of the wasm-bindgen output (pkg/sigwell_charts.d.ts) ------------
 // Declared here (not imported) so `typecheck` works before `build:wasm` has produced pkg/.
 
 export interface RendererHandle {

@@ -1,6 +1,6 @@
 # @analytics/sdk-web
 
-Pulse web SDK: a small TypeScript client that speaks the Segment-compatible wire format
+Sigwell web SDK: a small TypeScript client that speaks the Segment-compatible wire format
 (`docs/07-event-schema.md` §2) to the collector's `POST /v1/batch`. It batches, keeps events in
 an IndexedDB queue, retries from the response's `retryable` / `split` fields, and flushes on page
 hide. Zero runtime dependencies; `dist/pulse.iife.js` is under 8 KB gzip (enforced by `pnpm test`).

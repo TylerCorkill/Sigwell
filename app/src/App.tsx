@@ -35,7 +35,7 @@ export function App() {
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand"><span className="logo">◆</span> Pulse</div>
+        <div className="brand"><span className="logo">◆</span> Sigwell</div>
         <div className="proj">
           <div className="muted small">Project</div>
           <div className="proj-name">Acme Web App <span className="region">US</span></div>

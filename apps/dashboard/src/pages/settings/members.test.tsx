@@ -61,8 +61,8 @@ describe('members card (owner)', () => {
     [
       404,
       'user_not_found',
-      'no Pulse user with that email; ask them to sign in once, then add them',
-      'no Pulse user with that email; ask them to sign in once, then add them',
+      'no Sigwell user with that email; ask them to sign in once, then add them',
+      'no Sigwell user with that email; ask them to sign in once, then add them',
     ],
     [409, 'already_member', 'x', 'bob@example.com is already a member.'],
     [400, 'invalid_body', 'x', 'Enter a valid email address.'],

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotent bootstrap of the Cloudflare resources Pulse needs (T03).
+# Idempotent bootstrap of the Cloudflare resources Sigwell needs (T03).
 # Creates R2 buckets, D1 databases, R2 lifecycle rules and the Pages project.
 # Does NOT deploy or set secrets. Never enables public access on a bucket.
 # Requires `wrangler login` (or CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID).

@@ -1,4 +1,4 @@
-//! Pulse chart renderer (T23): WebGPU / WebGL2 backends, scales, tick selection, render-on-demand loop.
+//! Sigwell chart renderer (T23): WebGPU / WebGL2 backends, scales, tick selection, render-on-demand loop.
 //! The TS wrapper (`src/`) owns backend fallback order and caching; Rust tries exactly one backend per call.
 
 pub mod backend;

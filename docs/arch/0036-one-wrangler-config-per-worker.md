@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Each Worker has its own wrangler.toml (apps/collector, apps/query) instead of doc 00's single infra/wrangler.toml, with top-level = dev (-dev resource names) and every binding repeated in preview and production."
 status: accepted
 date: 2026-12-09

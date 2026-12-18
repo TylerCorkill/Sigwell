@@ -63,7 +63,7 @@ export function registerMemberRoutes(app: Router<Env, AuthState>): void {
       return jsonError({
         status: 404,
         code: 'user_not_found',
-        message: 'no Pulse user with that email; ask them to sign in once, then add them',
+        message: 'no Sigwell user with that email; ask them to sign in once, then add them',
       })
     }
     const projectId = ctx.params.projectId

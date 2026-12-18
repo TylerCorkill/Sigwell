@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Geo is taken from request.cf at receipt and the raw IP is never stored (ingest.ip is always null), server events never get geo from the connecting IP, and consent_denied events are dropped and counted, never stored."
 status: accepted
 date: 2026-12-08

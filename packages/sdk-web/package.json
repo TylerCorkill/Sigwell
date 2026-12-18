@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Pulse web SDK: batching, IndexedDB queue, retry driven by the collector's response fields.",
+  "description": "Sigwell web SDK: batching, IndexedDB queue, retry driven by the collector's response fields.",
   "sideEffects": false,
   "files": [
     "dist"

@@ -17,7 +17,7 @@ let importWasm = async (): Promise<WasmModule> => {
   // pkg/ is produced by `build:wasm`; it does not exist yet when `typecheck` runs on a clean clone.
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   // @ts-ignore TS2307 when pkg/ has not been built
-  const mod = await import('../pkg/pulse_charts.js')
+  const mod = await import('../pkg/sigwell_charts.js')
   return mod as unknown as WasmModule
 }
 

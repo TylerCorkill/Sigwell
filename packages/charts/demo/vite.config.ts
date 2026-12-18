@@ -14,8 +14,8 @@ export default defineConfig({
     alias: debugPkg
       ? [
           {
-            find: /^.*\/pkg\/pulse_charts\.js$/,
-            replacement: fileURLToPath(new URL('../pkg-debug/pulse_charts.js', import.meta.url)),
+            find: /^.*\/pkg\/sigwell_charts\.js$/,
+            replacement: fileURLToPath(new URL('../pkg-debug/sigwell_charts.js', import.meta.url)),
           },
         ]
       : [],

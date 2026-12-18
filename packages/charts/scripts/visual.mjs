@@ -26,7 +26,7 @@ const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { stdio: 'inherit', c
 if (run('pnpm', ['build:wasm:debug-panic']).status !== 0) process.exit(1)
 
 const port = 3100
-const name = `pulse-charts-pw-${process.pid}`
+const name = `sigwell-charts-pw-${process.pid}`
 const server = spawnSync(
   'docker',
   [

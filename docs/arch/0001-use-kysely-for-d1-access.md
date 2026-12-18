@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "D1 is accessed through Kysely with the kysely-d1 dialect, with hand-written SQL migrations in infra/migrations/ and hand-kept TypeScript table types in packages/db."
 status: accepted
 date: 2026-12-08

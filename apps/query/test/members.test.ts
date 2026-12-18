@@ -75,7 +75,7 @@ describe('POST members', () => {
       expect(res.status).toBe(404)
       expect(body.error.code).toBe('user_not_found')
       expect(body.error.message).toBe(
-        'no Pulse user with that email; ask them to sign in once, then add them',
+        'no Sigwell user with that email; ask them to sign in once, then add them',
       )
     }
   })

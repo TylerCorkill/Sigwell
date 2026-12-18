@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Observability uses Workers Logs plus Sentry's free plan for the Workers and the dashboard, including WASM panics through a hook, via a shared packages/obs logger with scrubbing."
 status: accepted
 date: 2026-12-08

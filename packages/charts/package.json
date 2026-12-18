@@ -8,8 +8,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build:wasm": "wasm-pack build crate --target web --release --out-dir ../pkg --out-name pulse_charts",
-    "build:wasm:debug-panic": "wasm-pack build crate --target web --release --out-dir ../pkg-debug --out-name pulse_charts -- --features debug-panic,debug-tools",
+    "build:wasm": "wasm-pack build crate --target web --release --out-dir ../pkg --out-name sigwell_charts",
+    "build:wasm:debug-panic": "wasm-pack build crate --target web --release --out-dir ../pkg-debug --out-name sigwell_charts -- --features debug-panic,debug-tools",
     "build": "pnpm build:wasm && tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint .",

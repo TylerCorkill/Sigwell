@@ -1,4 +1,4 @@
-# Pulse: dashboard prototype
+# Sigwell: dashboard prototype
 
 A clickable prototype of the dashboard app from [docs/02-architecture.md](../docs/02-architecture.md) §3.9: React + TypeScript, **uPlot** for time series and **ECharts** for funnels and retention. Every screen runs on synthetic data from an in-browser mock of the Query API and the live gateway.
 

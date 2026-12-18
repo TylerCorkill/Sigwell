@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The dashboard UI uses Adobe's React Aria Components for accessible behaviour, styled with Tailwind, and we build the visual layer ourselves instead of using shadcn/ui."
 status: accepted
 date: 2026-12-08

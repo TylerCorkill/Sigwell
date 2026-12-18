@@ -31,14 +31,14 @@ function sdkScriptPlugin(
 ): Plugin {
   let warned = false
   return {
-    name: 'pulse-sdk-script',
+    name: 'sigwell-sdk-script',
     config() {
       if (!sdk.found && command === 'build') throw new Error(MISSING_MESSAGE)
     },
     configureServer(server) {
       if (!sdk.found && !warned) {
         warned = true
-        server.config.logger.warn(`[pulse-sdk-script] ${MISSING_MESSAGE}`)
+        server.config.logger.warn(`[sigwell-sdk-script] ${MISSING_MESSAGE}`)
       }
       server.middlewares.use((req, res, next) => {
         const path = (req.url ?? '').split('?')[0]

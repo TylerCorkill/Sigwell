@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "SDKs send Segment Spec events with a required client messageId to POST /v1/batch, and we ship our own lightweight TypeScript web SDK (8 KB gzipped budget) while Segment-compatible SDKs also work."
 status: accepted
 date: 2026-12-08

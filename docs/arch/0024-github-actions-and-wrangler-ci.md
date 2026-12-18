@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "One GitHub Actions workflow runs lint, typecheck, test, build, D1 migrations and wrangler deploys; e2e is skipped until E2E_ENABLED=true and deploys until CLOUDFLARE_ACCOUNT_ID is set."
 status: accepted
 date: 2026-12-08

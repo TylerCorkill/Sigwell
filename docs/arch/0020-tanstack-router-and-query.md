@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "The dashboard uses TanStack Router, with shareable filters in typed search params, and TanStack Query, whose caching and request dedupe save Analytics Engine's 10K reads a day."
 status: accepted
 date: 2026-12-08

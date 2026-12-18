@@ -48,7 +48,7 @@ const remote = read('git', ['remote', 'get-url', 'origin']).stdout?.trim() || '<
 console.log(`
 ${bold('Send them this:')}
 
-  You now have access to the Pulse development sign-in (${email}).
+  You now have access to the Sigwell development sign-in (${email}).
   1. git clone ${remote} && cd ${
     remote
       .split('/')

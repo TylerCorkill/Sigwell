@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Charts are drawn by our own Rust→WASM renderer (WebGPU with a WebGL2 fallback) in packages/charts, with text in an HTML/SVG overlay, built in stages R0–R2 from five primitives."
 status: accepted
 date: 2026-12-08

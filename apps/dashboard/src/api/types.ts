@@ -31,7 +31,7 @@ export interface WriteKey {
 }
 
 /** v0 subset of the prototype's AnalyticsApi. T31 adds members / keys methods here. */
-export interface PulseApi {
+export interface SigwellApi {
   listProjects(): Promise<ProjectSummary[]>
   createProject(name: string): Promise<ProjectSummary>
   getProject(id: string): Promise<ProjectSummary>

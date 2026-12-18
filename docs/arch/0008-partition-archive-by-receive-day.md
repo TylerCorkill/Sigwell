@@ -1,6 +1,6 @@
 ---
 type: adr
-project: "[[pulse]]"
+project: "[[sigwell]]"
 summary: "Archive files are partitioned by the day the server received events, not the day they happened, and a per-day _manifest.json lists which event days each file holds so late events are never missed."
 status: accepted
 date: 2026-12-08

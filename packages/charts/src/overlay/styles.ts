@@ -34,7 +34,7 @@ export function ensureStyles(): void {
   if (injected || typeof document === 'undefined') return
   injected = true
   const el = document.createElement('style')
-  el.setAttribute('data-pulse-charts', '')
+  el.setAttribute('data-sigwell-charts', '')
   el.textContent = CSS
   document.head.appendChild(el)
 }

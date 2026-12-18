@@ -331,7 +331,7 @@ Instead of the script, you can also test the real SDK: copy the Script-tag snipp
 | The script prints `401` or `403` | The write key is wrong, or the seed hasn't run. |
 | `Address already in use`, or Vite says it is using port 5174 | Something else holds the port. Go back to A2.2. |
 | Pages fail with a network error or 502 | Terminal 1 isn't running, or crashed. Look at its last lines. |
-| Terminal 2 warns `[pulse-sdk-script] … not found`, or the snippet's script returns 404 | Do A2.8, then restart terminal 2. |
+| Terminal 2 warns `[sigwell-sdk-script] … not found`, or the snippet's script returns 404 | Do A2.8, then restart terminal 2. |
 
 ---
 

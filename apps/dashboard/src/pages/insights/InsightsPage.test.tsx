@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../App'
 import { ApiProvider } from '../../api/client'
 import { ApiError } from '../../api/http'
-import type { ProjectSummary, PulseApi } from '../../api/types'
+import type { ProjectSummary, SigwellApi } from '../../api/types'
 import { router, type RouterAuth } from '../../router'
 
 vi.mock('@clerk/react', () => ({
@@ -90,7 +90,7 @@ async function mount(href: string, h: Partial<Harness> = {}) {
       result(q.events.map((e, i) => ({ label: e, data: [10 * (i + 1), 20, 30, 40] }))),
     )
   const eventNames = h.eventNames ?? vi.fn(async () => ['$page', 'signup', 'login'])
-  const api: PulseApi = {
+  const api: SigwellApi = {
     listProjects: async () => [project],
     createProject: async () => project,
     getProject: async () => project,
