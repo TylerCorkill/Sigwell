@@ -2,7 +2,7 @@
 import * as Sentry from '@sentry/cloudflare'
 import { createLogger, sentryDebugAllowed, sentryOptions } from '@analytics/obs'
 import { Router, cors, jsonError, json } from '@analytics/http'
-import { createPipeline, DEFAULT_SINKS, type RunPipeline } from './pipeline'
+import { createPipeline, DEFAULT_SINKS, expSkip, type RunPipeline } from './pipeline'
 import type { EventSink } from './sinks/types'
 import { batchHandler } from './routes/batch'
 
@@ -57,4 +57,14 @@ const handler = {
   fetch: app.fetch,
 } satisfies ExportedHandler<Env>
 
-export default Sentry.withSentry((env: Env) => sentryOptions(env, 'collector'), handler)
+// EXPERIMENT (do not merge): x-exp-skip header skips steps so tail cpuTime can be compared.
+const wrapped = Sentry.withSentry((env: Env) => sentryOptions(env, 'collector'), handler)
+export default {
+  fetch(request, env, ctx) {
+    expSkip.clear()
+    for (const s of (request.headers.get('x-exp-skip') ?? '').split(',')) if (s) expSkip.add(s)
+    return expSkip.has('sentry')
+      ? handler.fetch(request, env, ctx)
+      : wrapped.fetch!(request, env, ctx)
+  },
+} satisfies ExportedHandler<Env>

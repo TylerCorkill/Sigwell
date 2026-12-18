@@ -37,6 +37,9 @@ export type RunPipeline = (
 
 export const DEFAULT_SINKS: EventSink[] = [r2Sink, liveDoSink, aeSink]
 
+/** EXPERIMENT (do not merge): steps to skip for the current request (x-exp-skip). */
+export const expSkip = new Set<string>()
+
 const FAIL_MESSAGE = {
   unavailable: 'durable write failed; retry',
   storage_full: 'project storage is full; retry later',
@@ -61,6 +64,7 @@ export function createPipeline(sinks: EventSink[]): RunPipeline {
       createLogger({ service: 'collector', env: env.ENVIRONMENT, requestId: input.requestId })
     const log: LogFields = obs?.log ?? {}
     const day = input.receivedAt.toISOString().slice(0, 10)
+    if (expSkip.has('pipeline')) return json({ ok: true, exp: 'pipeline skipped' })
 
     const normalised = await normaliseBatch(input, {
       cf: input.cf,
@@ -89,6 +93,10 @@ export function createPipeline(sinks: EventSink[]): RunPipeline {
 
     let isNew = false
     for (const sink of sinks.filter((s) => s.durable)) {
+      if (expSkip.has(sink.name)) {
+        isNew = true
+        continue
+      }
       const t0 = Date.now()
       let res: SinkResult
       try {
@@ -119,6 +127,7 @@ export function createPipeline(sinks: EventSink[]): RunPipeline {
 
     if (isNew && batch.rows.length > 0) {
       for (const sink of sinks.filter((s) => !s.durable)) {
+        if (expSkip.has(sink.name)) continue
         ctx.waitUntil(
           Promise.resolve()
             .then(() => sink.write(batch, env, ctx))
