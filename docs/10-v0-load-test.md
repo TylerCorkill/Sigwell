@@ -114,7 +114,7 @@ Run these from the repo root: `pnpm --filter` runs the script inside `scripts/`,
 
 Paste each run's results summary, `cf-metrics`, `alarm-cpu` and `verify-archive` output into section 4, then fill the section 5 table. Per-day numbers come from run A only (1 h x 24); run B is for CPU p99 under burst and the error checks. A row passes when the extrapolated value is under its limit; for collector CPU p99 the limit is the Free 10 ms per request.
 
-## 4. Load results (run A done; run B pending)
+## 4. Load results (run A done; run B skipped)
 
 Results JSON summary, `cf-metrics` output, `alarm-cpu` output and `verify-archive` output for each run go here (section 3.5).
 
@@ -171,18 +171,20 @@ Limits are the values currently in doc 00 section 8 (T04 confirmed DO duration 1
 | Resource | Doc 00 section 8 limit | Measured in 1 h | Extrapolated to 24 h at 3M/mo | % of limit | Pass? |
 |---|---|---|---|---|---|
 | Collector CPU p99 per request, run A | 10 ms (accepted over, see 5.1) | p99 68.3 ms, p50 12.0 ms (345 requests) | n/a | 683 % | **Over, accepted** (0 errors; decision 2026-12-17, 5.1) |
-| Collector CPU p99 per request, run B (burst) | 10 ms (accepted over, see 5.1) | pending | n/a | pending | Pending: passes if collector errors stay 0 |
-| Collector errors (A: no status >= 500; B: only `503` retryable; no non-success invocations) | 0 | A: 0 errors, 345/345 invocations `success`, all 329 client responses `200`; B: pending | n/a | n/a | A: Pass; B: Pending |
+| Collector CPU p99 per request, run B (burst) | 10 ms (accepted over, see 5.1) | skipped | n/a | n/a | Skipped (owner, 2026-12-18) |
+| Collector errors (A: no status >= 500; B: only `503` retryable; no non-success invocations) | 0 | A: 0 errors, 345/345 invocations `success`, all 329 client responses `200`; B: skipped | n/a | n/a | A: Pass; B: Skipped |
 | Worker requests/day (collector + query) | 100K | 345 + 3 = 348 | 8,352 | 8.4 % | Pass |
 | DO requests/day | 100K | 330 | 7,920 | 7.9 % | Pass |
 | DO duration/day | 13K GB-s | 6.93 GB-s (55.4 s active) | 166 GB-s | 1.3 % | Pass |
-| DO SQLite rows written/day (run window x 24 + archive run) | 100K | 7,312 (about 22 per batch, 1.7 per event) + 708 for the archive run | 175,488 + 708 = 176,196 | 176 % | **Fail** (doc 00 section 8 estimated about 35K/day at 3M/month) |
+| DO SQLite rows written/day (run window x 24 + archive run) | 100K | 7,312 (about 22 per batch, 1.7 per event) + 708 for the archive run | 175,488 + 708 = 176,196 | 176 % | **Fail** in run A (doc 00 section 8 estimated about 35K/day at 3M/month). Fixed by PR #23 (one `live_10s` row per bucket, no `rollup_5m` writes): replaying run A's batches gives about 84K/day (84 %); not measured on Cloudflare since run B was skipped |
 | AE data points (written = new accepted events, +-1 %) | 100K/day (ceiling, not pass/fail) | 4,267 points for 4,264 new events (+0.07 %) | 102,408 | 102 % | Pass (written = new events within 1 %); at the 3M/month design rate AE is at its ceiling, as doc 00 section 8 predicts |
 | R2 Class A per month (not in doc 00's row set; added) | 1M/month | 329 `PutObject` | 236,880 (x 24 x 30) | 23.7 % | Pass |
 | Archive alarm CPU, run A's day | DO CPU per invocation (doc 00 section 8; 30 s per request/alarm, no lower Free value found) | 476 ms, 1 invocation (`tail`); 708 SQLite rows written, 4,264 rows, 233 KB Parquet | as measured | 1.6 % | Pass |
-| Archive alarm CPU, run B's day | same | pending | as measured | pending | Pending |
-| Data loss (`verify-archive`), A and B | equal | A: 4,264 distinct = 4,264 accepted = manifest 4,264; B: pending | n/a | n/a | A: Pass; B: Pending |
+| Archive alarm CPU, run B's day | same | skipped | n/a | n/a | Skipped |
+| Data loss (`verify-archive`), A and B | equal | A: 4,264 distinct = 4,264 accepted = manifest 4,264; B: skipped | n/a | n/a | A: Pass; B: Skipped |
 | Live latency, 5 pings (local Miniflare) | < 2000 ms | 63, 23, 20, 15, 8 ms (Clerk-free partial run, section 2) | n/a | n/a | Pass; the Playwright pipeline spec with Clerk also passed (57, 29, 22, 20, 22 ms and 63, 21, 21, 22, 22 ms, section 2) |
+
+**Run B skipped (owner decision, 2026-12-18).** It was started at 01:49 UTC and stopped after a few minutes; its partial results are not used. Run A covers every per-day budget. What run B would have added: collector errors under a 10x burst, and the first Cloudflare measurement of rows written after PR #23.
 
 ### 5.1 Collector CPU: stay on Free, accept going over 10 ms (2026-12-17)
 
