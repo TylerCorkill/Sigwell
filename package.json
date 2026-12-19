@@ -1,7 +1,7 @@
 {
   "name": "sigwell",
   "private": true,
-  "license": "AGPL-3.0-only",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "packageManager": "pnpm@10.34.9",
   "engines": {
