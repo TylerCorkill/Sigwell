@@ -58,3 +58,7 @@ docs/, tickets/, prototypes/
 ## Rust
 
 `packages/charts` will need `rustup` and `wasm-pack` once T23 lands. Not needed yet.
+
+## License
+
+Sigwell is licensed under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See [LICENSE](LICENSE).
