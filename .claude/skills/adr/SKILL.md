@@ -7,9 +7,9 @@ description: Write an Architecture Decision Record (ADR) for this repo in the br
 
 Every ADR lives in two places with **identical content and filename**:
 
-| Where | Path                                                                    |
-| ----- | ----------------------------------------------------------------------- |
-| Repo  | `docs/arch/NNNN-short-title.md` (in `/Users/tyler/code/analytics`)      |
+| Where | Path                                                                      |
+| ----- | ------------------------------------------------------------------------- |
+| Repo  | `docs/arch/NNNN-short-title.md` (in `/Users/tyler/code/analytics`)        |
 | Brain | `/Users/tyler/code/.brain/Projects/sigwell/decisions/NNNN-short-title.md` |
 
 The brain project is `sigwell` (its home note `Projects/sigwell/sigwell.md` has `repo: "/Users/tyler/code/analytics"`). If that home note is missing, stop and tell the user; new brain projects go through the vault's `new-project` skill, never by hand.
